@@ -66,6 +66,22 @@ export const MEDIA_THUMBS = new Map<string, [number, number]>([
 		[2048, 1024],
 	],
 	['2011-03-01_exposure-3d_camera_model_wireframe.avif', [2048, 1024]],
+	[
+		'2011-03-01_exposure-animated_camera_robot_chases_protagonist_towards_camera_on_transparent_background.avif',
+		[1920, 1024],
+	],
+	[
+		'2011-03-01_exposure-animated_on_transparent_background_camera_robot_transforms_from_camera_to_robot.avif',
+		[1920, 1024],
+	],
+	[
+		'2011-03-01_exposure-animated_on_transparent_background_drives_towards_shaky_camera.avif',
+		[1920, 1024],
+	],
+	[
+		'2011-03-01_exposure-animated_robot_on_transparent_background_transforms_into_camera.avif',
+		[1920, 1024],
+	],
 	['2011-03-01_exposure-camera_robot_mid_transformation_stillframe.avif', [1920, 1024]],
 	['2011-03-01_exposure-film_poster.avif', [1638, 819]],
 	['2011-03-01_exposure-film_storyboard.avif', [2048, 1024]],
@@ -108,6 +124,10 @@ export const MEDIA_THUMBS = new Map<string, [number, number]>([
 	],
 	['2011-08-28_long_time_no_see-movie_poster.avif', [1568, 784]],
 	['2011-08-28_xyz_news-iprez-film_snapshot_of_kevin_as_news_anchor.avif', [1920, 1024]],
+	[
+		'2011-08-28_xyz_news-iprez-kevin_as_weather_man_on_green_screen_raw_shot.avif',
+		[1080, 576],
+	],
 	[
 		'2012-01-16_tube_tape_commercial-camdolly-video_stillframe_using_dolly.avif',
 		[1920, 1024],
@@ -890,4 +910,8 @@ export const MEDIA_THUMBS = new Map<string, [number, number]>([
 	['2026-01-01_video_curator_screenshot-clips_page.avif', [1920, 1024]],
 	['2026-01-01_video_curator_screenshot-dashboard.avif', [1920, 1024]],
 	['2026-07-17_family_photo_in_arkansas.avif', [2048, 1024]],
+	['2026-08-09_delightviewer_screenshot-3d_model.avif', [1600, 1024]],
+	['2026-08-09_delightviewer_screenshot-annotate.avif', [1600, 1024]],
+	['2026-08-09_delightviewer_screenshot-pdf.avif', [1600, 1024]],
+	['2026-08-09_delightviewer_screenshot-photo_grade.avif', [1600, 1024]],
 ]);

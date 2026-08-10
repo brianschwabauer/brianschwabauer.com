@@ -130,6 +130,45 @@
 				},
 			],
 		},
+		{
+			name: 'delightviewer',
+			tagline: 'A quick-look media viewer for Linux.',
+			body: 'Opens basically anything — photos and RAW files, video, PDFs, fonts, 3D models — in a native Wayland window that is up before you notice it. Annotate, crop, grade and trim without ever touching the original, and export a new version when you like the result. The Carousel gesture system from delightstack, ported to native. Written in Rust, GPL-3.',
+			href: 'https://github.com/brianschwabauer/delightviewer',
+			cta: 'delightviewer on GitHub',
+			key: 'now-delightviewer',
+			// Grading leads: it is the shot that shows this is more than a viewer.
+			images: [
+				{
+					src: 'https://cdn.brianschwabauer.com/media/2026-08-09_delightviewer_screenshot-photo_grade.avif',
+					width: 1600,
+					height: 1000,
+					caption: 'delightviewer · grading a photo',
+					alt: 'delightviewer grade panel open over a photograph',
+				},
+				{
+					src: 'https://cdn.brianschwabauer.com/media/2026-08-09_delightviewer_screenshot-annotate.avif',
+					width: 1600,
+					height: 1000,
+					caption: 'Annotating a still',
+					alt: 'delightviewer annotation tools marking up a night photograph',
+				},
+				{
+					src: 'https://cdn.brianschwabauer.com/media/2026-08-09_delightviewer_screenshot-pdf.avif',
+					width: 1600,
+					height: 1000,
+					caption: 'Reading a PDF',
+					alt: 'delightviewer showing a two-page PDF spread',
+				},
+				{
+					src: 'https://cdn.brianschwabauer.com/media/2026-08-09_delightviewer_screenshot-3d_model.avif',
+					width: 1600,
+					height: 1000,
+					caption: 'A 3D model, turned by hand',
+					alt: 'delightviewer previewing a 3D model on a grid floor',
+				},
+			],
+		},
 	];
 
 	/** The same shots as gallery items, indexed alongside `PROJECTS`. */
