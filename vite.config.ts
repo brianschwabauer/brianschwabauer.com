@@ -13,10 +13,12 @@ declare const process: { env: Record<string, string | undefined> };
 // production both routes are served by the same image-worker, reached via
 // the IMAGE_PROCESSOR service binding from the main worker.
 //
-// Dev ports for this project: 5180 site, 6180 image worker, 6181 its
-// inspector. The worker's two live in wrangler.images.jsonc's "dev" block —
-// keep this URL in sync with them.
-const IMAGE_WORKER_URL = process.env.IMAGE_WORKER_URL || 'http://127.0.0.1:6180';
+// Dev ports: this project owns the 5210–5219 block (`system dev ports`):
+// 5210 site, 5211 image worker, 5212 its inspector. DEV_PORT moves the whole
+// block (`system dev` sets it for a worktree's copy); the worker's two are
+// passed by `pnpm dev:images` and mirrored in wrangler.images.jsonc.
+const DEV_PORT = Number(process.env.DEV_PORT) || 5210;
+const IMAGE_WORKER_URL = process.env.IMAGE_WORKER_URL || `http://127.0.0.1:${DEV_PORT + 1}`;
 
 export default defineConfig({
 	plugins: [sveltekit()],
@@ -40,10 +42,10 @@ export default defineConfig({
 		},
 	},
 	server: {
-		port: 5180,
-		// Fail loudly rather than drifting to the next free port — other repos'
-		// vite servers share this band, and a silent shift would put the site
-		// somewhere the printed URL and OAuth callbacks don't expect.
+		port: DEV_PORT,
+		// Fail loudly rather than drifting to the next free port — a silent
+		// shift would put the site somewhere the printed URL and OAuth
+		// callbacks don't expect.
 		strictPort: true,
 		proxy: {
 			'/api/images': { target: IMAGE_WORKER_URL, changeOrigin: true },

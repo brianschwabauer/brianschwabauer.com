@@ -18,7 +18,7 @@
 # on its own.
 set -euo pipefail
 
-WORKER="${IMAGE_WORKER_URL:-http://127.0.0.1:6180}"
+WORKER="${IMAGE_WORKER_URL:-http://127.0.0.1:5211}"
 title="Fly Closer to the Sun"
 date_label="NOVEMBER 2025"
 cover=""

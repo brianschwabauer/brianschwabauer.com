@@ -1,7 +1,7 @@
 // Standalone image-processing worker. Deployed independently and called from
 // the main brianschwabauer worker via the IMAGE_PROCESSOR service binding.
 //
-// Local dev: `pnpm dev:images` runs this worker on :6180. The main vite dev
+// Local dev: `pnpm dev:images` runs this worker on :5211. The main vite dev
 // server proxies /api/images/* and /cdn/image/* here (see vite.config.ts).
 //
 // Production: deploy with `wrangler deploy --config wrangler.images.jsonc`.
@@ -14,13 +14,13 @@
 	"compatibility_flags": ["nodejs_compat"],
 	"account_id": "92cb4bb9b2a55d24f5688f2f61864079",
 
-	// Pinned to the 61xx block, which nothing else on this machine uses. The
-	// defaults (8787 / inspector 9229) collide with every other wrangler project,
-	// and the 517x–518x band belongs to vite, which auto-increments into it from
-	// 5173. Keep in sync with the proxy target in vite.config.ts.
+	// The project's 5210–5219 block (`system dev ports`). Wrangler's defaults
+	// (8787 / inspector 9229) collide with every other wrangler project.
+	// `pnpm dev:images` passes both from DEV_PORT (+1, +2), which overrides
+	// these; they stay for a bare `wrangler dev`.
 	"dev": {
-		"port": 6180,
-		"inspector_port": 6181,
+		"port": 5211,
+		"inspector_port": 5212,
 	},
 
 	// The OpenGraph renderer imports its fonts and the white brandmark as bytes
