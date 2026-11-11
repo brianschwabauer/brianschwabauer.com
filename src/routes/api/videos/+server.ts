@@ -7,8 +7,9 @@
  * media/ gives one prefix per video, so listing is a single R2 call per page
  * regardless of how many segment files each video has.
  */
-import { error, json } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
+import { env } from 'cloudflare:workers';
 
 const PREFIX = 'media/';
 
@@ -16,9 +17,9 @@ function isAdmin(locals: App.Locals): boolean {
 	return (locals.session?.user as { role?: string } | undefined)?.role === 'admin';
 }
 
-export const GET: RequestHandler = async ({ platform, locals }) => {
+export const GET: RequestHandler = async ({ locals }) => {
 	if (!isAdmin(locals)) throw error(403, 'Unauthorized');
-	const bucket = platform?.env?.R2;
+	const bucket = env.R2;
 	if (!bucket) throw error(500, 'R2 not available');
 
 	const slugs: string[] = [];
@@ -35,5 +36,5 @@ export const GET: RequestHandler = async ({ platform, locals }) => {
 	// Slugs lead with an ISO date (e.g. 2015-04-22_legacy), so a reverse
 	// lexicographic sort is newest-first.
 	slugs.sort((a, b) => b.localeCompare(a));
-	return json({ videos: slugs.map((slug) => ({ slug })) });
+	return Response.json({ videos: slugs.map((slug) => ({ slug })) });
 };

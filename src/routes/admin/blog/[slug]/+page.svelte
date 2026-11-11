@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Button } from '@delightstack/components/actions';
-	import PostEditor from '$lib/components/editor/PostEditor.svelte';
+	import PostEditor from '#lib/components/editor/PostEditor.svelte';
 
 	let { data } = $props();
 </script>

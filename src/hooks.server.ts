@@ -1,13 +1,13 @@
-import { createAuth } from '$lib/server/auth';
-import { lookupRedirect } from '$lib/server/redirects';
-import { fuzzyMatch } from '$lib/server/fuzzyRedirect';
-import type { Handle } from '@sveltejs/kit';
-import { sequence } from '@sveltejs/kit/hooks';
+import { createAuth } from '#lib/server/auth.ts';
+import { lookupRedirect } from '#lib/server/redirects.ts';
+import { fuzzyMatch } from '#lib/server/fuzzyRedirect.ts';
+import { sequence, type Handle } from '@sveltejs/kit/hooks';
+import { env } from 'cloudflare:workers';
 
 // IMAGE_PROCESSOR is a service binding to the brianschwabauer-images worker
 // (see wrangler.jsonc + wrangler.images.jsonc). The actual ImageProcessorContainer
-// DO lives in that separate worker, so the main worker never imports the
-// `cloudflare:workers` module — keeping Vite's SSR build clean.
+// DO lives in that separate worker; this worker only reads its bindings from
+// `cloudflare:workers` (emulated by adapter-cloudflare in dev).
 
 /**
  * Baseline security headers.
@@ -63,7 +63,7 @@ const authHandle: Handle = async ({ event, resolve }) => {
 	}
 
 	try {
-		const { handle } = createAuth(event.platform);
+		const { handle } = createAuth();
 		return handle({ event, resolve });
 	} catch (error) {
 		console.error('Auth initialization failed:', error);
@@ -140,7 +140,7 @@ const redirectHandle: Handle = async ({ event, resolve }) => {
 		});
 	}
 
-	const kv = event.platform?.env?.KV;
+	const kv = env.KV;
 	if (!kv) return response;
 
 	try {

@@ -4,8 +4,8 @@
 	import { Form, Input } from '@delightstack/components/form';
 	import { Expand } from '@delightstack/components/display';
 	import { Callout } from '@delightstack/components/feedback';
-	import Seo from '$lib/components/Seo.svelte';
-	import { SITE_URL, AUTHOR_NAME } from '$lib/seo';
+	import Seo from '#lib/components/Seo.svelte';
+	import { SITE_URL, AUTHOR_NAME } from '#lib/seo.ts';
 
 	const contactJsonLd = {
 		'@context': 'https://schema.org',

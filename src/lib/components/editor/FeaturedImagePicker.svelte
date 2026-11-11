@@ -1,7 +1,7 @@
 <script lang="ts">
-	import MediaLibrary from '$lib/components/media/MediaLibrary.svelte';
-	import { prompt } from '$lib/components/dialogs';
-	import { bgStyle, type ImageRecord } from '$lib/client/images';
+	import MediaLibrary from '#lib/components/media/MediaLibrary.svelte';
+	import { prompt } from '#lib/components/dialogs/index.ts';
+	import { bgStyle, type ImageRecord } from '#lib/client/images.ts';
 
 	interface Props {
 		image: ImageRecord | null;

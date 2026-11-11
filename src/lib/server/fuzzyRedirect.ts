@@ -1,6 +1,6 @@
 import { create, load, search, type AnyOrama, type Results } from '@orama/orama';
 import type { KVNamespace } from '@cloudflare/workers-types';
-import { indexSchema, type SearchEntry } from '$lib/search';
+import { indexSchema, type SearchEntry } from '#lib/search.ts';
 import { readPersistedIndex, rebuildIndex } from './searchIndex';
 
 /**

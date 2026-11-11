@@ -14,15 +14,15 @@
 	} from './extensions/imageDropHandler';
 	import { SlashCommand } from './extensions/slashCommand';
 	import { TrailingParagraph } from './extensions/trailingParagraph';
-	import MediaLibrary from '$lib/components/media/MediaLibrary.svelte';
-	import VideoLibrary from '$lib/components/media/VideoLibrary.svelte';
-	import { notify } from '$lib/components/dialogs';
+	import MediaLibrary from '#lib/components/media/MediaLibrary.svelte';
+	import VideoLibrary from '#lib/components/media/VideoLibrary.svelte';
+	import { notify } from '#lib/components/dialogs/index.ts';
 	import EditorBubbleMenu from './EditorBubbleMenu.svelte';
 	import EditorPlusMenu from './EditorPlusMenu.svelte';
 	import EditorSlashMenu from './EditorSlashMenu.svelte';
 	import EditorMobileBar from './EditorMobileBar.svelte';
-	import type { ImageRecord } from '$lib/client/images';
-	import type { VideoRecord } from '$lib/client/videos';
+	import type { ImageRecord } from '#lib/client/images.ts';
+	import type { VideoRecord } from '#lib/client/videos.ts';
 
 	/**
 	 * Heading shortcuts: `#` → H2, `##` → H3, … `#####` → H6.

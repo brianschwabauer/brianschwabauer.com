@@ -3,10 +3,10 @@
 	import { page } from '$app/state';
 	import { Button } from '@delightstack/components/actions';
 	import { create, load, search, type AnyOrama, type Results } from '@orama/orama';
-	import SearchModal from '$lib/components/search/SearchModal.svelte';
-	import { entryLabel, indexSchema, type SearchEntry } from '$lib/search';
-	import { bgStyle, thumbnailURL } from '$lib/client/images';
-	import { formatPostDate, isoPostDate } from '$lib/utils/date';
+	import SearchModal from '#lib/components/search/SearchModal.svelte';
+	import { entryLabel, indexSchema, type SearchEntry } from '#lib/search.ts';
+	import { bgStyle, thumbnailURL } from '#lib/client/images.ts';
+	import { formatPostDate, isoPostDate } from '#lib/utils/date.ts';
 
 	type Mode = 'loading' | 'close' | 'latest' | 'none';
 

@@ -2,9 +2,9 @@
  * Client-side wrappers for the /api/images endpoints.
  * Shared by MediaLibrary, ImagePicker, and the TipTap drop handler.
  */
-import type { ImageRecord } from '$lib/types/images';
+import type { ImageRecord } from '#lib/types/images.ts';
 
-export type { ImageRecord, ImageVariantInfo, OklchColor } from '$lib/types/images';
+export type { ImageRecord, ImageVariantInfo, OklchColor } from '#lib/types/images.ts';
 
 export interface ListResult {
 	images: ImageRecord[];

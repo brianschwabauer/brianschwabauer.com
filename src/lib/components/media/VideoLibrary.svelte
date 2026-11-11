@@ -8,8 +8,8 @@
 		humanizeVideoSlug,
 		slugifyVideoFilename,
 		type VideoRecord,
-	} from '$lib/client/videos';
-	import { encodeVideoToHls, type VideoEncodeProgress } from '$lib/client/videoEncode';
+	} from '#lib/client/videos.ts';
+	import { encodeVideoToHls, type VideoEncodeProgress } from '#lib/client/videoEncode.ts';
 
 	interface Props {
 		open: boolean;

@@ -7,8 +7,9 @@
  * media layout produced by the encoder (and scripts/encode.sh) so this can't
  * be used to write arbitrary keys into the bucket.
  */
-import { error, json } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
+import { env } from 'cloudflare:workers';
 
 const SLUG_PATTERN = /^[a-z0-9][a-z0-9_.-]*$/;
 // Files allowed inside a media/{slug}/ folder, relative to the slug.
@@ -27,9 +28,9 @@ function isAdmin(locals: App.Locals): boolean {
 	return (locals.session?.user as { role?: string } | undefined)?.role === 'admin';
 }
 
-export const PUT: RequestHandler = async ({ request, params, platform, locals }) => {
+export const PUT: RequestHandler = async ({ request, params, locals }) => {
 	if (!isAdmin(locals)) throw error(403, 'Unauthorized');
-	const bucket = platform?.env?.R2;
+	const bucket = env.R2;
 	if (!bucket) throw error(500, 'R2 not available');
 
 	const raw = params.path ?? '';
@@ -54,5 +55,5 @@ export const PUT: RequestHandler = async ({ request, params, platform, locals })
 					: 'public, max-age=3600',
 		},
 	});
-	return json({ ok: true, key: `media/${slug}/${file}` });
+	return Response.json({ ok: true, key: `media/${slug}/${file}` });
 };

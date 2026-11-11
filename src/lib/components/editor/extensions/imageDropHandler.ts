@@ -9,7 +9,7 @@
  */
 import { Extension, type Editor } from '@tiptap/core';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
-import { uploadImage, type ImageRecord } from '$lib/client/images';
+import { uploadImage, type ImageRecord } from '#lib/client/images.ts';
 
 interface ImageDropOptions {
 	/** Called when an upload starts. Useful for global toasts / save-button gating. */

@@ -1,7 +1,7 @@
 <script lang="ts">
-	import type { BlogPostMeta } from '$lib/server/blog';
-	import { bgStyle, thumbnailURL } from '$lib/client/images';
-	import { formatPostDate, isoPostDate } from '$lib/utils/date';
+	import type { BlogPostMeta } from '#lib/server/blog.ts';
+	import { bgStyle, thumbnailURL } from '#lib/client/images.ts';
+	import { formatPostDate, isoPostDate } from '#lib/utils/date.ts';
 	import { ripple } from '@delightstack/utilities';
 
 	interface Props {

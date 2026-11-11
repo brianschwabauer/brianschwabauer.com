@@ -5,6 +5,7 @@ import { embedText, hashContent } from './embeddings';
 import { rebuildIndex, rebuildVectorIndex } from './searchIndex';
 import { refreshAdminTags } from './adminData';
 import { invalidateFuzzyCache } from './fuzzyRedirect';
+import { env, waitUntil } from 'cloudflare:workers';
 
 const DRIFT_THRESHOLD = 0.05;
 
@@ -67,16 +68,14 @@ export async function augmentWithAi(
 
 /**
  * Run AI augmentation + index rebuilds after the response has been sent
- * (via `platform.context.waitUntil`). The editor doesn't consume any of
- * this data, so making every save wait on an Anthropic call plus three
- * index rebuilds only slows the UI down.
+ * (via `waitUntil`). The editor doesn't consume any of this data, so making
+ * every save wait on an Anthropic call plus three index rebuilds only slows
+ * the UI down.
  */
 export function finishSaveInBackground(
-	platform: App.Platform,
 	saved: BlogPost,
 	userSummary: string | null,
 ): void {
-	const env = platform.env;
 	const work = (async () => {
 		try {
 			const ai = await augmentWithAi(env, {
@@ -100,5 +99,5 @@ export function finishSaveInBackground(
 			console.error('Background post-save work failed:', err);
 		}
 	})();
-	platform.context?.waitUntil(work);
+	waitUntil(work);
 }

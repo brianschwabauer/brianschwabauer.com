@@ -1,15 +1,16 @@
-import { json, error } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import Anthropic from '@anthropic-ai/sdk';
+import { env } from 'cloudflare:workers';
 
 function isAdmin(locals: App.Locals): boolean {
 	return (locals.session?.user as { role?: string } | undefined)?.role === 'admin';
 }
 
-export const POST: RequestHandler = async ({ request, platform, locals }) => {
+export const POST: RequestHandler = async ({ request, locals }) => {
 	if (!isAdmin(locals)) throw error(403, 'Unauthorized');
 
-	if (!platform?.env?.ANTHROPIC_API_KEY) {
+	if (!env.ANTHROPIC_API_KEY) {
 		throw error(500, 'AI service not configured');
 	}
 
@@ -20,7 +21,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 	}
 
 	try {
-		const client = new Anthropic({ apiKey: platform.env.ANTHROPIC_API_KEY });
+		const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
 
 		const response = await client.messages.create({
 			model: 'claude-sonnet-4-20250514',
@@ -46,7 +47,7 @@ Provide ONLY the suggested continuation, nothing else. Do not include any explan
 		const textContent = response.content.find((block) => block.type === 'text');
 		const suggestion = textContent?.type === 'text' ? textContent.text : '';
 
-		return json({ suggestion: suggestion.trim() });
+		return Response.json({ suggestion: suggestion.trim() });
 	} catch (err) {
 		console.error('AI suggestion failed:', err);
 		throw error(500, 'Failed to generate suggestion');

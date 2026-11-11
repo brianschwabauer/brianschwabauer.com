@@ -12,7 +12,7 @@
 	// solved from it, the platter spins only while it's over a band, and the
 	// readout names whatever the needle is on.
 
-	import { scrollToSection } from '$lib/sectionNav';
+	import { scrollToSection } from '#lib/sectionNav.ts';
 
 	export type Track = {
 		/** Two-digit numeral, matching the track's own heading. */

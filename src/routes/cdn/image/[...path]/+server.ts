@@ -7,8 +7,8 @@
  * stay cacheable — no Set-Cookie from a session refresh.
  */
 import type { RequestHandler } from './$types';
-import { forwardToImageWorker } from '$lib/server/imageProxy';
+import { forwardToImageWorker } from '#lib/server/imageProxy.ts';
 
-export const GET: RequestHandler = async ({ request, platform }) => {
-	return forwardToImageWorker(request, platform);
+export const GET: RequestHandler = async ({ request }) => {
+	return forwardToImageWorker(request);
 };

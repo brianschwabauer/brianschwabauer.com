@@ -1,4 +1,4 @@
-import type { ImageRecord } from '$lib/types/images';
+import type { ImageRecord } from '#lib/types/images.ts';
 
 export const EMBEDDING_DIM = 768;
 

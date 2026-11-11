@@ -1,5 +1,5 @@
 import type { KVNamespace } from '@cloudflare/workers-types';
-import { normalizeTagList } from '$lib/utils/tags';
+import { normalizeTagList } from '#lib/utils/tags.ts';
 import { listAllAdmin } from './blog';
 
 const ADMIN_KEY = '/admin.json';

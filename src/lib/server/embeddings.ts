@@ -1,6 +1,6 @@
 import type { Ai } from '@cloudflare/workers-types';
 
-import { EMBEDDING_DIM } from '$lib/search';
+import { EMBEDDING_DIM } from '#lib/search.ts';
 
 export const EMBEDDING_MODEL = '@cf/baai/bge-base-en-v1.5';
 export { EMBEDDING_DIM };

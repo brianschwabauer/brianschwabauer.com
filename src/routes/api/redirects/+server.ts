@@ -1,16 +1,17 @@
-import { json, error } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { loadRedirects, saveRedirects, type RedirectMap } from '$lib/server/redirects';
+import { loadRedirects, saveRedirects, type RedirectMap } from '#lib/server/redirects.ts';
+import { env } from 'cloudflare:workers';
 
 function isAdmin(locals: App.Locals): boolean {
 	return (locals.session?.user as { role?: string } | undefined)?.role === 'admin';
 }
 
-export const GET: RequestHandler = async ({ platform, locals }) => {
+export const GET: RequestHandler = async ({ locals }) => {
 	if (!isAdmin(locals)) throw error(403, 'Unauthorized');
-	if (!platform?.env?.KV) throw error(500, 'KV not available');
-	const file = await loadRedirects(platform.env.KV);
-	return json(file);
+	if (!env.KV) throw error(500, 'KV not available');
+	const file = await loadRedirects(env.KV);
+	return Response.json(file);
 };
 
 /**
@@ -18,9 +19,9 @@ export const GET: RequestHandler = async ({ platform, locals }) => {
  * desired map — the map is tiny so diffing/patching isn't worth the
  * complexity.
  */
-export const PUT: RequestHandler = async ({ platform, request, locals }) => {
+export const PUT: RequestHandler = async ({ request, locals }) => {
 	if (!isAdmin(locals)) throw error(403, 'Unauthorized');
-	if (!platform?.env?.KV) throw error(500, 'KV not available');
+	if (!env.KV) throw error(500, 'KV not available');
 
 	let body: { redirects?: unknown };
 	try {
@@ -32,6 +33,6 @@ export const PUT: RequestHandler = async ({ platform, request, locals }) => {
 		throw error(400, 'Body must be { redirects: { ... } }');
 	}
 
-	const file = await saveRedirects(platform.env.KV, body.redirects as RedirectMap);
-	return json(file);
+	const file = await saveRedirects(env.KV, body.redirects as RedirectMap);
+	return Response.json(file);
 };

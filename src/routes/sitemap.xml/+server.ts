@@ -1,11 +1,12 @@
 import type { RequestHandler } from './$types';
-import { listLatest } from '$lib/server/blog';
+import { listLatest } from '#lib/server/blog.ts';
+import { env } from 'cloudflare:workers';
 
 // Dynamic sitemap — static pages plus every published blog post. Post slugs
 // are slugified (safe characters only), so no XML escaping is required here.
-export const GET: RequestHandler = async ({ platform, url }) => {
+export const GET: RequestHandler = async ({ url }) => {
 	const siteUrl = url.origin;
-	const posts = platform?.env?.KV ? await listLatest(platform.env.KV) : [];
+	const posts = env.KV ? await listLatest(env.KV) : [];
 
 	const entries: string[] = [
 		`\t<url>\n\t\t<loc>${siteUrl}/</loc>\n\t\t<priority>1.0</priority>\n\t</url>`,

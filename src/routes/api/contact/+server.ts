@@ -1,6 +1,7 @@
-import { json, error } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { rateLimit } from '$lib/server/rateLimit';
+import { rateLimit } from '#lib/server/rateLimit.ts';
+import { env } from 'cloudflare:workers';
 
 function escapeHeader(value: string): string {
 	return value.replace(/[\r\n]/g, ' ').trim();
@@ -29,9 +30,8 @@ function buildMime(opts: {
 	].join('\r\n');
 }
 
-export const POST: RequestHandler = async ({ request, platform, getClientAddress }) => {
-	const env = platform?.env;
-	if (!env?.SEND_EMAIL || !env.CONTACT_FROM_EMAIL || !env.CONTACT_TO_EMAIL) {
+export const POST: RequestHandler = async ({ request, getClientAddress }) => {
+	if (!env.SEND_EMAIL || !env.CONTACT_FROM_EMAIL || !env.CONTACT_TO_EMAIL) {
 		console.error('Email binding or addresses not configured');
 		throw error(500, 'Email service not configured');
 	}
@@ -71,7 +71,7 @@ export const POST: RequestHandler = async ({ request, platform, getClientAddress
 		const { EmailMessage } = await import(/* @vite-ignore */ 'cloudflare:email');
 		const msg = new EmailMessage(env.CONTACT_FROM_EMAIL, env.CONTACT_TO_EMAIL, mime);
 		await env.SEND_EMAIL.send(msg);
-		return json({ success: true });
+		return Response.json({ success: true });
 	} catch (err) {
 		console.error('Failed to send contact email:', err);
 		throw error(500, 'Failed to send message');

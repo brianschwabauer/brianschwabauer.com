@@ -21,7 +21,7 @@
 import type { NodeViewRenderer, NodeViewRendererProps } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
 import type { WidthMode } from './BlogImage';
-import { editImageDetails } from '$lib/components/dialogs';
+import { editImageDetails } from '#lib/components/dialogs/index.ts';
 
 interface ViewState {
 	mode: WidthMode;

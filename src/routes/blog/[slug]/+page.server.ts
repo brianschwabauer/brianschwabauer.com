@@ -1,11 +1,12 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { getPost } from '$lib/server/blog';
-import { renderDoc } from '$lib/server/renderDoc';
+import { getPost } from '#lib/server/blog.ts';
+import { renderDoc } from '#lib/server/renderDoc.ts';
+import { env } from 'cloudflare:workers';
 
-export const load: PageServerLoad = async ({ params, platform, locals }) => {
-	if (!platform?.env?.KV) return { post: null, contentHtml: '', isDraftPreview: false };
-	const post = await getPost(platform.env.KV, params.slug);
+export const load: PageServerLoad = async ({ params, locals }) => {
+	if (!env.KV) return { post: null, contentHtml: '', isDraftPreview: false };
+	const post = await getPost(env.KV, params.slug);
 	const isAdmin =
 		(locals.session?.user as { role?: string } | undefined)?.role === 'admin';
 	// Admins can preview drafts on the public page (the Edit Post button is

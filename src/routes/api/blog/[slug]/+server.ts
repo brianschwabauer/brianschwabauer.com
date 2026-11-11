@@ -1,4 +1,4 @@
-import { json, error } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import {
 	deletePost,
@@ -7,14 +7,15 @@ import {
 	savePost,
 	slugify,
 	SlugConflictError,
-} from '$lib/server/blog';
-import { rebuildIndex, rebuildVectorIndex } from '$lib/server/searchIndex';
-import { invalidateFuzzyCache } from '$lib/server/fuzzyRedirect';
-import { refreshAdminTags } from '$lib/server/adminData';
-import { finishSaveInBackground } from '$lib/server/blogAi';
-import { addRedirect } from '$lib/server/redirects';
-import type { TipTapDoc } from '$lib/server/renderDoc';
-import type { ImageRecord } from '$lib/types/images';
+} from '#lib/server/blog.ts';
+import { rebuildIndex, rebuildVectorIndex } from '#lib/server/searchIndex.ts';
+import { invalidateFuzzyCache } from '#lib/server/fuzzyRedirect.ts';
+import { refreshAdminTags } from '#lib/server/adminData.ts';
+import { finishSaveInBackground } from '#lib/server/blogAi.ts';
+import { addRedirect } from '#lib/server/redirects.ts';
+import type { TipTapDoc } from '#lib/server/renderDoc.ts';
+import type { ImageRecord } from '#lib/types/images.ts';
+import { env, waitUntil } from 'cloudflare:workers';
 
 function isAdmin(locals: App.Locals): boolean {
 	return (locals.session?.user as { role?: string } | undefined)?.role === 'admin';
@@ -39,28 +40,27 @@ interface UpdateBody {
 	pinned?: boolean;
 }
 
-export const GET: RequestHandler = async ({ params, platform, locals }) => {
-	if (!platform?.env?.KV) throw error(500, 'KV not available');
+export const GET: RequestHandler = async ({ params, locals }) => {
+	if (!env.KV) throw error(500, 'KV not available');
 
-	const post = await getPost(platform.env.KV, params.slug);
+	const post = await getPost(env.KV, params.slug);
 	if (!post) throw error(404, 'Post not found');
 
 	if (post.status !== 'published' && !isAdmin(locals)) {
 		throw error(404, 'Post not found');
 	}
 
-	return json({ post });
+	return Response.json({ post });
 };
 
-export const PATCH: RequestHandler = async ({ params, request, platform, locals }) => {
+export const PATCH: RequestHandler = async ({ params, request, locals }) => {
 	if (!isAdmin(locals)) throw error(403, 'Unauthorized');
-	if (!platform?.env?.KV) throw error(500, 'KV not available');
+	if (!env.KV) throw error(500, 'KV not available');
 
-	const existing = await getPost(platform.env.KV, params.slug);
+	const existing = await getPost(env.KV, params.slug);
 	if (!existing) throw error(404, 'Post not found');
 
 	const data = (await request.json()) as UpdateBody;
-	const env = platform.env;
 
 	if (
 		typeof data.expectedUpdatedAt === 'number' &&
@@ -130,18 +130,18 @@ export const PATCH: RequestHandler = async ({ params, request, platform, locals 
 						? null
 						: undefined,
 	});
-	finishSaveInBackground(platform, updated, userSummary);
+	finishSaveInBackground(updated, userSummary);
 
-	return json({ post: updated });
+	return Response.json({ post: updated });
 };
 
-export const DELETE: RequestHandler = async ({ params, platform, locals }) => {
+export const DELETE: RequestHandler = async ({ params, locals }) => {
 	if (!isAdmin(locals)) throw error(403, 'Unauthorized');
-	if (!platform?.env?.KV) throw error(500, 'KV not available');
+	if (!env.KV) throw error(500, 'KV not available');
 
-	await deletePost(platform.env.KV, params.slug);
-	const kv = platform.env.KV;
-	platform.context?.waitUntil(
+	await deletePost(env.KV, params.slug);
+	const kv = env.KV;
+	waitUntil(
 		(async () => {
 			try {
 				await Promise.all([
@@ -155,5 +155,5 @@ export const DELETE: RequestHandler = async ({ params, platform, locals }) => {
 			}
 		})(),
 	);
-	return json({ success: true });
+	return Response.json({ success: true });
 };

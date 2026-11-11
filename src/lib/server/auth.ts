@@ -1,5 +1,6 @@
 import { SvelteKitAuth } from '@auth/sveltekit';
 import Google from '@auth/sveltekit/providers/google';
+import { env } from 'cloudflare:workers';
 
 function parseAdminEmails(raw: string | undefined): Set<string> {
 	if (!raw) return new Set();
@@ -19,9 +20,8 @@ export function isAdminEmail(
 	return parseAdminEmails(adminList).has(email.toLowerCase());
 }
 
-export function createAuth(platform: App.Platform | undefined) {
-	const env = platform?.env;
-	if (!env?.AUTH_SECRET) {
+export function createAuth() {
+	if (!env.AUTH_SECRET) {
 		throw new Error('AUTH_SECRET not configured');
 	}
 

@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { ripple } from '@delightstack/utilities';
-	import { hideHeaderLogo, searchOpen } from '$lib/stores/navState';
-	import { scrollToSection, setSectionHash } from '$lib/sectionNav';
-	import { sectionSpy } from '$lib/sectionSpy';
+	import { hideHeaderLogo, searchOpen } from '#lib/stores/navState.ts';
+	import { scrollToSection, setSectionHash } from '#lib/sectionNav.ts';
+	import { sectionSpy } from '#lib/sectionSpy.ts';
 
 	// material-style ripple for the bar buttons — gated to the mobile bottom
 	// bar (the desktop top bar is left as it was)

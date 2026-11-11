@@ -14,8 +14,9 @@
  */
 import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { getPost } from '$lib/server/blog';
-import { formatPostDate } from '$lib/utils/date';
+import { getPost } from '#lib/server/blog.ts';
+import { formatPostDate } from '#lib/utils/date.ts';
+import { env } from 'cloudflare:workers';
 
 /**
  * Bumped by hand when the card design changes. It is part of the R2 cache key,
@@ -24,12 +25,12 @@ import { formatPostDate } from '$lib/utils/date';
  */
 const CARD_VERSION = 4;
 
-export const GET: RequestHandler = async ({ params, platform }) => {
-	if (!platform?.env?.KV || !platform.env.IMAGE_PROCESSOR) {
+export const GET: RequestHandler = async ({ params }) => {
+	if (!env.KV || !env.IMAGE_PROCESSOR) {
 		throw error(500, 'Bindings not available');
 	}
 
-	const post = await getPost(platform.env.KV, params.slug);
+	const post = await getPost(env.KV, params.slug);
 	// Drafts get no card. The post page 404s for non-admins anyway, and a
 	// reachable card would leak an unpublished title to anyone guessing slugs.
 	if (!post || post.status !== 'published') throw error(404, 'Not found');
@@ -50,7 +51,7 @@ export const GET: RequestHandler = async ({ params, platform }) => {
 	// it a Request and it stringifies it into the URL slot and dies with
 	// "Failed to parse URL from [object Request]".
 	const upstream = await (
-		platform.env.IMAGE_PROCESSOR.fetch as unknown as (
+		env.IMAGE_PROCESSOR.fetch as unknown as (
 			input: string,
 			init?: RequestInit,
 		) => Promise<Response>

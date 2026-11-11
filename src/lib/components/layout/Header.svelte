@@ -2,8 +2,8 @@
 	import { ThemeToggle } from '@delightstack/components/actions';
 	import { ripple } from '@delightstack/utilities';
 	import { page } from '$app/state';
-	import { hideHeaderLogo, searchOpen } from '$lib/stores/navState';
-	import type SearchModal from '$lib/components/search/SearchModal.svelte';
+	import { hideHeaderLogo, searchOpen } from '#lib/stores/navState.ts';
+	import type SearchModal from '#lib/components/search/SearchModal.svelte';
 
 	let { showThemeToggle = false, invertLogo = false } = $props();
 
@@ -19,7 +19,7 @@
 
 	function warmSearchModal() {
 		if (typeof window === 'undefined' || search_modal_promise) return;
-		search_modal_promise = import('$lib/components/search/SearchModal.svelte').then(
+		search_modal_promise = import('#lib/components/search/SearchModal.svelte').then(
 			(m) => (SearchModalComp = m.default),
 		);
 	}

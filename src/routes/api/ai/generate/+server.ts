@@ -1,15 +1,16 @@
-import { json, error } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import Anthropic from '@anthropic-ai/sdk';
+import { env } from 'cloudflare:workers';
 
 function isAdmin(locals: App.Locals): boolean {
 	return (locals.session?.user as { role?: string } | undefined)?.role === 'admin';
 }
 
-export const POST: RequestHandler = async ({ request, platform, locals }) => {
+export const POST: RequestHandler = async ({ request, locals }) => {
 	if (!isAdmin(locals)) throw error(403, 'Unauthorized');
 
-	if (!platform?.env?.ANTHROPIC_API_KEY) {
+	if (!env.ANTHROPIC_API_KEY) {
 		throw error(500, 'AI service not configured');
 	}
 
@@ -20,7 +21,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 	}
 
 	try {
-		const client = new Anthropic({ apiKey: platform.env.ANTHROPIC_API_KEY });
+		const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
 
 		const systemPrompt =
 			type === 'blog'
@@ -49,7 +50,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 		const textContent = response.content.find((block) => block.type === 'text');
 		const generatedText = textContent?.type === 'text' ? textContent.text : '';
 
-		return json({ content: generatedText });
+		return Response.json({ content: generatedText });
 	} catch (err) {
 		console.error('AI generation failed:', err);
 		throw error(500, 'Failed to generate content');

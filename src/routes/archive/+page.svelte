@@ -7,8 +7,12 @@
 	import { Image } from '@delightstack/components/media';
 	import { ripple } from '@delightstack/utilities';
 	import { create, insertMultiple, search, type AnyOrama } from '@orama/orama';
-	import LightboxGallery from '$lib/components/about/primitives/LightboxGallery.svelte';
-	import { archiveGalleryItems, archiveThumbUrl, type ArchiveEntry } from '$lib/archive';
+	import LightboxGallery from '#lib/components/about/primitives/LightboxGallery.svelte';
+	import {
+		archiveGalleryItems,
+		archiveThumbUrl,
+		type ArchiveEntry,
+	} from '#lib/archive.ts';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();

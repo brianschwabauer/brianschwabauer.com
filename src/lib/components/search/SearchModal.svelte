@@ -5,10 +5,10 @@
 	import { create, load, search, type AnyOrama, type Results } from '@orama/orama';
 	import { Button } from '@delightstack/components/actions';
 	import { ripple } from '@delightstack/utilities';
-	import { indexSchema, type SearchEntry } from '$lib/search';
-	import { scrollToSection } from '$lib/sectionNav';
-	import { bgStyle, thumbnailURL } from '$lib/client/images';
-	import { formatPostDate, isoPostDate } from '$lib/utils/date';
+	import { indexSchema, type SearchEntry } from '#lib/search.ts';
+	import { scrollToSection } from '#lib/sectionNav.ts';
+	import { bgStyle, thumbnailURL } from '#lib/client/images.ts';
+	import { formatPostDate, isoPostDate } from '#lib/utils/date.ts';
 
 	interface Props {
 		open: boolean;

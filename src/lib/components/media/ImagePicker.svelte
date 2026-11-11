@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Button } from '@delightstack/components/actions';
 	import MediaLibrary from './MediaLibrary.svelte';
-	import { bgStyle, thumbnailURL, type ImageRecord } from '$lib/client/images';
+	import { bgStyle, thumbnailURL, type ImageRecord } from '#lib/client/images.ts';
 
 	interface Props {
 		/** Currently selected image, or null if none */

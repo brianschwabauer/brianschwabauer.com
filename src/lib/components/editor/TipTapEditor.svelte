@@ -9,8 +9,8 @@
 		imageDropHandler,
 		recordToBlogImageAttrs,
 	} from './extensions/imageDropHandler';
-	import MediaLibrary from '$lib/components/media/MediaLibrary.svelte';
-	import type { ImageRecord } from '$lib/client/images';
+	import MediaLibrary from '#lib/components/media/MediaLibrary.svelte';
+	import type { ImageRecord } from '#lib/client/images.ts';
 
 	/**
 	 * Heading with shifted markdown shortcuts: `#` → H2, `##` → H3, … `#####` → H6.

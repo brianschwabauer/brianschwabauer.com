@@ -1,3 +1,5 @@
+import adapter from '@sveltejs/adapter-cloudflare';
+import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 
@@ -21,7 +23,33 @@ const DEV_PORT = Number(process.env.DEV_PORT) || 5210;
 const IMAGE_WORKER_URL = process.env.IMAGE_WORKER_URL || `http://127.0.0.1:${DEV_PORT + 1}`;
 
 export default defineConfig({
-	plugins: [sveltekit()],
+	plugins: [
+		// SvelteKit 3 takes what used to live in svelte.config.js here.
+		sveltekit({
+			preprocess: vitePreprocess(),
+			compilerOptions: {
+				experimental: {
+					async: true,
+				},
+			},
+			// The about page pulls in ~45 per-component CSS chunks, most under a few
+			// KB — as external <link>s they render-block behind dozens of extra
+			// round-trips. Inlining everything under 6KB collapses that to a handful
+			// of requests (only the big shared sheets stay external and cacheable)
+			// at the cost of ~100KB raw (~15KB gzipped) added to the HTML.
+			inlineStyleThreshold: 6144,
+			adapter: adapter({
+				routes: {
+					include: ['/*'],
+					exclude: ['<all>'],
+				},
+				platformProxy: {
+					configPath: 'wrangler.jsonc',
+					persist: true,
+				},
+			}),
+		}),
+	],
 	// @delightstack/components ships raw .svelte files in its published dist. They're
 	// compiled by vite-plugin-svelte on demand, so keep them out of Vite's esbuild
 	// dependency pre-bundling — its scanner can't parse Svelte sources.
@@ -35,11 +63,6 @@ export default defineConfig({
 			'@delightstack/components/media',
 			'@delightstack/components/navigation',
 		],
-	},
-	build: {
-		rollupOptions: {
-			external: [/^cloudflare:/],
-		},
 	},
 	server: {
 		port: DEV_PORT,

@@ -4,13 +4,13 @@
 	import { fly, scale, slide } from 'svelte/transition';
 	import { flip } from 'svelte/animate';
 	import { backIn, quintOut } from 'svelte/easing';
-	import PostCard from '$lib/components/blog/PostCard.svelte';
-	import FeaturedPostCard from '$lib/components/blog/FeaturedPostCard.svelte';
-	import PostFilters from '$lib/components/blog/PostFilters.svelte';
+	import PostCard from '#lib/components/blog/PostCard.svelte';
+	import FeaturedPostCard from '#lib/components/blog/FeaturedPostCard.svelte';
+	import PostFilters from '#lib/components/blog/PostFilters.svelte';
 	import { Select } from '@delightstack/components/form';
-	import { postYear } from '$lib/utils/date';
-	import Seo from '$lib/components/Seo.svelte';
-	import { SITE_URL, AUTHOR_NAME } from '$lib/seo';
+	import { postYear } from '#lib/utils/date.ts';
+	import Seo from '#lib/components/Seo.svelte';
+	import { SITE_URL, AUTHOR_NAME } from '#lib/seo.ts';
 
 	// The tag filter lives in the query string (`?tag=…`), which is view state
 	// over the same collection — Seo canonicalizes every filtered view to
@@ -206,10 +206,10 @@
 	});
 
 	function setActiveTag(tag: string | null) {
-		const url = new URL(page.url);
+		const url = new URL(page.url.href);
 		if (tag) url.searchParams.set('tag', tag);
 		else url.searchParams.delete('tag');
-		goto(url, { keepFocus: true, noScroll: true });
+		goto(url, { reset: false });
 	}
 
 	/**
@@ -242,11 +242,11 @@
 	const ANY_YEAR = 'any';
 
 	function setActiveYear(year: string) {
-		const url = new URL(page.url);
+		const url = new URL(page.url.href);
 		// Always `set`, never `delete`: an empty `?year=` is "any year" and must
 		// keep the picker on screen.
 		url.searchParams.set('year', year === ANY_YEAR ? '' : year);
-		goto(url, { keepFocus: true, noScroll: true });
+		goto(url, { reset: false });
 	}
 
 	const tagFilteredPosts = $derived(

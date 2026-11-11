@@ -1,4 +1,5 @@
 import { error } from '@sveltejs/kit';
+import { env } from 'cloudflare:workers';
 
 /**
  * Forward a request to the brianschwabauer-images worker through the
@@ -12,11 +13,8 @@ import { error } from '@sveltejs/kit';
  * headers" when the response is immutable. Re-wrapping with a fresh
  * `Headers` object gives SvelteKit a mutable response to work with.
  */
-export async function forwardToImageWorker(
-	request: Request,
-	platform: App.Platform | undefined,
-): Promise<Response> {
-	if (!platform?.env?.IMAGE_PROCESSOR) {
+export async function forwardToImageWorker(request: Request): Promise<Response> {
+	if (!env.IMAGE_PROCESSOR) {
 		throw error(500, 'IMAGE_PROCESSOR service binding not configured');
 	}
 	// Call .fetch inline as a method so `this` stays bound to the service
@@ -24,7 +22,7 @@ export async function forwardToImageWorker(
 	// "Illegal invocation" at runtime. Cloudflare's Fetcher Response type is
 	// not TS-assignable to the global one, so cast through unknown.
 	const upstream = await (
-		platform.env.IMAGE_PROCESSOR.fetch as unknown as (req: Request) => Promise<Response>
+		env.IMAGE_PROCESSOR.fetch as unknown as (req: Request) => Promise<Response>
 	)(request);
 	return new Response(upstream.body, {
 		status: upstream.status,

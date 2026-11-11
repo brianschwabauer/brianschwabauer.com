@@ -4,7 +4,11 @@
 	import { Button, alert } from '@delightstack/components/actions';
 	import { Input, Select } from '@delightstack/components/form';
 	import type { SelectOption } from '@delightstack/components';
-	import type { RedirectEntry, RedirectMap, RedirectStatus } from '$lib/server/redirects';
+	import type {
+		RedirectEntry,
+		RedirectMap,
+		RedirectStatus,
+	} from '#lib/server/redirects.ts';
 
 	const statusOptions: SelectOption[] = [
 		{ value: 301, label: '301' },
@@ -219,7 +223,9 @@
 						dense
 						value={row.status}
 						options={statusOptions}
-						onchange={(d) => (row.status = d.value as RedirectStatus)} />
+						onchange={(d) => {
+							row.status = d.value as RedirectStatus;
+						}} />
 				</div>
 				<div class="col-note">
 					<Input size="0" dense bind:value={row.note} placeholder="Optional note" />

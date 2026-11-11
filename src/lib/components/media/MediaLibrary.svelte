@@ -15,7 +15,7 @@
 		thumbnailURL,
 		bgStyle,
 		type ImageRecord,
-	} from '$lib/client/images';
+	} from '#lib/client/images.ts';
 
 	interface Props {
 		open: boolean;
@@ -869,7 +869,9 @@
 						placeholder="Year"
 						value={year}
 						options={years.map((y) => ({ value: y, label: y }))}
-						onchange={(d) => (year = String(d.value))} />
+						onchange={(d) => {
+							year = String(d.value);
+						}} />
 				</div>
 				<div class="search">
 					<Input placeholder="Search by name or alt..." bind:value={search} />

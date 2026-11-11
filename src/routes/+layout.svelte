@@ -1,9 +1,9 @@
 <script lang="ts">
 	import '@delightstack/styles/global.css';
 	import '../app.css';
-	import Header from '$lib/components/layout/Header.svelte';
-	import Footer from '$lib/components/layout/Footer.svelte';
-	import { theme } from '$lib/stores/theme';
+	import Header from '#lib/components/layout/Header.svelte';
+	import Footer from '#lib/components/layout/Footer.svelte';
+	import { theme } from '#lib/stores/theme.ts';
 	import { page } from '$app/state';
 	import { onNavigate } from '$app/navigation';
 

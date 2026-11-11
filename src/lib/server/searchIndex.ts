@@ -7,7 +7,7 @@ import {
 	vectorIndexSchema,
 	type SearchEntry,
 	type VectorSearchEntry,
-} from '$lib/search';
+} from '#lib/search.ts';
 
 const INDEX_KEY = '/index.json';
 const VECTOR_INDEX_KEY = '/index-vectors.json';

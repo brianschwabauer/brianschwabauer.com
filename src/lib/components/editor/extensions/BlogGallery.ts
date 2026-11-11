@@ -22,7 +22,7 @@
  */
 import { Node, mergeAttributes } from '@tiptap/core';
 import type { GalleryItem } from '@delightstack/components/media';
-import type { ImageRecord, ImageVariantInfo, OklchColor } from '$lib/types/images';
+import type { ImageRecord, ImageVariantInfo, OklchColor } from '#lib/types/images.ts';
 import { createBlogGalleryNodeView } from './BlogGalleryNodeView.svelte';
 
 export type GalleryDisplay = 'grid' | 'masonry' | 'masonry-row' | 'slider' | 'slideshow';

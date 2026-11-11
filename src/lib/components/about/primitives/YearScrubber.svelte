@@ -7,8 +7,8 @@
 		scrollToSection,
 		sectionScrollTop,
 		setSectionHash,
-	} from '$lib/sectionNav';
-	import { sectionSpy } from '$lib/sectionSpy';
+	} from '#lib/sectionNav.ts';
+	import { sectionSpy } from '#lib/sectionSpy.ts';
 
 	let {
 		stops,

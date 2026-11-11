@@ -1,5 +1,5 @@
 import type { PageServerLoad } from './$types';
-import { buildSeededField } from '$lib/components/about/starfield-build';
+import { buildSeededField } from '#lib/components/about/starfield-build.ts';
 
 export const load: PageServerLoad = async ({ request }) => {
 	// Detect a phone from the User-Agent so the starfield seed can be placed

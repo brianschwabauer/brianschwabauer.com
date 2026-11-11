@@ -10,7 +10,7 @@ import { mount, unmount } from 'svelte';
 import { NodeSelection } from '@tiptap/pm/state';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import type { Editor } from '@tiptap/core';
-import type { ImageRecord } from '$lib/types/images';
+import type { ImageRecord } from '#lib/types/images.ts';
 import BlogGalleryEditor from '../BlogGalleryEditor.svelte';
 import {
 	parseGalleryItems,

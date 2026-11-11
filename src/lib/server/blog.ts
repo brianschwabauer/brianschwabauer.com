@@ -1,7 +1,7 @@
 import type { KVNamespace } from '@cloudflare/workers-types';
 import type { TipTapDoc } from './renderDoc';
-import type { ImageRecord } from '$lib/types/images';
-import { normalizeTagList } from '$lib/utils/tags';
+import type { ImageRecord } from '#lib/types/images.ts';
+import { normalizeTagList } from '#lib/utils/tags.ts';
 
 const LATEST_INDEX_KEY = '/blog.json';
 const ALL_INDEX_KEY = '/blog/all.json';

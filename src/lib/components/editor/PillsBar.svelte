@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { normalizeTag, sanitizeTagInputChar } from '$lib/utils/tags';
+	import { normalizeTag, sanitizeTagInputChar } from '#lib/utils/tags.ts';
 
 	type Status = 'draft' | 'published' | 'archived';
 

@@ -1,0 +1,38 @@
+diff --git a/dist/client.js b/dist/client.js
+index 011c78aaa83e47befdbac5feb7487958ff0cfe38..ca50ef155a9f234641ca43458dc9e3e6c1469f8f 100644
+--- a/dist/client.js
++++ b/dist/client.js
+@@ -1,4 +1,5 @@
+-import { base } from "$app/paths";
++// SvelteKit 3 removed `base` from $app/paths; this site has no base path.
++const base = "";
+ export async function signIn(provider, options, authorizationParams) {
+     const { callbackUrl, ...rest } = options ?? {};
+     const { redirect = true, redirectTo = callbackUrl ?? window.location.href, ...signInParams } = rest;
+diff --git a/dist/env.js b/dist/env.js
+index a1a26c80305ed6c96cb4352a2cdea717362f47db..66983df4a33e8a5c894906e7879b1e0b9747f1a0 100644
+--- a/dist/env.js
++++ b/dist/env.js
+@@ -1,6 +1,7 @@
+ import { setEnvDefaults as coreSetEnvDefaults, skipCSRFCheck } from "@auth/core";
+-import { dev, building } from "$app/environment";
+-import { base } from "$app/paths";
++import { dev, building } from "$app/env";
++// SvelteKit 3 removed `base` from $app/paths; this site has no base path.
++const base = "";
+ export function setEnvDefaults(envObject, config) {
+     config.trustHost ??= dev;
+     config.basePath = `${base}/auth`;
+diff --git a/dist/index.js b/dist/index.js
+index a2fb0150da6c36659aae038b99030e2dc699c1df..7eae3ec3ff8743dc69209c1f6d8e689ab89af065 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -285,7 +285,7 @@ import { env } from "$env/dynamic/private";
+ import { setEnvDefaults } from "./env";
+ import { auth, signIn, signOut } from "./actions";
+ import { Auth, isAuthAction, customFetch } from "@auth/core";
+-import { building } from "$app/environment";
++import { building } from "$app/env";
+ export { customFetch };
+ export { AuthError, CredentialsSignin } from "@auth/core/errors";
+ const authorizationParamsPrefix = "authorizationParams-";

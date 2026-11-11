@@ -1,9 +1,10 @@
 import type { RequestHandler } from './$types';
-import { listLatest } from '$lib/server/blog';
+import { listLatest } from '#lib/server/blog.ts';
+import { env } from 'cloudflare:workers';
 
-export const GET: RequestHandler = async ({ platform, url }) => {
+export const GET: RequestHandler = async ({ url }) => {
 	const siteUrl = url.origin;
-	const posts = platform?.env?.KV ? (await listLatest(platform.env.KV)).slice(0, 20) : [];
+	const posts = env.KV ? (await listLatest(env.KV)).slice(0, 20) : [];
 
 	const items = posts
 		.map((post) => {

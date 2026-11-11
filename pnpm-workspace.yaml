@@ -7,3 +7,12 @@ allowBuilds:
 
 minimumReleaseAgeExclude:
   - '@delightstack/*'
+
+patchedDependencies:
+  '@auth/sveltekit@1.11.3': patches/@auth__sveltekit@1.11.3.patch
+
+# @auth/sveltekit has no SvelteKit 3 release yet. The patch above swaps out the
+# one removed API it used ($app/paths `base`); drop both once upstream ships.
+peerDependencyRules:
+  allowedVersions:
+    '@auth/sveltekit>@sveltejs/kit': '3'

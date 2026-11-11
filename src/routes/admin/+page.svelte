@@ -11,7 +11,7 @@
 		type AnyOrama,
 		type Results,
 	} from '@orama/orama';
-	import type { BlogPostMeta, BlogStatus } from '$lib/server/blog';
+	import type { BlogPostMeta, BlogStatus } from '#lib/server/blog.ts';
 
 	let { data } = $props();
 
@@ -255,7 +255,9 @@
 			label="Status"
 			value={statusFilter}
 			options={statusOptions}
-			onchange={(d) => (statusFilter = d.value as StatusFilter)} />
+			onchange={(d) => {
+				statusFilter = d.value as StatusFilter;
+			}} />
 	</div>
 	{#if allTags.length > 0}
 		<div class="c-filter">
@@ -263,7 +265,9 @@
 				label="Tag"
 				value={tagFilter}
 				options={tagOptions}
-				onchange={(d) => (tagFilter = String(d.value))} />
+				onchange={(d) => {
+					tagFilter = String(d.value);
+				}} />
 		</div>
 	{/if}
 	<div class="c-filter">
@@ -271,7 +275,9 @@
 			label="Sort"
 			value={sortKey}
 			options={sortOptions}
-			onchange={(d) => (sortKey = d.value as SortKey)} />
+			onchange={(d) => {
+				sortKey = d.value as SortKey;
+			}} />
 	</div>
 </div>
 

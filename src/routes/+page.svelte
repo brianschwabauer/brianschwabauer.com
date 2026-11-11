@@ -4,17 +4,17 @@
 	// the page. Rewind stays eager too: it is the first thing under the fold
 	// and a flick of the wheel reaches it before any lazy chunk could land.
 	import { onMount } from 'svelte';
-	import { browser } from '$app/environment';
-	import Hero from '$lib/components/about/sections/Hero.svelte';
-	import Rewind from '$lib/components/about/sections/Rewind.svelte';
-	import YearScrubber from '$lib/components/about/primitives/YearScrubber.svelte';
-	import ChapterCard from '$lib/components/about/primitives/ChapterCard.svelte';
-	import EmptyYearMark from '$lib/components/about/primitives/EmptyYearMark.svelte';
-	import YearCycler from '$lib/components/about/primitives/YearCycler.svelte';
-	import RootNavDropdown from '$lib/components/layout/RootNavDropdown.svelte';
-	import { governClips } from '$lib/components/about/clip-governor';
-	import Seo from '$lib/components/Seo.svelte';
-	import { SITE_URL, SITE_NAME, AUTHOR_NAME, SAME_AS, absoluteUrl } from '$lib/seo';
+	import { browser } from '$app/env';
+	import Hero from '#lib/components/about/sections/Hero.svelte';
+	import Rewind from '#lib/components/about/sections/Rewind.svelte';
+	import YearScrubber from '#lib/components/about/primitives/YearScrubber.svelte';
+	import ChapterCard from '#lib/components/about/primitives/ChapterCard.svelte';
+	import EmptyYearMark from '#lib/components/about/primitives/EmptyYearMark.svelte';
+	import YearCycler from '#lib/components/about/primitives/YearCycler.svelte';
+	import RootNavDropdown from '#lib/components/layout/RootNavDropdown.svelte';
+	import { governClips } from '#lib/components/about/clip-governor.ts';
+	import Seo from '#lib/components/Seo.svelte';
+	import { SITE_URL, SITE_NAME, AUTHOR_NAME, SAME_AS, absoluteUrl } from '#lib/seo.ts';
 
 	// Structured data for the home page. A @graph of two nodes rather than two
 	// separate blocks so the WebSite can point at the Person as its publisher
@@ -118,48 +118,48 @@
 	// The first two stay ungated: they sit directly under the fold, and a
 	// single flick of the wheel reaches them before the idle queue would.
 	const humbleBeginnings = () =>
-		import('$lib/components/about/sections/HumbleBeginnings.svelte');
-	const greenScreen = () => import('$lib/components/about/sections/GreenScreen.svelte');
+		import('#lib/components/about/sections/HumbleBeginnings.svelte');
+	const greenScreen = () => import('#lib/components/about/sections/GreenScreen.svelte');
 	const featureLength = lazySection(
-		() => import('$lib/components/about/sections/FeatureLength.svelte'),
+		() => import('#lib/components/about/sections/FeatureLength.svelte'),
 	);
 	const firstWebsites = lazySection(
-		() => import('$lib/components/about/sections/FirstWebsites.svelte'),
+		() => import('#lib/components/about/sections/FirstWebsites.svelte'),
 	);
 	const musicVideos = lazySection(
-		() => import('$lib/components/about/sections/MusicVideos.svelte'),
+		() => import('#lib/components/about/sections/MusicVideos.svelte'),
 	);
 	const animation = lazySection(
-		() => import('$lib/components/about/sections/Animation.svelte'),
+		() => import('#lib/components/about/sections/Animation.svelte'),
 	);
 	const festivals = lazySection(
-		() => import('$lib/components/about/sections/Festivals.svelte'),
+		() => import('#lib/components/about/sections/Festivals.svelte'),
 	);
 	const college = lazySection(
-		() => import('$lib/components/about/sections/College.svelte'),
+		() => import('#lib/components/about/sections/College.svelte'),
 	);
 	const spunksters = lazySection(
-		() => import('$lib/components/about/sections/Spunksters.svelte'),
+		() => import('#lib/components/about/sections/Spunksters.svelte'),
 	);
 	const whatMakesUsHuman = lazySection(
-		() => import('$lib/components/about/sections/WhatMakesUsHuman.svelte'),
+		() => import('#lib/components/about/sections/WhatMakesUsHuman.svelte'),
 	);
 	const freelancer = lazySection(
-		() => import('$lib/components/about/sections/Freelancer.svelte'),
+		() => import('#lib/components/about/sections/Freelancer.svelte'),
 	);
 	const entrepreneurship = lazySection(
-		() => import('$lib/components/about/sections/Entrepreneurship.svelte'),
+		() => import('#lib/components/about/sections/Entrepreneurship.svelte'),
 	);
 	const showAndTour = lazySection(
-		() => import('$lib/components/about/sections/ShowAndTour.svelte'),
+		() => import('#lib/components/about/sections/ShowAndTour.svelte'),
 	);
-	const now = lazySection(() => import('$lib/components/about/sections/Now.svelte'));
-	const creed = lazySection(() => import('$lib/components/about/sections/Creed.svelte'));
+	const now = lazySection(() => import('#lib/components/about/sections/Now.svelte'));
+	const creed = lazySection(() => import('#lib/components/about/sections/Creed.svelte'));
 	const theEnd = lazySection(
-		() => import('$lib/components/about/sections/TheEnd.svelte'),
+		() => import('#lib/components/about/sections/TheEnd.svelte'),
 	);
 	const credits = lazySection(
-		() => import('$lib/components/about/sections/Credits.svelte'),
+		() => import('#lib/components/about/sections/Credits.svelte'),
 	);
 
 	let { data } = $props();

@@ -72,7 +72,7 @@
 	import { Modal } from '@delightstack/components/actions';
 	import ImageDetailsForm, {
 		type ImageDetailsValues,
-	} from '$lib/components/media/ImageDetailsForm.svelte';
+	} from '../media/ImageDetailsForm.svelte';
 
 	let {
 		open = $bindable(false) as boolean,

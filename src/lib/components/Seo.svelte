@@ -18,7 +18,7 @@
 		DEFAULT_OG_IMAGE,
 		absoluteUrl,
 		jsonLdScript,
-	} from '$lib/seo';
+	} from '#lib/seo.ts';
 
 	interface Props {
 		/** Full <title>. Rendered verbatim — include the site name if you want it. */

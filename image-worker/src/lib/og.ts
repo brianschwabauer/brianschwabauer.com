@@ -16,6 +16,11 @@
  *
  * Fonts are .ttf, not the .woff2 the site serves: satori reads ttf/otf/woff,
  * and woff2 needs a brotli decoder it doesn't ship.
+ *
+ * satori is pinned to 0.32.0 in package.json: from 0.33.0 the standalone
+ * build also loads harfbuzzjs, whose Emscripten glue reads `self.location`
+ * and compiles its WASM from bytes at runtime, so every render fails on
+ * Workers (vercel/satori#878). Unpin once that issue is fixed.
  */
 import satori, { init as initYoga } from 'satori/standalone';
 import { Resvg, initWasm } from '@resvg/resvg-wasm';

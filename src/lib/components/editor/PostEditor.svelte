@@ -9,8 +9,8 @@
 	import PostSettingsModal from './PostSettingsModal.svelte';
 	import DraftGenerator from './DraftGenerator.svelte';
 	import type { JSONContent } from '@tiptap/core';
-	import type { ImageRecord } from '$lib/client/images';
-	import type { BlogPost } from '$lib/server/blog';
+	import type { ImageRecord } from '#lib/client/images.ts';
+	import type { BlogPost } from '#lib/server/blog.ts';
 
 	interface Props {
 		/** `new` defers the API write until the first Save click; `edit` PATCHes

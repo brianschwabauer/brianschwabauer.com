@@ -1,24 +1,31 @@
-import { json, error } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { listLatest, listAllAdmin, savePost, getPost, slugify } from '$lib/server/blog';
-import { finishSaveInBackground } from '$lib/server/blogAi';
-import type { TipTapDoc } from '$lib/server/renderDoc';
-import type { ImageRecord } from '$lib/types/images';
+import {
+	listLatest,
+	listAllAdmin,
+	savePost,
+	getPost,
+	slugify,
+} from '#lib/server/blog.ts';
+import { finishSaveInBackground } from '#lib/server/blogAi.ts';
+import type { TipTapDoc } from '#lib/server/renderDoc.ts';
+import type { ImageRecord } from '#lib/types/images.ts';
+import { env } from 'cloudflare:workers';
 
 function isAdmin(locals: App.Locals): boolean {
 	return (locals.session?.user as { role?: string } | undefined)?.role === 'admin';
 }
 
-export const GET: RequestHandler = async ({ platform, locals, url }) => {
-	if (!platform?.env?.KV) return json({ posts: [] });
+export const GET: RequestHandler = async ({ locals, url }) => {
+	if (!env.KV) return Response.json({ posts: [] });
 
 	const includeUnpublished = url.searchParams.get('all') === 'true';
 	if (includeUnpublished && !isAdmin(locals)) throw error(403, 'Unauthorized');
 
 	const posts = includeUnpublished
-		? await listAllAdmin(platform.env.KV)
-		: await listLatest(platform.env.KV);
-	return json({ posts });
+		? await listAllAdmin(env.KV)
+		: await listLatest(env.KV);
+	return Response.json({ posts });
 };
 
 interface CreateBody {
@@ -36,9 +43,9 @@ interface CreateBody {
 	coverFocalY?: number;
 }
 
-export const POST: RequestHandler = async ({ request, platform, locals }) => {
+export const POST: RequestHandler = async ({ request, locals }) => {
 	if (!isAdmin(locals)) throw error(403, 'Unauthorized');
-	if (!platform?.env?.KV) throw error(500, 'KV not available');
+	if (!env.KV) throw error(500, 'KV not available');
 
 	const data = (await request.json()) as CreateBody;
 	const {
@@ -57,8 +64,6 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 	if (!content || typeof content !== 'object')
 		throw error(400, 'Content (JSON doc) is required');
 	if (typeof contentText !== 'string') throw error(400, 'contentText is required');
-
-	const env = platform.env;
 
 	let explicitSlug: string | undefined;
 	if (typeof slug === 'string' && slug.trim()) {
@@ -90,8 +95,8 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 						? null
 						: undefined,
 		});
-		finishSaveInBackground(platform, post, summary ?? null);
-		return json({ post });
+		finishSaveInBackground(post, summary ?? null);
+		return Response.json({ post });
 	} catch (err) {
 		console.error('Failed to create blog post:', err);
 		throw error(500, 'Failed to create post');

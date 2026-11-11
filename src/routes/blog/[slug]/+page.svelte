@@ -3,10 +3,10 @@
 	import { Button } from '@delightstack/components/actions';
 	import { Video, Gallery, type GalleryItem } from '@delightstack/components/media';
 	import { page } from '$app/state';
-	import { bgStyle } from '$lib/client/images';
-	import { formatPostDate, isoPostDate, postYear } from '$lib/utils/date';
-	import Seo from '$lib/components/Seo.svelte';
-	import { SITE_URL, AUTHOR_NAME, absoluteUrl } from '$lib/seo';
+	import { bgStyle } from '#lib/client/images.ts';
+	import { formatPostDate, isoPostDate, postYear } from '#lib/utils/date.ts';
+	import Seo from '#lib/components/Seo.svelte';
+	import { SITE_URL, AUTHOR_NAME, absoluteUrl } from '#lib/seo.ts';
 
 	let { data } = $props();
 
