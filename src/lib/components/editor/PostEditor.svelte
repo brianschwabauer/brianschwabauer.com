@@ -122,7 +122,7 @@
 	let bypassGuard = false;
 
 	beforeNavigate((nav) => {
-		if (!dirty || bypassGuard) return;
+		if (nav.shallow || !dirty || bypassGuard) return;
 		if (nav.type === 'leave') {
 			// Tab close / hard reload — the browser shows its own generic prompt.
 			nav.cancel();
@@ -344,8 +344,8 @@
 				bypassGuard = true;
 				// Replace the URL so Back doesn't return to /new with no content.
 				await goto(`/admin/blog/${post.slug}`, {
-					replaceState: true,
-					invalidateAll: true,
+					replace: true,
+					refreshAll: true,
 				});
 				return;
 			}
@@ -382,7 +382,7 @@
 			clearBackup();
 			if (post?.slug && post.slug !== initial?.slug) {
 				bypassGuard = true;
-				goto(`/admin/blog/${post.slug}`, { invalidateAll: true });
+				goto(`/admin/blog/${post.slug}`, { refreshAll: true });
 			}
 		} catch (err) {
 			error = err instanceof Error ? err.message : 'Something went wrong';

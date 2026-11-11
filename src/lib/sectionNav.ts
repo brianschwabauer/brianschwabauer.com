@@ -1,5 +1,5 @@
 import { page } from '$app/state';
-import { replaceState } from '$app/navigation';
+import { goto } from '$app/navigation';
 
 /**
  * Is `el` actually laid out, or is it a `content-visibility: auto` placeholder?
@@ -162,25 +162,23 @@ export function savedScrollWithin(id: string): number {
  * Keeps the pathname and any query string (such as an open modal) intact.
  */
 export function setSectionHash(id: string | null) {
-	// Compare against `location`, never `page.url`: SvelteKit's shallow
-	// `replaceState` updates the address bar and `page.state` but NOT
-	// `page.url`, so `page.url.hash` is frozen at whatever the last real
-	// navigation was. Comparing against it silently dropped writes — most
-	// visibly, the hash never cleared (or updated) when scrolling back to the
-	// section the page was loaded on, and stayed stuck there.
+	// Compare against `location`, never `page.url`: a shallow `goto` updates
+	// the address bar and `page.state` but NOT `page.url`, so `page.url.hash`
+	// is frozen at whatever the last real navigation was. Comparing against it
+	// silently dropped writes — most visibly, the hash never cleared (or
+	// updated) when scrolling back to the section the page was loaded on, and
+	// stayed stuck there.
 	const current = location.hash.replace(/^#/, '');
 	const next = id ?? '';
 	if (current === next) return;
 	const base = location.pathname + location.search;
 	const url = next ? `${base}#${next}` : base;
-	try {
-		replaceState(url, page.state);
-	} catch {
-		// SvelteKit's replaceState throws if called before the client router has
+	goto(url, { shallow: true, replace: true, state: page.state }).catch(() => {
+		// A shallow goto rejects if called before the client router has
 		// finished initializing — e.g. on a hard reload the browser restores the
 		// scroll position and fires the scroll-spy mid-hydration. The hash is
 		// cosmetic at that instant, so fall back to native history (preserving
-		// SvelteKit's own history state) rather than crash the effect flush.
+		// SvelteKit's own history state) rather than surface an unhandled rejection.
 		try {
 			history.replaceState(history.state, '', url);
 		} catch {
@@ -188,5 +186,5 @@ export function setSectionHash(id: string | null) {
 			// The scroll spy re-queues on the next settle, so a dropped write
 			// heals itself.
 		}
-	}
+	});
 }

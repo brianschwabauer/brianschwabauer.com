@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { Button, alert } from '@delightstack/components/actions';
 	import { Input, Select } from '@delightstack/components/form';
 	import type { SelectOption } from '@delightstack/components';
@@ -172,10 +172,10 @@
 				throw new Error('This post changed elsewhere — the list has been refreshed.');
 			}
 			if (!res.ok) throw new Error(failMessage);
-			await invalidateAll();
+			await refreshAll();
 		} catch (err) {
 			actionError = err instanceof Error ? err.message : failMessage;
-			await invalidateAll();
+			await refreshAll();
 		} finally {
 			busySlug = null;
 		}
@@ -218,7 +218,7 @@
 		try {
 			const res = await fetch(`/api/blog/${post.slug}`, { method: 'DELETE' });
 			if (!res.ok) throw new Error(`Delete failed (${res.status})`);
-			await invalidateAll();
+			await refreshAll();
 		} catch (err) {
 			actionError = err instanceof Error ? err.message : 'Failed to delete post';
 		} finally {

@@ -68,6 +68,9 @@
 	// browsers without the API and when the user prefers reduced motion.
 	onNavigate((navigation) => {
 		if (typeof document === 'undefined') return;
+		// Shallow navigations (section hash, lightbox ?media=) now run the
+		// navigation hooks too; they never change the page, so skip them.
+		if (navigation.shallow) return;
 		if (!('startViewTransition' in document)) return;
 		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 

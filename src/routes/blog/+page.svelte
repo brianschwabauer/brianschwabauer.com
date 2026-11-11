@@ -67,6 +67,7 @@
 	 */
 	let isCrossPageNav = $state(false);
 	onNavigate((nav) => {
+		if (nav.shallow) return;
 		if (nav.to?.url.pathname !== '/blog') isCrossPageNav = true;
 	});
 

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { Button, alert } from '@delightstack/components/actions';
 	import { Input, Select } from '@delightstack/components/form';
 	import type { SelectOption } from '@delightstack/components';
@@ -129,7 +129,7 @@
 			rows = rowsFromMap(file.redirects);
 			savedSnapshot = snapshot(rows);
 			lastSavedAt = file.updatedAt;
-			await invalidateAll();
+			await refreshAll();
 		} catch (err) {
 			saveError = err instanceof Error ? err.message : 'Save failed';
 		} finally {

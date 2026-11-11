@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { page } from '$app/state';
-	import { pushState, replaceState } from '$app/navigation';
+	import { goto } from '$app/navigation';
 	import {
 		Gallery,
 		type GalleryItem,
@@ -87,9 +87,9 @@
 	let slide = $state(untrack(() => urlIndex));
 
 	// Build the target URL from the *live* address (`location`), never from
-	// `page.url`: SvelteKit's `page.url` does NOT reliably reflect a shallow-
-	// routing `pushState`/`replaceState` we just made, so reading it back to
-	// build the next URL drops params (or the section hash) intermittently.
+	// `page.url`: SvelteKit's `page.url` does NOT reliably reflect a shallow
+	// `goto` we just made, so reading it back to build the next URL drops
+	// params (or the section hash) intermittently.
 	function urlFor(open: boolean, index = 0) {
 		const u = new URL(location.href);
 		if (open) {
@@ -103,16 +103,14 @@
 		return u.pathname + u.search + u.hash;
 	}
 
-	// `pushState`/`replaceState` throw before SvelteKit's router is initialised;
-	// the reconciliation below only writes on genuine open/close transitions
-	// (never on the initial mount), but guard anyway so a pre-init write can't
-	// crash the effect flush.
+	// A shallow `goto` rejects before SvelteKit's router is initialised; the
+	// reconciliation below only writes on genuine open/close transitions (never
+	// on the initial mount), but fall back to native history anyway so a
+	// pre-init write still lands.
 	function writeUrl(push: boolean, url: string) {
-		try {
-			(push ? pushState : replaceState)(url, page.state);
-		} catch {
+		goto(url, { shallow: true, replace: !push, state: page.state }).catch(() => {
 			history[push ? 'pushState' : 'replaceState'](history.state, '', url);
-		}
+		});
 	}
 
 	/** Open the modal at `index`, anchoring the zoom animation to `from`. */
