@@ -235,12 +235,12 @@
 		width: 100%;
 		/* Read by PinScrub's inline height and by the rotation below, so the whole
 		   set piece reshapes at one breakpoint. */
-		--wall-span: 250vh;
+		--wall-span: var(--wall-span-override, 250vh);
 		--wall-rotate: -12deg;
 	}
 	@media (max-width: 720px) {
 		.shipped-wall {
-			--wall-span: 200vh;
+			--wall-span: var(--wall-span-override, 200vh);
 			--wall-rotate: -8deg;
 		}
 	}

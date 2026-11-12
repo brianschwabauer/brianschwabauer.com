@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Modal, Portal } from '@delightstack/components';
 	import { ripple } from '@delightstack/utilities';
+	import { untrack } from 'svelte';
 
 	let {
 		src,
@@ -9,6 +10,7 @@
 		label = 'See it in action',
 		closeLabel = 'Hide site',
 		host = '',
+		autoload = false,
 	}: {
 		src: string;
 		title: string;
@@ -16,9 +18,12 @@
 		label?: string;
 		closeLabel?: string;
 		host?: string;
+		/** Start with the site loaded in place, for a frame that is already
+		    behind the reader's own click (a dialog). */
+		autoload?: boolean;
 	} = $props();
 
-	let open = $state(false);
+	let open = $state(untrack(() => autoload));
 	let modal_open = $state(false);
 	/* One flag pair for both frames — inline and modal load the same src, so
 	   one loading tells us the other would too. A refused iframe (mixed
@@ -41,10 +46,16 @@
 	function activate() {
 		if (window.matchMedia('(max-width: 768px)').matches) modal_open = true;
 		else open = true;
+		startDeadline();
+	}
+	function startDeadline() {
 		setTimeout(() => {
 			if (!loaded) failed = true;
 		}, 10_000);
 	}
+	$effect(() => {
+		if (untrack(() => autoload)) startDeadline();
+	});
 </script>
 
 <!-- Covers the (blank) frame once the deadline passes, and gets out of the way
