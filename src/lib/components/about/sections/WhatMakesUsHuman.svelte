@@ -620,16 +620,10 @@
 			<Reveal>
 				<h3 class="eyebrow">SYNOPSIS</h3>
 				<p>
-					Eve, a journalist, is digging into a new teleportation technology when she's
-					forced to use a teleporter in an emergency. The machine works by scanning your
-					body at the molecular level, transmitting the data, and "printing" you on the
-					other end — then destroying the original. The public doesn't know that last
-					part.
-				</p>
-				<p>
-					The power flickers mid-scan. The machine prints a new Eve but fails to destroy
-					the old one. Now there are two of her, and the company has reasons to make sure
-					nobody finds out. She eventually exposes the secret to the world.
+					Eve, a journalist, is forced to use a new teleporter in an emergency. The
+					machine scans you, prints a copy at the other end, and destroys the original,
+					which the public doesn't know. The power flickers mid-scan, and now there are
+					two of her.
 				</p>
 				<p class="aside">
 					<strong>The question the film explores:</strong>
@@ -669,17 +663,6 @@
 			</Reveal>
 		</div>
 
-		<div class="poster-grid">
-			<Reveal variant="up">
-				<div class="eyebrow">THE POSTER SERIES</div>
-				<LightboxGallery
-					key="what-makes-us-human-posters"
-					items={posterImages}
-					display="masonry-row"
-					size="2" />
-			</Reveal>
-		</div>
-
 		<div class="prod-stats">
 			<Reveal>
 				<div class="stat">
@@ -714,7 +697,7 @@
 				<div class="gallery-bleed">
 					<PeekGallery
 						key="what-makes-us-human-bts"
-						items={btsImages}
+						items={[...btsImages, ...posterImages]}
 						peek={9}
 						size="2" />
 				</div>
@@ -993,22 +976,10 @@
 	}
 
 	.film-grid,
-	.poster-grid,
 	.bts-block,
 	.premiere-block {
 		margin: 4rem 0;
 	}
-	.poster-note {
-		max-width: 46rem;
-		line-height: 1.6;
-		opacity: 0.82;
-		margin: 0 0 1.5rem;
-	}
-	.poster-note em {
-		font-style: italic;
-		color: #00f2c3;
-	}
-
 	.prod-stats > :global(.reveal) {
 		display: grid;
 		grid-template-columns: repeat(4, 1fr);

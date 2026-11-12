@@ -2,15 +2,23 @@
 	import SectionShell from '../primitives/SectionShell.svelte';
 	import YearMark from '../primitives/YearMark.svelte';
 	import Reveal from '../primitives/Reveal.svelte';
-	import LazyMedia from '../primitives/LazyMedia.svelte';
 	import ArchiveFrame from '../primitives/ArchiveFrame.svelte';
 	import PeekGallery from '../primitives/PeekGallery.svelte';
-	import PlayFilm from '../primitives/PlayFilm.svelte';
 	import { Gallery, Video, type GalleryItem } from '@delightstack/components/media';
+	import { Modal, Portal } from '@delightstack/components';
+	import { ripple } from '@delightstack/utilities';
 	import { upgradeGalleryItems } from '../media-variants';
 	import LightboxGallery from '../primitives/LightboxGallery.svelte';
+	import Shelf, { type ShelfItem } from '../primitives/Shelf.svelte';
 
 	const CDN = 'https://cdn.brianschwabauer.com/media/';
+
+	// The archived NODE viewer opens in a dialog from a button under the rig
+	// steps; the frame (and its iframe) only exists while the dialog is open.
+	const uid = $props.id();
+	const node_title_id = `${uid}-node-title`;
+	let node_viewer_open = $state(false);
+	let node_try_el = $state<HTMLButtonElement>();
 	function photo(
 		file: string,
 		width: number,
@@ -402,88 +410,11 @@
 	const sectionExtras: GalleryItem[] = [
 		{
 			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2012-04-27_facebook_short_film-zolly_shot_of_main_character_falling_in_love.avif',
-			width: 480,
-			height: 270,
-			caption: 'Facebook IRL — the dolly-zoom shot',
-			alt: 'Facebook IRL — the dolly-zoom shot',
-		},
-		{
-			type: 'video',
-			src: 'https://cdn.brianschwabauer.com/media/2012-04-27_facebook/master.m3u8',
-			poster: 'https://cdn.brianschwabauer.com/media/2012-04-27_facebook/poster.jpg',
-			width: 1920,
-			height: 1080,
-			caption: 'Facebook in Real Life (2012)',
-			alt: 'Facebook in Real Life (2012)',
-		},
-		{
-			type: 'image',
 			src: 'https://cdn.brianschwabauer.com/media/2014-03-18_art_300_project-node-360_short_film_panorama_equirectangular.avif',
 			width: 2048,
 			height: 1024,
 			caption: 'NODE — equirectangular panorama still',
 			alt: 'NODE — equirectangular panorama still',
-		},
-		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2014-05-12_pickvid_promo_video-demo_on_phone.avif',
-			width: 480,
-			height: 270,
-			caption: 'PickVid demo on a phone',
-			alt: 'PickVid demo on a phone',
-		},
-		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2014-05-12_pickvid_promo_video-logo_animation.avif',
-			width: 480,
-			height: 270,
-			caption: 'PickVid logo animation',
-			alt: 'PickVid logo animation',
-		},
-		{
-			type: 'video',
-			src: 'https://cdn.brianschwabauer.com/media/2014-05-12_pickvid_promo_video/master.m3u8',
-			poster:
-				'https://cdn.brianschwabauer.com/media/2014-05-12_pickvid_promo_video/poster.jpg',
-			width: 1920,
-			height: 1080,
-			caption: 'PickVid (2014) — promo video / demo',
-			alt: 'PickVid (2014) — promo video / demo',
-		},
-		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2013-12-02_bear_bus_bash_flash_game_screen_recording-main_menu.avif',
-			width: 1080,
-			height: 608,
-			caption: 'Bear Bus Bash — main menu',
-			alt: 'Bear Bus Bash — main menu',
-		},
-		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2013-12-02_bear_bus_bash_flash_game_screen_recording-gameplay_clip.avif',
-			width: 1080,
-			height: 608,
-			caption: 'Bear Bus Bash — gameplay',
-			alt: 'Bear Bus Bash — gameplay',
-		},
-		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2013-12-02_bear_bus_bash_flash_game_screen_recording-victory_results_page.avif',
-			width: 1080,
-			height: 608,
-			caption: 'Bear Bus Bash — victory',
-			alt: 'Bear Bus Bash — victory',
-		},
-		{
-			type: 'video',
-			src: 'https://cdn.brianschwabauer.com/media/2013-12-02_bear_bus_bash_flash_game_screen_recording/master.m3u8',
-			poster:
-				'https://cdn.brianschwabauer.com/media/2013-12-02_bear_bus_bash_flash_game_screen_recording/poster.jpg',
-			width: 1920,
-			height: 1080,
-			caption: 'Bear Bus Bash (2013) — full gameplay recording',
-			alt: 'Bear Bus Bash (2013) — full gameplay recording',
 		},
 		{
 			type: 'image',
@@ -513,36 +444,6 @@
 		},
 		{
 			type: 'video',
-			src: 'https://cdn.brianschwabauer.com/media/2014-05-15_katie_bauers_breakup/master.m3u8',
-			poster:
-				'https://cdn.brianschwabauer.com/media/2014-05-15_katie_bauers_breakup/poster.jpg',
-			width: 1920,
-			height: 1080,
-			caption: "Katie Bauer's Breakup (2014)",
-			alt: "Katie Bauer's Breakup (2014)",
-		},
-		{
-			type: 'video',
-			src: 'https://cdn.brianschwabauer.com/media/2014-09-24_med_465-one_up/master.m3u8',
-			poster:
-				'https://cdn.brianschwabauer.com/media/2014-09-24_med_465-one_up/poster.jpg',
-			width: 1920,
-			height: 1080,
-			caption: 'One Up (2014)',
-			alt: 'One Up (2014)',
-		},
-		{
-			type: 'video',
-			src: 'https://cdn.brianschwabauer.com/media/2014-09-02_nice_to_meet_you/master.m3u8',
-			poster:
-				'https://cdn.brianschwabauer.com/media/2014-09-02_nice_to_meet_you/poster.jpg',
-			width: 1920,
-			height: 818,
-			caption: 'Nice to Meet You (2014)',
-			alt: 'Nice to Meet You (2014)',
-		},
-		{
-			type: 'video',
 			src: 'https://cdn.brianschwabauer.com/media/2015-04-22_legacy/master.m3u8',
 			poster: 'https://cdn.brianschwabauer.com/media/2015-04-22_legacy/poster.jpg',
 			width: 1920,
@@ -551,7 +452,92 @@
 			alt: 'Legacy (2015)',
 		},
 	];
-	let gallery = $state<ReturnType<typeof LightboxGallery>>();
+
+	// The projects that left the main story. They sit in the shelf at the foot
+	// of the section, with the copy they had here.
+	const shelf_items: ShelfItem[] = [
+		{
+			id: 'facebook-in-real-life',
+			title: 'Facebook in Real Life',
+			year: '2012',
+			kind: 'FILM',
+			thumb: `${CDN}2012-04-27_facebook_short_film-zolly_shot_of_main_character_falling_in_love.avif`,
+			thumb_alt: 'Facebook IRL — the dolly-zoom shot',
+			video: `${CDN}2012-04-27_facebook/master.m3u8`,
+			body: [
+				'A short film I made to try a face-tracked graphics technique: what if Facebook was real life? A character starts college; everyone around him has a floating Facebook status above their head; people speak in social-media tone, "like" each other\'s comments out loud, etc.',
+				'The shoot was an excuse to learn face tracking and HUD compositing. The script was an excuse for the shoot.',
+			],
+		},
+		{
+			id: 'bear-bus-bash',
+			title: 'Bear Bus Bash',
+			kind: 'GAME',
+			thumb: `${CDN}2013-12-02_bear_bus_bash_flash_game_screen_recording-main_menu.avif`,
+			thumb_alt: 'Bear Bus Bash — main menu',
+			video: `${CDN}2013-12-02_bear_bus_bash_flash_game_screen_recording/master.m3u8`,
+			images: [
+				{
+					src: `${CDN}2013-12-02_bear_bus_bash_flash_game_screen_recording-gameplay_clip.avif`,
+					alt: 'Bear Bus Bash — gameplay',
+					width: 1080,
+					height: 608,
+				},
+			],
+			body: [
+				'A Flash bus-driving game where you pick up MSU campus bus passengers, collect coins, and dodge other cars. There are levels for each real MSU campus route, three drivers with different stats, and a real scoring + achievements system. A teammate hand-drew all the art. I did the programming, animation, and most of the motion graphics.',
+				"Flash couldn't really do 3D in 2013, so I faked depth with scaled 2D sprites and crossfade swaps of the bus model from different angles. Clunky, but believable.",
+			],
+		},
+		{
+			id: 'pickvid',
+			title: 'PickVid',
+			year: '2014',
+			kind: 'APP',
+			thumb: `${CDN}2014-05-12_pickvid_promo_video-demo_on_phone.avif`,
+			thumb_alt: 'PickVid demo on a phone',
+			video: `${CDN}2014-05-12_pickvid_promo_video/master.m3u8`,
+			body: [
+				'Another group project in the same class. Idea: a group of friends downloads the app and gets a prompt ("take a sad selfie", "take a picture of something funny"). Everyone uploads their photo to a shared S3 bucket. The app stitches all the photos into a single hollywood-style movie trailer with intense music and explosions — your friends as the cast. We shipped a working prototype.',
+			],
+		},
+		{
+			id: 'katie-bauers-breakup',
+			title: "Katie Bauer's Breakup",
+			year: '2014',
+			kind: 'FILM',
+			thumb: `${CDN}2014-05-15_katie_bauers_breakup/poster.jpg`,
+			thumb_alt: "Katie Bauer's Breakup (2014)",
+			video: `${CDN}2014-05-15_katie_bauers_breakup/master.m3u8`,
+			body: [
+				"Directing-class group film. I script-supervised, edited, and did the VFX. The character realizes she's inside a film and tries to escape it; boom mic crashes the frame on purpose.",
+			],
+		},
+		{
+			id: 'one-up',
+			title: 'One Up',
+			year: '2014',
+			kind: 'FILM',
+			thumb: `${CDN}2014-09-24_med_465-one_up/poster.jpg`,
+			thumb_alt: 'One Up (2014)',
+			video: `${CDN}2014-09-24_med_465-one_up/master.m3u8`,
+			body: [
+				"Cinematography-class short film. Two guys try to one-up each other to land the same job. This film was really about practicing my lighting & camera skills. Of course, I couldn't help but to make the story a little silly.",
+			],
+		},
+		{
+			id: 'nice-to-meet-you',
+			title: 'Nice to Meet You',
+			year: '2014',
+			kind: 'FILM',
+			thumb: `${CDN}2014-09-02_nice_to_meet_you/poster.jpg`,
+			thumb_alt: 'Nice to Meet You (2014)',
+			video: `${CDN}2014-09-02_nice_to_meet_you/master.m3u8`,
+			body: [
+				"The senior-thesis tech rehearsal: Canon RAW on a 5D mkIII with Magic Lantern firmware. A guy chats up a girl on a park bench, not realizing she's on the phone — and her half of the call happens to answer him perfectly. The title is the punchline.",
+			],
+		},
+	];
 </script>
 
 <SectionShell id="college" year="2012" label="College" theme="college">
@@ -576,38 +562,6 @@
 						Pretty much the perfect match for a kid who'd been combining all of those things
 						in his basement since he was eleven.
 					</p>
-				</div>
-			</Reveal>
-		</div>
-
-		<div class="fb-block">
-			<Reveal>
-				<div class="fb-grid">
-					<div>
-						<h3 class="sub">Facebook in Real Life (2012)</h3>
-						<p>
-							A short film I made to try a face-tracked graphics technique: what if
-							Facebook was real life? A character starts college; everyone around him has
-							a floating Facebook status above their head; people speak in social-media
-							tone, "like" each other's comments out loud, etc.
-						</p>
-						<p>
-							The shoot was an excuse to learn face tracking and HUD compositing. The
-							script was an excuse for the shoot.
-						</p>
-						<PlayFilm
-							title="Facebook in Real Life (2012)"
-							meta="2012"
-							color="#7a4dff"
-							onclick={(e) => gallery?.open(1, e.currentTarget)} />
-					</div>
-					<div class="fb-card">
-						<LazyMedia
-							src="https://cdn.brianschwabauer.com/media/2012-04-27_facebook_short_film-zolly_shot_of_main_character_falling_in_love.avif"
-							alt="Facebook IRL — the dolly-zoom shot"
-							ratio="16 / 9"
-							onclick={(e) => gallery?.open(0, e.currentTarget)} />
-					</div>
 				</div>
 			</Reveal>
 		</div>
@@ -654,6 +608,17 @@
 								of a 3D sphere.
 							</li>
 						</ol>
+						<button
+							type="button"
+							class="node-try"
+							bind:this={node_try_el}
+							onclick={() => (node_viewer_open = true)}
+							{@attach ripple()}>
+							Try the original 360 viewer
+							<svg viewBox="0 0 24 24" aria-hidden="true">
+								<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" />
+							</svg>
+						</button>
 					</div>
 					<div class="node-gallery">
 						<Gallery
@@ -665,103 +630,12 @@
 					</div>
 				</div>
 			</Reveal>
-
-			<Reveal variant="up" delay={150}>
-				<div class="node-viewer">
-					<ArchiveFrame
-						src="https://cdn.brianschwabauer.com/site/node/index.html"
-						host="brianschwabauer.com/node"
-						title="NODE — the WebGL 360 player I built (2014)"
-						ratio="16 / 10"
-						label="Try the original 360 viewer" />
-				</div>
-			</Reveal>
-
-			<!-- How the viewer actually steers the audience. -->
-			<Reveal>
-				<div class="closing">
-					<p>
-						A 360 video is only half the problem. You also have to <em>guide</em>
-						the viewer. At certain timecodes I disable the keyboard, smoothly animate the camera
-						to a target azimuth + FOV (with easing), then release control back to the user.
-						I also added a CSS letterbox overlay to force a 2.35 aspect ratio across the whole
-						webpage — surprisingly fiddly in 2014.
-					</p>
-				</div>
-			</Reveal>
 		</div>
-
-		<!-- The two side projects — a game and an app, not films — get matching
-		     app cards, stacked and held to the same contained width. -->
-		<Reveal>
-			<div class="side-projects">
-				<article class="app-card bear-bus">
-					<h3 class="sub">Bear Bus Bash — my first "finished" game</h3>
-					<p>
-						A Flash bus-driving game where you pick up MSU campus bus passengers, collect
-						coins, and dodge other cars. There are levels for each real MSU campus route,
-						three drivers with different stats, and a real scoring + achievements system.
-						A teammate hand-drew all the art. I did the programming, animation, and most
-						of the motion graphics.
-					</p>
-					<p>
-						Flash couldn't really do 3D in 2013, so I faked depth with scaled 2D sprites
-						and crossfade swaps of the bus model from different angles. Clunky, but
-						believable.
-					</p>
-					<PlayFilm
-						label="Watch the gameplay"
-						title="Bear Bus Bash (2013) — full gameplay recording"
-						meta="2013"
-						color="#7a4dff"
-						onclick={(e) => gallery?.open(9, e.currentTarget)} />
-					<div class="bb-grid">
-						<LazyMedia
-							src="https://cdn.brianschwabauer.com/media/2013-12-02_bear_bus_bash_flash_game_screen_recording-main_menu.avif"
-							alt="Bear Bus Bash — main menu"
-							ratio="4 / 3"
-							onclick={(e) => gallery?.open(6, e.currentTarget)} />
-						<LazyMedia
-							src="https://cdn.brianschwabauer.com/media/2013-12-02_bear_bus_bash_flash_game_screen_recording-gameplay_clip.avif"
-							alt="Bear Bus Bash — gameplay"
-							ratio="4 / 3"
-							onclick={(e) => gallery?.open(7, e.currentTarget)} />
-					</div>
-				</article>
-
-				<article class="app-card pickvid">
-					<div class="pickvid-grid">
-						<div>
-							<h3 class="sub">PickVid (2014) — a tiny social app</h3>
-							<p>
-								Another group project in the same class. Idea: a group of friends
-								downloads the app and gets a prompt ("take a sad selfie", "take a picture
-								of something funny"). Everyone uploads their photo to a shared S3 bucket.
-								The app stitches all the photos into a single hollywood-style movie
-								trailer with intense music and explosions — your friends as the cast. We
-								shipped a working prototype.
-							</p>
-							<PlayFilm
-								label="Play the promo"
-								title="PickVid (2014) — promo video / demo"
-								meta="2014"
-								color="#7a4dff"
-								onclick={(e) => gallery?.open(5, e.currentTarget)} />
-						</div>
-						<LazyMedia
-							src="https://cdn.brianschwabauer.com/media/2014-05-12_pickvid_promo_video-demo_on_phone.avif"
-							alt="PickVid demo on a phone"
-							ratio="9 / 16"
-							onclick={(e) => gallery?.open(3, e.currentTarget)} />
-					</div>
-				</article>
-			</div>
-		</Reveal>
 
 		<!-- Split Life borrows the film's own grammar: the synopsis plays as two
 		     screens on a hard seam, the 2.35:1 frame runs full bleed, and the
 		     production notes are set as the cue sheet that ran the shoot. -->
-		<div class="split-life">
+		<div class="split-life" id="split-life">
 			<Reveal>
 				<div class="split-head">
 					<h3 class="sub">Split Life — a 48-hour film, in stereo (2015)</h3>
@@ -806,7 +680,7 @@
 			</Reveal>
 
 			<Reveal variant="up">
-				<div class="cue-sheet">
+				<div class="cue-sheet" id="cue-sheet">
 					<div class="strip-eyebrow">THE CUE SHEET — HOW TWO ONERS STAYED IN SYNC</div>
 					<div class="cue-row">
 						<div class="cue-key">SYNC</div>
@@ -853,9 +727,35 @@
 			</Reveal>
 		</div>
 
+		<!-- Lifted out of the old class-project list: the copy beside its film,
+		     no card. -->
+		<Reveal>
+			<div class="legacy">
+				<div class="legacy-copy">
+					<h3 class="sub">
+						Legacy <span class="film-year">2015</span>
+					</h3>
+					<p>
+						A quiet 2-character short for my directing class that I wrote/directed/shot. A
+						husband obsessed with his career, a wife who wants him home. At the time, I
+						was really obsessed with what it means to leave a legacy and this was my
+						attempt to explore that concept.
+					</p>
+				</div>
+				<div class="legacy-film">
+					<Video
+						src="https://cdn.brianschwabauer.com/media/2015-04-22_legacy/master.m3u8"
+						poster="https://cdn.brianschwabauer.com/media/2015-04-22_legacy/poster.jpg"
+						title="Legacy (2015)"
+						aspect_ratio="1920 / 818"
+						preload="none" />
+				</div>
+			</div>
+		</Reveal>
+
 		<Reveal variant="up">
 			<div class="strip">
-				<div class="strip-eyebrow bleed-head">A WHIRLWIND OF CLASS PROJECTS</div>
+				<div class="strip-eyebrow bleed-head">ON SET · 2012–2015</div>
 				<div class="gallery-bleed">
 					<PeekGallery
 						key="college-camera-roll"
@@ -867,91 +767,48 @@
 			</div>
 		</Reveal>
 
-		<!-- The other films from these years. -->
-		<div class="more-projects">
-			<Reveal>
-				<h3 class="sub-small">Other films from these years:</h3>
-			</Reveal>
-
-			<Reveal variant="up" delay={80}>
-				<div class="film-quad">
-					<article class="film-quad-card">
-						<h4>
-							Katie Bauer's Breakup <span class="film-year">2014</span>
-						</h4>
-						<p>
-							Directing-class group film. I script-supervised, edited, and did the VFX.
-							The character realizes she's inside a film and tries to escape it; boom mic
-							crashes the frame on purpose.
-						</p>
-						<Video
-							src="https://cdn.brianschwabauer.com/media/2014-05-15_katie_bauers_breakup/master.m3u8"
-							poster="https://cdn.brianschwabauer.com/media/2014-05-15_katie_bauers_breakup/poster.jpg"
-							title="Katie Bauer's Breakup (2014)"
-							aspect_ratio="16 / 9"
-							preload="none" />
-					</article>
-					<article class="film-quad-card">
-						<h4>
-							One Up <span class="film-year">2014</span>
-						</h4>
-						<p>
-							Cinematography-class short film. Two guys try to one-up each other to land
-							the same job. This film was really about practicing my lighting &amp; camera
-							skills. Of course, I couldn't help but to make the story a little silly.
-						</p>
-						<Video
-							src="https://cdn.brianschwabauer.com/media/2014-09-24_med_465-one_up/master.m3u8"
-							poster="https://cdn.brianschwabauer.com/media/2014-09-24_med_465-one_up/poster.jpg"
-							title="One Up (2014)"
-							aspect_ratio="16 / 9"
-							preload="none" />
-					</article>
-					<article class="film-quad-card">
-						<h4>
-							Nice to Meet You <span class="film-year">2014</span>
-						</h4>
-						<p>
-							The senior-thesis tech rehearsal: Canon RAW on a 5D mkIII with Magic Lantern
-							firmware. A guy chats up a girl on a park bench, not realizing she's on the
-							phone — and her half of the call happens to answer him perfectly. The title
-							is the punchline.
-						</p>
-						<Video
-							src="https://cdn.brianschwabauer.com/media/2014-09-02_nice_to_meet_you/master.m3u8"
-							poster="https://cdn.brianschwabauer.com/media/2014-09-02_nice_to_meet_you/poster.jpg"
-							title="Nice to Meet You (2014)"
-							aspect_ratio="1920 / 818"
-							preload="none" />
-					</article>
-					<article class="film-quad-card">
-						<h4>
-							Legacy <span class="film-year">2015</span>
-						</h4>
-						<p>
-							A quiet 2-character short for my directing class that I wrote/directed/shot.
-							A husband obsessed with his career, a wife who wants him home. At the time,
-							I was really obsessed with what it means to leave a legacy and this was my
-							attempt to explore that concept.
-						</p>
-						<Video
-							src="https://cdn.brianschwabauer.com/media/2015-04-22_legacy/master.m3u8"
-							poster="https://cdn.brianschwabauer.com/media/2015-04-22_legacy/poster.jpg"
-							title="Legacy (2015)"
-							aspect_ratio="1920 / 818"
-							preload="none" />
-					</article>
-				</div>
-			</Reveal>
-		</div>
+		<Shelf label="Also from college" items={shelf_items} accent="#7a4dff" />
 	</div>
 
-	<LightboxGallery
-		bind:this={gallery}
-		key="college"
-		items={sectionExtras}
-		autoplay_video />
+	<LightboxGallery key="college" items={sectionExtras} autoplay_video />
 </SectionShell>
+
+<!-- Portaled to <body>: in place, the fixed-position modal would be captured
+     by the section's transformed/isolated ancestors (see ArchiveFrame). -->
+<Portal>
+	<Modal
+		bind:open={node_viewer_open}
+		transition_target={node_try_el}
+		disable_close_icon
+		width="min(1200px, 100vw - 2rem)"
+		class="node-modal"
+		aria-labelledby={node_title_id}>
+		<div class="node-dialog">
+			<div class="node-dialog-head">
+				<h2 id={node_title_id}>NODE — the original 360 viewer</h2>
+				<button
+					type="button"
+					class="node-close"
+					aria-label="Close"
+					onclick={() => (node_viewer_open = false)}
+					{@attach ripple()}>
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M6 6l12 12M18 6L6 18" />
+					</svg>
+				</button>
+			</div>
+			<div class="node-frame">
+				<ArchiveFrame
+					src="https://cdn.brianschwabauer.com/site/node/index.html"
+					host="brianschwabauer.com/node"
+					title="NODE — the WebGL 360 player I built (2014)"
+					ratio="16 / 10"
+					label="Try the original 360 viewer"
+					autoload />
+			</div>
+		</div>
+	</Modal>
+</Portal>
 
 <style>
 	/* The violet was there already but only as a 10%-opacity hint over black. It
@@ -1066,16 +923,8 @@
 		}
 	}
 
-	.fb-block,
-	.node-block,
-	.more-projects {
+	.node-block {
 		margin: 5rem 0;
-		@media (max-width: 768px) {
-			margin: 3rem 0;
-		}
-	}
-	.side-projects {
-		margin: 5rem auto;
 		@media (max-width: 768px) {
 			margin: 3rem 0;
 		}
@@ -1088,32 +937,6 @@
 		flex-wrap: wrap;
 		align-items: baseline;
 		gap: 0.7rem;
-	}
-	.sub-small {
-		font-size: 1.25rem;
-		font-weight: 700;
-		margin: 0 0 1rem;
-		opacity: 0.9;
-	}
-
-	.fb-grid {
-		display: grid;
-		grid-template-columns: 1fr 1.2fr;
-		gap: clamp(1.5rem, 4vw, 3rem);
-		align-items: center;
-	}
-	@media (max-width: 768px) {
-		.fb-grid {
-			grid-template-columns: 1fr;
-		}
-	}
-	.fb-grid p {
-		line-height: 1.6;
-		margin-bottom: 1rem;
-		max-width: 36rem;
-	}
-	.fb-card {
-		position: relative;
 	}
 
 	/* Above the title, not beside it: it labels the whole project, so it reads
@@ -1176,54 +999,63 @@
 		   3.5rem is the height the component gives them. */
 		padding-bottom: 3.5rem;
 	}
-	.node-viewer {
-		margin: 2rem 0;
-	}
-
-	/* The two side-project app cards, stacked at one shared width — contained
-	   like the old PickVid card rather than stretched to the page. */
-	.side-projects {
-		display: grid;
-		gap: clamp(1.25rem, 3vw, 2rem);
-		max-width: 52rem;
-	}
-	/* Same surface as the film-quad cards. */
-	.app-card {
-		padding: clamp(1.4rem, 3vw, 2.25rem);
-		background: rgba(255, 255, 255, 0.03);
-		border: 1px solid rgba(122, 77, 255, 0.2);
-		border-radius: 12px;
-		container-type: inline-size;
-	}
-	.app-card p {
-		line-height: 1.6;
-		max-width: 36rem;
-		margin-bottom: 1rem;
-	}
-
-	.bb-grid {
-		display: grid;
-		grid-template-columns: repeat(2, 1fr);
-		gap: 0.8rem;
-		margin-top: 1.5rem;
-	}
-
-	/* Copy left, phone right — the phone column stays phone-sized, scaling with
-	   the card (cqw) rather than the viewport. */
-	.pickvid-grid {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) clamp(130px, 36cqw, 190px);
-		gap: clamp(1.25rem, 5cqw, 2rem);
+	/* Opens the archived viewer in a dialog: a compact outlined button in the
+	   section's violet, under the steps it caps off. */
+	.node-try {
+		--violet: #7a4dff;
+		position: relative;
+		display: inline-flex;
 		align-items: center;
-	}
-	/* Too narrow for two columns: stack, phone centered under the copy. */
-	@container (max-width: 420px) {
-		.pickvid-grid {
-			grid-template-columns: 1fr;
+		gap: 0.6rem;
+		margin-top: 1.1rem;
+		padding: 0.6rem 0.95rem;
+		overflow: hidden;
+		border: 1px solid oklch(from var(--violet) 0.68 c h / 0.6);
+		border-radius: 10px;
+		background: oklch(from var(--violet) l c h / 0.1);
+		color: var(--violet-label);
+		font-family: var(--font-mono);
+		font-size: 0.78rem;
+		letter-spacing: 0.06em;
+		cursor: pointer;
+		transition:
+			background-color 250ms ease,
+			border-color 250ms ease,
+			color 250ms ease,
+			translate 150ms ease;
+
+		@supports (corner-shape: squircle) {
+			corner-shape: squircle;
+			border-radius: 20px;
 		}
-		.pickvid-grid > :global(:last-child) {
-			max-width: 200px;
-			margin-inline: auto;
+		svg {
+			width: 15px;
+			height: 15px;
+			flex: none;
+			fill: none;
+			stroke: currentColor;
+			stroke-width: 2;
+			stroke-linecap: round;
+			stroke-linejoin: round;
+		}
+		&:hover {
+			transition-duration: 0s; /* instant on hover-in; animates on hover-out */
+			background-color: oklch(from var(--violet) l c h / 0.22);
+			border-color: oklch(from var(--violet) 0.76 c h);
+			color: #fff;
+		}
+		&:active {
+			translate: 0 1px;
+		}
+		&:focus-visible {
+			outline: 2px solid var(--violet-label);
+			outline-offset: 2px;
+		}
+		@media (prefers-reduced-motion: reduce) {
+			transition-property: background-color, border-color, color;
+			&:active {
+				translate: none;
+			}
 		}
 	}
 
@@ -1374,34 +1206,6 @@
 		}
 	}
 
-	.film-quad {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 1.5rem;
-		margin: 1.5rem 0 2.5rem;
-	}
-	@media (max-width: 768px) {
-		.film-quad {
-			grid-template-columns: 1fr;
-		}
-	}
-	.film-quad-card {
-		padding: 1.4rem;
-		background: rgba(255, 255, 255, 0.03);
-		border: 1px solid rgba(122, 77, 255, 0.2);
-		border-radius: 12px;
-		display: flex;
-		flex-direction: column;
-		gap: 0.7rem;
-	}
-	.film-quad-card h4 {
-		font-size: 1.15rem;
-		font-weight: 800;
-		margin: 0;
-		display: flex;
-		justify-content: space-between;
-		align-items: baseline;
-	}
 	.film-year {
 		font-family: var(--font-mono);
 		font-size: 0.72rem;
@@ -1409,25 +1213,165 @@
 		color: var(--violet-label);
 		font-weight: 700;
 	}
-	.film-quad-card p {
-		font-size: 0.92rem;
-		line-height: 1.5;
-		opacity: 0.85;
-		margin: 0 0 0.4rem;
+	/* Legacy, lifted out of the old film grid: the sub-heading, its year and
+	   one paragraph beside the film, with no card around them. Text first and
+	   the player under it at full width on narrow screens. */
+	.legacy {
+		display: grid;
+		gap: 1.25rem;
+		margin: 0 0 5rem;
+		@media (max-width: 768px) {
+			margin-bottom: 3rem;
+		}
+		@media (min-width: 860px) {
+			grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+			gap: clamp(1.5rem, 4vw, 3rem);
+			align-items: center;
+		}
+		p {
+			line-height: 1.6;
+			margin: 0;
+		}
 	}
-	/* Closes the section in the same voice it opened in: the lede's type and
-	   the section's own ink, held to a reading measure. */
-	.closing {
-		max-width: 44rem;
+
+	/* ---- NODE viewer dialog ---- */
+	/* Panel tokens. `div.` outranks the Modal's own single-class rules. The
+	   panel radius is concentric with everything inset in it: panel = inner
+	   radius + gap. */
+	:global(div.modal.node-modal) {
+		--node-gap: 12px;
+		--node-r: 12px;
+		--_radius: calc(var(--node-r) + var(--node-gap));
+		--color-surface: #0c0c12;
+		--color-border: rgb(255 255 255 / 0.08);
+		color: #fff;
+	}
+	:global(div.modal.node-modal .body) {
+		padding: 0;
+	}
+	/* Full screen on phones: the Modal already spans the width there, so only
+	   its height cap (set inline) has to go. */
+	@media (max-width: 767px) {
+		:global(div.modal.node-modal .body) {
+			max-height: none !important;
+			height: 100dvh;
+		}
+	}
+	/* The page is near-black, so the default veil (text color at 20%) would
+	   lighten it. Darken instead. */
+	:global(div.modal.node-modal + .modal-bg::after) {
+		background-color: #000;
+		opacity: 0.55;
+	}
+	.node-dialog {
+		display: grid;
+		gap: var(--node-gap);
+		padding: var(--node-gap);
+
+		@media (max-width: 767px) {
+			min-height: 100%;
+			align-content: center;
+			padding-top: max(var(--node-gap), env(safe-area-inset-top));
+			padding-bottom: max(var(--node-gap), env(safe-area-inset-bottom));
+		}
+	}
+	.node-dialog-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		padding-left: 0.5rem;
+
+		h2 {
+			margin: 0;
+			font-family: var(--font-mono);
+			font-size: 0.72rem;
+			font-weight: 700;
+			letter-spacing: 0.22em;
+			text-transform: uppercase;
+			color: var(--violet-label, oklch(from #7a4dff 0.78 calc(c * 0.72) h));
+		}
+	}
+	/* The shared frame rounds its own corners plainly; clip it to the same
+	   inset radius as the close button so it stays concentric with the panel. */
+	.node-frame {
+		overflow: clip;
+		border-radius: var(--node-r);
+		/* Keep the 16:10 frame inside short laptop screens instead of scrolling. */
+		width: 100%;
 		margin-inline: auto;
+		@media (min-width: 769px) {
+			max-width: max(30rem, calc((100svh - 11rem) * 1.6));
+		}
+
+		@supports (corner-shape: squircle) {
+			corner-shape: squircle;
+			border-radius: calc(var(--node-r) * 2);
+		}
 	}
-	.closing p {
-		font-size: clamp(1.05rem, 1.5vw, 1.2rem);
-		line-height: 1.65;
-		margin-bottom: 1rem;
-	}
-	.closing em {
-		color: #ff5fb3;
-		font-style: italic;
+	/* A rounded square in the panel's corner: radius = panel radius - inset,
+	   so its corners run parallel to the panel's. */
+	.node-close {
+		position: relative;
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 40px;
+		height: 40px;
+		margin: 0;
+		padding: 0;
+		overflow: hidden;
+		border: 1px solid rgb(255 255 255 / 0.12);
+		border-radius: var(--node-r);
+		background: rgb(255 255 255 / 0.05);
+		color: rgb(255 255 255 / 0.8);
+		cursor: pointer;
+		transition:
+			background-color 300ms ease,
+			border-color 300ms ease,
+			color 300ms ease,
+			translate 200ms ease;
+
+		@supports (corner-shape: squircle) {
+			corner-shape: squircle;
+			border-radius: calc(var(--node-r) * 2);
+		}
+		svg {
+			width: 18px;
+			height: 18px;
+			fill: none;
+			stroke: currentColor;
+			stroke-width: 2;
+			stroke-linecap: round;
+		}
+		&:hover {
+			transition-duration: 0s; /* instant on hover-in; animates on hover-out */
+			background-color: oklch(from #7a4dff l c h / 0.16);
+			border-color: oklch(from #7a4dff l c h / 0.5);
+			color: #fff;
+		}
+		&:active {
+			translate: 0 1px;
+		}
+		&:focus-visible {
+			outline: 2px solid oklch(from #7a4dff 0.8 c h);
+			outline-offset: 2px;
+		}
+		/* Full-screen on phones: pinned to the screen corner, like the shelf
+		   dialog's, so it never sits mid-screen with the centred frame. */
+		@media (max-width: 767px) {
+			position: fixed;
+			top: max(var(--node-gap), env(safe-area-inset-top));
+			right: var(--node-gap);
+			z-index: 2;
+			background: rgb(8 8 12 / 0.7);
+			backdrop-filter: blur(10px);
+		}
+		@media (prefers-reduced-motion: reduce) {
+			transition-property: background-color, border-color, color;
+			&:active {
+				translate: none;
+			}
+		}
 	}
 </style>

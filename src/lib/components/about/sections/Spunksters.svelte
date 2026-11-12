@@ -334,6 +334,21 @@
 				</div>
 				<div class="endcap-line"></div>
 			</div>
+			<!-- What came after, in the section's body voice: quieter than the line
+			     above it, so the chapter still closes on that line. -->
+			<div class="afterword">
+				<p>
+					It wasn't the end of us, though. Kevin finished Baylor a year early and came to
+					Missouri State for grad school, so we were roommates my senior year. I was
+					making too many films for class and for clients to make one with him. We made
+					music instead, as a band called Bassless Ideas. It is exactly as serious as it
+					sounds.
+				</p>
+				<p>
+					Today he's in Texas with his wife and three kids, and I'm in Kansas City with
+					mine. We email, and we get together whenever one of us is in town.
+				</p>
+			</div>
 		</Reveal>
 	</div>
 
@@ -703,5 +718,15 @@
 		font-size: 1rem;
 		color: #ffd934;
 		margin-top: 0.3rem;
+	}
+	.afterword {
+		max-width: 40rem;
+		margin: 2rem auto 0;
+		text-align: center;
+		opacity: 0.8;
+		& p {
+			line-height: 1.6;
+			margin: 0 0 1rem;
+		}
 	}
 </style>

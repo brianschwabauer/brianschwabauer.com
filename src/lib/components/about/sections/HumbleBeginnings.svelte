@@ -233,20 +233,9 @@
 			<div class="closing">
 				<p>
 					Every weekend looked the same. I'd walk (through neighbors' yards) to Kevin's
-					house. We'd come up with whatever crazy thing we could that day. We'd film it.
-					We'd edit it. All within a day, sometimes two. Then we'd repeat that loop, over
-					and over.
-				</p>
-				<p>
-					We upgraded our camera to one that recorded to a hard drive. We got a computer
-					with actual editing software (we'd been editing <em>directly on the camera</em>
-					before). We still didn't have lights or mics. But we started learning how to piece
-					together multiple shots in a row to build a real narrative.
-				</p>
-				<p>
-					With our new software, we could finally start doing "special effects". The first
-					one was speed manipulation. The second was greenscreen. Each project added a new
-					tool to the toolbag. Each tool combined with the others to unlock the next one.
+					house, we'd come up with whatever crazy thing we could that day, film it, and
+					edit it. Then we'd do it again. Each project added a new tool to the toolbag,
+					and each tool unlocked the next one.
 				</p>
 			</div>
 		</Reveal>
@@ -492,9 +481,5 @@
 		font-size: clamp(1.05rem, 1.5vw, 1.25rem);
 		line-height: 1.65;
 		margin-bottom: 1rem;
-	}
-	.closing em {
-		color: var(--tape-accent);
-		font-style: italic;
 	}
 </style>

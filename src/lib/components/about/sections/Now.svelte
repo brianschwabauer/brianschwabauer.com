@@ -252,6 +252,14 @@
 					longer than it has ever been. Six years in, it still gets the best hours of my
 					day.
 				</p>
+				<p class="lede" id="delight">
+					About a year after we launched, a photographer sent us a video nobody had asked
+					for. It was just them, talking to the camera about how much they loved the
+					software and where it was headed. Software users are usually faceless. This one
+					had a face, and I could see the delight on it. It's the closest I've come,
+					building software, to being a kid in a backyard watching someone watch my film.
+					That feeling still fuels me.
+				</p>
 				<div class="ctas">
 					<PlayFilm
 						href="https://showandtour.com"
@@ -264,7 +272,7 @@
 			</Reveal>
 		</div>
 
-		<div class="toolkit">
+		<div class="toolkit" id="delightstack-block">
 			<Reveal variant="up">
 				<h3>delightstack</h3>
 				<p class="tagline">
@@ -318,7 +326,7 @@
 			<!-- The breakout. It is the centrepiece of the collection and is meant to
 			     be bigger than everything under it. -->
 			<Reveal variant="up" delay={80}>
-				<article class="card breakout">
+				<article class="card breakout" id="scrmbld">
 					<h4>
 						<a href="https://scrmbld.app" target="_blank" rel="noopener">scrmbld.app</a>
 						<span class="dash">— a daily word game in split-flap style</span>
@@ -377,17 +385,28 @@
 		</div>
 
 		<!-- The page is the site's de-facto About page and otherwise never says who
-		     any of this belongs to. One eyebrow, one paragraph: brevity is what
-		     keeps it from reading as an appendix, which is also why it is not
-		     folded away behind a "learn more". -->
-		<div class="bio" class:with-photo={Boolean(bio_photo)}>
+		     any of this belongs to. It is not folded away behind a "learn more":
+		     the family is the point of the block, not an appendix to it. Creed's
+		     "Nothing is ever final" tenet links here (#off-the-clock). -->
+		<div class="bio" id="off-the-clock" class:with-photo={Boolean(bio_photo)}>
 			<Reveal variant="up">
 				<p>
-					When I'm not shipping, I'm in Kansas City with my wife and our four kids —
-					building them a treehouse, camping, out on a run, or halfway through the next
-					DIY renovation. I play guitar and write songs. I 3D-print things we could've
-					just bought. The projects don't stop when I close the laptop; they just change
-					material.
+					When I'm not shipping, I'm in Kansas City with Jordan and our four kids. The
+					first was born in 2020, in the middle of covid, and another has shown up about
+					every year and a half since. It's exhausting in the best way.
+				</p>
+				<p>
+					Once a week we have Daddy School. I pick something I think they should know and
+					we spend the afternoon on it: how to introduce yourself, how to use power tools,
+					how to change a tire, who the Wright brothers were. Right now the subject is
+					filmmaking. We're making a short film and the kids are doing most of the work.
+					They're getting an earlier start than I did, and a much better camera.
+				</p>
+				<p>
+					The rest of the time I'm building them a treehouse, camping, running, or halfway
+					through a renovation. I play guitar and write songs. I 3D-print things we
+					could've just bought. The treehouse is the bedroom green screen all over again:
+					nobody needs it, and I'm learning as I go.
 				</p>
 			</Reveal>
 			{#if bio_photo}
@@ -558,6 +577,9 @@
 		line-height: 1.6;
 		color: rgba(255, 255, 255, 0.82);
 		margin: 0;
+	}
+	.snt .lede + .lede {
+		margin-top: 1rem;
 	}
 	.ctas {
 		display: flex;
@@ -775,6 +797,9 @@
 		line-height: 1.65;
 		color: rgba(255, 255, 255, 0.8);
 		margin: 0;
+	}
+	.bio p + p {
+		margin-top: 1rem;
 	}
 	/* Only when the photo lands: text-only, the block keeps its single measure. */
 	.bio.with-photo {

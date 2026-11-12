@@ -92,75 +92,6 @@
 		},
 	] satisfies GalleryItem[];
 
-	const pr2BTSImages: GalleryItem[] = [
-		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2008-08-15_power_rangers_360_ii-behind_the_scenes_set_clip_03-clapper.avif',
-			width: 480,
-			height: 320,
-			caption: 'A real clapper this time',
-			alt: 'A real clapper this time',
-		},
-		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2008-08-15_power_rangers_360_ii-behind_the_scenes_set_clip_01.avif',
-			width: 480,
-			height: 320,
-			caption: 'On set, take whatever',
-			alt: 'On set, take whatever',
-		},
-		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2008-08-15_power_rangers_360_ii-behind_the_scenes_set_clip_02.avif',
-			width: 480,
-			height: 320,
-			caption: 'Stunt prep',
-			alt: 'Stunt prep',
-		},
-		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2008-08-15_power_rangers_360_ii-behind_the_scenes_set_clip_filming_a_dog.avif',
-			width: 480,
-			height: 320,
-			caption: 'Yes, Zordon was played by a dog',
-			alt: 'Yes, Zordon was played by a dog',
-		},
-		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2008-08-15_power_rangers_360_ii-behind_the_scenes_set_clip_green_screen_super_hero.avif',
-			width: 480,
-			height: 320,
-			caption: 'Flight comp, greenscreen',
-			alt: 'Flight comp, greenscreen',
-		},
-		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2008-08-15_power_rangers_360_ii-behind_the_scenes_set_clip_04.avif',
-			width: 480,
-			height: 320,
-			caption: 'More set life',
-			alt: 'More set life',
-		},
-		// The premiere is behind-the-scenes too — it's the night the shoot became
-		// a screening, which is the only reason any of the rest of it happened.
-		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2008-08-09_power_rangers_360_ii-premiere-backyward_projector_setup.avif',
-			width: 1536,
-			height: 2048,
-			caption: 'Premiere night · the backyard projector setup',
-			alt: 'The PR360 II premiere projector setup',
-		},
-		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2008-08-09_power_rangers_360_ii-premiere-brian_and_kevin_1.jpg',
-			width: 1024,
-			height: 1536,
-			caption: 'Brian and Kevin at the PR360 II premiere',
-			alt: 'Brian and Kevin at the PR360 II premiere',
-		},
-	];
-
 	const pr2StillImages: GalleryItem[] = [
 		{
 			type: 'image',
@@ -380,13 +311,11 @@
 					<p>
 						The next summer it was time for BIGGER and BETTER. We spent weeks writing a
 						60+ page script and printed script binders for the whole cast — which by now
-						was a small army of whichever friends were available.
-					</p>
-					<p>
-						It turns out it's pretty hard to make a 60+ minute film in the heat of summer,
-						when everyone just wants to be at the pool. But we stuck it out. We had to pad
-						the film with some unnecessary scenes and a very long credits reel, but we did
-						it. We made a 64-minute film we could be proud of.
+						was a small army of whichever friends were available. It turns out it's pretty
+						hard to make a 60+ minute film in the heat of summer, when everyone just wants
+						to be at the pool. But we stuck it out. We had to pad it with some unnecessary
+						scenes and a very long credits reel, but we made a 64-minute film we could be
+						proud of.
 					</p>
 
 					<aside class="casting-note">
@@ -398,24 +327,18 @@
 							peanut-butter-in-the-mouth trick, then used a green screen to comp him into
 							scenes with the rangers.
 						</p>
+						<div class="note-clip">
+							<LazyMedia
+								src="https://cdn.brianschwabauer.com/media/2008-08-15_power_rangers_360_ii-behind_the_scenes_set_clip_filming_a_dog.avif"
+								alt="Yes, Zordon was played by a dog"
+								ratio="480 / 320"
+								shadow={false} />
+						</div>
 					</aside>
 				</Reveal>
 			</div>
 
 			<div class="pr2-media">
-				<Reveal variant="up" delay={100}>
-					<div class="bts-strip">
-						<div class="bts-eyebrow">BEHIND THE SCENES</div>
-						<div class="gallery-contained">
-							<PeekGallery
-								key="feature-length-pr2-bts"
-								items={pr2BTSImages}
-								peek={6}
-								size="1" />
-						</div>
-					</div>
-				</Reveal>
-
 				<Reveal variant="up" delay={150}>
 					<div class="bts-strip">
 						<div class="bts-eyebrow">FROM THE FILM</div>
@@ -701,6 +624,10 @@
 		letter-spacing: 0.28em;
 		color: oklch(from #ffd934 0.78 c h);
 		margin-bottom: 0.5rem;
+	}
+	.note-clip {
+		margin-top: 0.9rem;
+		max-width: 20rem;
 	}
 	.casting-note p {
 		margin: 0;

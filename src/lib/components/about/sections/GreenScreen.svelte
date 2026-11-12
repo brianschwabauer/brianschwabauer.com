@@ -3,10 +3,9 @@
 	import YearMark from '../primitives/YearMark.svelte';
 	import Reveal from '../primitives/Reveal.svelte';
 	import LazyMedia from '../primitives/LazyMedia.svelte';
-	import DeletedScenes from '../primitives/DeletedScenes.svelte';
 	import PeekGallery from '../primitives/PeekGallery.svelte';
 	import PlayFilm from '../primitives/PlayFilm.svelte';
-	import { type GalleryItem } from '@delightstack/components/media';
+	import { Video, type GalleryItem } from '@delightstack/components/media';
 	import LightboxGallery from '../primitives/LightboxGallery.svelte';
 	import { onScrollProgress } from '../primitives/scrollProgress';
 
@@ -192,26 +191,6 @@
 			caption: 'Pac-Attack (2008) — full short',
 			alt: 'Pac-Attack (2008) — full short',
 		},
-		{
-			type: 'video',
-			src: 'https://cdn.brianschwabauer.com/media/2008-08-21_nuisance-b-gone/master.m3u8',
-			poster:
-				'https://cdn.brianschwabauer.com/media/2008-08-21_nuisance-b-gone/poster.jpg',
-			width: 720,
-			height: 480,
-			caption: 'Nuisance-B-Gone — the fake infomercial',
-			alt: 'Nuisance-B-Gone — the fake infomercial',
-		},
-		{
-			type: 'video',
-			src: 'https://cdn.brianschwabauer.com/media/2009-02-13_sideline_huddler/master.m3u8',
-			poster:
-				'https://cdn.brianschwabauer.com/media/2009-02-13_sideline_huddler/poster.jpg',
-			width: 720,
-			height: 480,
-			caption: "Sideline Huddler — Amanda's invention commercial",
-			alt: "Sideline Huddler — Amanda's invention commercial",
-		},
 	];
 
 	let gallery = $state<ReturnType<typeof LightboxGallery>>();
@@ -301,7 +280,7 @@
 			</div>
 		</div>
 
-		<div class="pac-block">
+		<div class="pac-block" id="pac-attack">
 			<div class="pac-grid">
 				<Reveal>
 					<h3 class="sub neon">PAC-ATTACK</h3>
@@ -401,69 +380,73 @@
 			</Reveal>
 		</div>
 
-		<!-- The two films those tests turned into, and why we never planned. -->
-		<DeletedScenes scenes={3}>
-			<!-- Copy and player side by side, and the second one mirrored: two
-			     identical text-then-video stacks in a row read as a template,
-			     and the alternation keeps the eye moving across the page
-			     instead of straight down one gutter. -->
-			<div class="spot-block">
-				<Reveal variant="up">
-					<div class="spot-copy">
-						<h3 class="sub">Nuisance-B-Gone</h3>
-						<p>
-							Once I learned After Effects had a "rotoscope" capability, I had to test it.
-							Cut out a chair before it vanishes. Cut out a shoe. Stay locked-off on a
-							tripod and let the trick do the work. We turned the test into a fake
-							infomercial.
-						</p>
-					</div>
-				</Reveal>
-				<Reveal variant="right" delay={150}>
-					<LazyMedia
-						src="https://cdn.brianschwabauer.com/media/2008-08-21_nuisance-b-gone/poster.jpg"
-						alt="Nuisance-B-Gone — the fake infomercial"
-						ratio="16 / 9"
-						video
-						onclick={(e) => gallery?.open(6, e.currentTarget)} />
-				</Reveal>
-			</div>
-
-			<div class="spot-block mirrored">
-				<Reveal variant="up">
-					<div class="spot-copy">
-						<h3 class="sub">Sideline Huddler</h3>
-						<p>
-							My sister Amanda "invented" a warm blanket with a waterproof shell for
-							outdoor sports — basically a Snuggie you could take outside, before Snuggies
-							existed. We made her a fake commercial that put her into rain, snow, and
-							fire via green screen.
-						</p>
-					</div>
-				</Reveal>
-				<Reveal variant="left" delay={100}>
-					<LazyMedia
-						src="https://cdn.brianschwabauer.com/media/2009-02-13_sideline_huddler/poster.jpg"
-						alt="Sideline Huddler — Amanda's invention commercial"
-						ratio="16 / 9"
-						video
-						onclick={(e) => gallery?.open(7, e.currentTarget)} />
-				</Reveal>
-			</div>
-
+		<!-- The two films those tests turned into: each a small player with its
+		     copy beside it, so they read as a footnote to Pac-Attack rather than
+		     a third act. Each plays where it sits. -->
+		<div class="spots">
 			<Reveal>
-				<div class="closing">
-					<p>
-						This was the pattern: pick an effect we'd never done, dive in with no research
-						and no tutorials, and learn by failing in public.
-					</p>
-					<p>
-						Pac-Attack was about a greenscreen trick. Nuisance-B-Gone was about cleanplate
-						rotoscope. Calamity, a year later, was about stop-motion.
-					</p>
-				</div>
+				<p class="spots-eyebrow">TWO TESTS THAT BECAME FILMS</p>
 			</Reveal>
-		</DeletedScenes>
+			<div class="spots-row">
+				<Reveal variant="up">
+					<div class="spot">
+						<div class="film">
+							<Video
+								src="https://cdn.brianschwabauer.com/media/2008-08-21_nuisance-b-gone/master.m3u8"
+								poster="https://cdn.brianschwabauer.com/media/2008-08-21_nuisance-b-gone/poster.jpg"
+								title="Nuisance-B-Gone (2008)"
+								aspect_ratio="16 / 9"
+								preload="none" />
+						</div>
+						<div class="spot-copy">
+							<h3 class="spot-title">
+								Nuisance-B-Gone <span class="dot">·</span>
+								2008
+							</h3>
+							<p>
+								Once I learned After Effects had a "rotoscope" capability, I had to test
+								it. Cut out a chair before it vanishes. Cut out a shoe. Stay locked-off on
+								a tripod and let the trick do the work. We turned the test into a fake
+								infomercial.
+							</p>
+						</div>
+					</div>
+				</Reveal>
+				<Reveal variant="up" delay={100}>
+					<div class="spot">
+						<div class="film">
+							<Video
+								src="https://cdn.brianschwabauer.com/media/2009-02-13_sideline_huddler/master.m3u8"
+								poster="https://cdn.brianschwabauer.com/media/2009-02-13_sideline_huddler/poster.jpg"
+								title="Sideline Huddler (2009)"
+								aspect_ratio="16 / 9"
+								preload="none" />
+						</div>
+						<div class="spot-copy">
+							<h3 class="spot-title">
+								Sideline Huddler <span class="dot">·</span>
+								2009
+							</h3>
+							<p>
+								My sister Amanda "invented" a warm blanket with a waterproof shell for
+								outdoor sports — basically a Snuggie you could take outside, before
+								Snuggies existed. We made her a fake commercial that put her into rain,
+								snow, and fire via green screen.
+							</p>
+						</div>
+					</div>
+				</Reveal>
+			</div>
+		</div>
+
+		<Reveal>
+			<div class="closing">
+				<p>
+					This was the pattern: pick an effect we'd never done, dive in with no research
+					and no tutorials, and learn by failing in public.
+				</p>
+			</div>
+		</Reveal>
 	</div>
 
 	<LightboxGallery
@@ -650,37 +633,6 @@
 	.ae-block > :global(.reveal + .reveal) {
 		margin-top: 1.5rem;
 	}
-	.spot-block {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-		align-items: center;
-		gap: clamp(1.5rem, 4vw, 3.5rem);
-		margin: 4rem 0;
-	}
-	/* Video first in the visual order, copy second — swapped with `order` so the
-	   reading order (and the tab order) still runs title → film. `:global`
-	   because these grid items are `Reveal` roots, which never carry this
-	   component's scoping class. */
-	.spot-block.mirrored {
-		grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-	}
-	.spot-block.mirrored > :global(.reveal:first-child) {
-		order: 2;
-	}
-	.spot-copy p {
-		margin-bottom: 0;
-	}
-	@media (max-width: 820px) {
-		.spot-block {
-			grid-template-columns: minmax(0, 1fr);
-		}
-		.spot-block.mirrored {
-			grid-template-columns: minmax(0, 1fr);
-		}
-		.spot-block.mirrored > :global(.reveal:first-child) {
-			order: 0;
-		}
-	}
 	.pac-block {
 		margin: 0;
 	}
@@ -783,6 +735,69 @@
 
 	/* Closes the section in the same voice it opened in: the lede's type and
 	   the section's own ink, held to a reading measure. */
+	/* Two horizontal cards across the full container: the players stay small
+	   (under half of each card), so the pair reads as the secondary beat
+	   without leaving a third of the row empty. */
+	.spots {
+		margin: 4rem 0;
+	}
+	.spots-eyebrow {
+		margin: 0 0 1rem;
+		font-family: var(--font-mono);
+		font-size: 0.68rem;
+		letter-spacing: 0.3em;
+		color: oklch(from #22ff90 l c h / 0.75);
+	}
+	.spots-row {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: clamp(1.25rem, 3vw, 2rem);
+		align-items: start;
+
+		/* One card per row before the pair gets too narrow to sit side by side;
+		   each card stays horizontal down to phone width. */
+		@media (max-width: 1000px) {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		@media (max-width: 640px) {
+			gap: 2.25rem;
+		}
+		p {
+			margin: 0;
+			font-size: 0.95rem;
+			line-height: 1.6;
+		}
+	}
+	/* Player on the left, title and copy beside it, both from the top. */
+	.spot {
+		display: grid;
+		grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+		gap: 1.25rem;
+		align-items: start;
+
+		@media (max-width: 640px) {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 1rem;
+		}
+	}
+	.film {
+		border-radius: 12px;
+		overflow: clip;
+		background: #000;
+		box-shadow:
+			0 10px 30px rgba(0, 0, 0, 0.35),
+			0 2px 6px rgba(0, 0, 0, 0.25);
+	}
+	.spot-title {
+		margin: 0 0 0.4rem;
+		font-size: 1.15rem;
+		font-weight: 800;
+		line-height: 1.25;
+	}
+	.dot {
+		color: #22ff90;
+	}
+
 	.closing {
 		max-width: 44rem;
 		margin-inline: auto;

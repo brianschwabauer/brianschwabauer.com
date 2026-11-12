@@ -4,8 +4,9 @@
 	import Reveal from '../primitives/Reveal.svelte';
 	import LazyMedia from '../primitives/LazyMedia.svelte';
 	import ArchiveTabs from '../primitives/ArchiveTabs.svelte';
-	import ShippedWall, { type Column } from '../primitives/ShippedWall.svelte';
-	import { Video, type GalleryItem } from '@delightstack/components/media';
+	import DeletedScenes from '../primitives/DeletedScenes.svelte';
+	import { Gallery, Video, type GalleryItem } from '@delightstack/components/media';
+	import { av1VideoSupported, upgradeGalleryItems } from '../media-variants';
 	import LightboxGallery from '../primitives/LightboxGallery.svelte';
 
 	const CDN = 'https://cdn.brianschwabauer.com/media/';
@@ -184,6 +185,34 @@
 		),
 	];
 
+	// The work grid sits inside a `DeletedScenes` fold, which unmounts its
+	// children — so the deep-linkable `LightboxGallery` stays mounted outside
+	// it, headless, and the folded grid is a plain `Gallery` that opens it.
+	let workGallery = $state<ReturnType<typeof LightboxGallery>>();
+
+	// Clip tiles render as looping mp4 <video> (hardware decode) where AV1
+	// plays; flipped in an effect so server and hydration markup agree.
+	let clips_to_video = $state(false);
+	$effect(() => {
+		clips_to_video = av1VideoSupported();
+	});
+
+	// The thumbnails carry the same caption the lightbox shows, on hover — the
+	// convention LightboxGallery applies to its own grids.
+	const workTiles = $derived(
+		upgradeGalleryItems(work, clips_to_video).map((item) =>
+			item && typeof item === 'object' && item.caption && !item.name
+				? { ...item, name: item.caption }
+				: item,
+		),
+	);
+
+	function onWorkClick(event: MouseEvent | KeyboardEvent, index: number) {
+		const tile = (event.target as HTMLElement | null)?.closest?.('.gallery-item');
+		workGallery?.open(index, (tile as HTMLElement) ?? undefined);
+		return false as const;
+	}
+
 	const weddingImages: GalleryItem[] = [
 		img(
 			'2015-08-24_brian_demo_reel_2015-wedding_footage_of_bride_smiling.avif',
@@ -251,94 +280,13 @@
 		{ label: 'OVERDUE', kind: 'overdue', x: 74, y: 82, rot: -14, scale: 0.92 },
 		{ label: 'SENT', kind: 'sent', x: 8, y: 91, rot: 12, scale: 1 },
 	];
-
-	// The closing wall: every screen that shipped out of these years. Columns are
-	// balanced by total height rather than by count — the Engagement Grower capture
-	// is 7655px on its own and carries a whole column.
-	const SHIPPED_COLUMNS: Column[] = [
-		{
-			direction: -1,
-			speed: 1,
-			shots: [
-				{
-					file: '2015-08-13_blue_tape_estate_sales-website_redesign_mockup-services_page.avif',
-					width: 562,
-					height: 2048,
-					caption: 'Blue Tape Estate Sales · services page',
-				},
-				{
-					file: '2015-08-13_blue_tape_estate_sales-website_redesign_mockup-home_page.avif',
-					width: 874,
-					height: 2048,
-					caption: 'Blue Tape Estate Sales · home page',
-				},
-			],
-		},
-		{
-			direction: 1,
-			speed: 1,
-			// The only 1907px-wide capture here; it goes illegible on a phone.
-			drop_on_phone: true,
-			shots: [
-				{
-					file: '2016-01-01_engagement_grower_marketing_website-full_home_page.avif',
-					width: 1907,
-					height: 7655,
-					caption: 'Engagement Grower · the whole marketing site',
-				},
-			],
-		},
-		{
-			direction: -1,
-			speed: 0.75,
-			shots: [
-				{
-					file: '2018-01-01_bassless_ideas_website_design_v2.avif',
-					width: 597,
-					height: 1648,
-					caption: 'Bassless Ideas · site design, v2',
-				},
-				{
-					file: '2018-01-01_tapkeep_v4-dashboard_phone_mockup-tasks_page-create_task–details.png',
-					width: 1080,
-					height: 2352,
-					caption: 'TapKeep · create-task details',
-				},
-				{
-					file: '2017-01-01_tapnotion_app_screenshot_home_page.avif',
-					width: 375,
-					height: 812,
-					caption: 'TapNotion · home',
-				},
-				{
-					file: '2017-01-01_tapnotion_app_screenshot_game-item-multiple_choice.avif',
-					width: 375,
-					height: 812,
-					caption: 'TapNotion · multiple choice',
-				},
-				{
-					file: '2017-01-01_tapnotion_app_screenshot_game_over-win.avif',
-					width: 375,
-					height: 812,
-					caption: 'TapNotion · game over',
-				},
-			],
-		},
-	];
 </script>
 
-<SectionShell
-	id="freelancer"
-	year="2016"
-	label="Freelancer"
-	theme="hustle"
-	class="hustle-shell">
+<SectionShell id="freelancer" year="2016" label="Freelancer" theme="hustle">
 	<!--
 	  The year of invoices. Rubber stamps at the angles a hand actually leaves
 	  them — never square, never all the same rotation, and PAID outnumbering the
-	  other two, which is the honest ratio and also the happier one. They spread
-	  across the written half of the chapter only — the shipped wall at the end is
-	  its own set piece and gets a clean sheet.
+	  other two, which is the honest ratio and also the happier one.
 	-->
 	<div class="hustle-body">
 		<div class="stamps" aria-hidden="true">
@@ -433,94 +381,124 @@
 				</Reveal>
 			</div>
 
-			<div class="reel-block">
-				<Reveal class="bleed-head">
-					<h3 class="sub">The pieces behind it</h3>
-					<p>
-						The work the reel was cut from, and the years around it — logo animations,
-						promos, campaign videos, client sites, the sets they were shot on, and the
-						gear I built because I couldn't afford to buy it:
-					</p>
-				</Reveal>
+			<!-- What the reel was cut from, and the sites from the same years,
+			     folded away so the chapter runs straight from the reel to the
+			     wedding. -->
+			<div class="bts-fold">
+				<DeletedScenes label="View behind the scenes">
+					<div class="reel-block">
+						<Reveal class="bleed-head">
+							<h3 class="sub">The pieces behind it</h3>
+							<p>
+								The work the reel was cut from, and the years around it — logo animations,
+								promos, campaign videos, client sites, the sets they were shot on, and the
+								gear I built because I couldn't afford to buy it:
+							</p>
+						</Reveal>
 
-				<Reveal variant="up" delay={100}>
-					<div class="gallery-bleed">
-						<LightboxGallery
-							key="freelancer-work"
-							items={work}
-							display="masonry"
-							size="1" />
+						<Reveal variant="up" delay={100}>
+							<div class="gallery-bleed">
+								<Gallery
+									items={workTiles}
+									display="masonry"
+									size="1"
+									disable_fullscreen
+									onclick={onWorkClick} />
+							</div>
+						</Reveal>
 					</div>
-				</Reveal>
 
-				<div class="weddings">
-					<Reveal>
-						<h3 class="sub">Wedding films</h3>
-						<p>
-							I shot plenty of them for other couples. But the one I'm proudest of is the
-							one I was standing in: Jordan and I got married in June 2015, and I cut our
-							own highlight film.
-						</p>
-					</Reveal>
-					<Reveal variant="up" delay={80}>
-						<div class="inline-video">
-							<LazyMedia
-								src="https://cdn.brianschwabauer.com/media/2015-06-27_jordan_and_brian_wedding-highlight_video/poster.jpg"
-								alt="Jordan & Brian (2015) — our wedding highlight film"
-								ratio="1920 / 818"
-								video
-								onclick={(e) => gallery?.open(1, e.currentTarget)} />
-						</div>
-					</Reveal>
-					<Reveal variant="up" delay={120}>
-						<LightboxGallery
-							key="freelancer-wedding"
-							items={weddingImages}
-							display="masonry-row"
-							size="2" />
-					</Reveal>
-				</div>
-
-				<div class="archives">
-					<Reveal>
-						<h3 class="sub">Sites I built and archived</h3>
-						<p>Three client sites, preserved exactly as they shipped:</p>
-					</Reveal>
-					<Reveal variant="up" delay={100}>
-						<div class="archive-stack">
-							<ArchiveTabs
-								tabs={[
-									{
-										title: 'Schwikes',
-										src: 'https://cdn.brianschwabauer.com/site/schwikes/index.html',
-									},
-									{
-										title: 'Norton & Schmidt',
-										src: 'https://cdn.brianschwabauer.com/site/nortonschmidt/v2/index.html',
-									},
-									{
-										title: 'SoundRaiser',
-										src: 'https://cdn.brianschwabauer.com/site/soundraiser/index.html',
-									},
-								]} />
-						</div>
-					</Reveal>
-				</div>
+					<div class="archives">
+						<Reveal>
+							<h3 class="sub">Sites I built and archived</h3>
+							<p>Three client sites, preserved exactly as they shipped:</p>
+						</Reveal>
+						<Reveal variant="up" delay={100}>
+							<div class="archive-stack">
+								<ArchiveTabs
+									tabs={[
+										{
+											title: 'Schwikes',
+											src: 'https://cdn.brianschwabauer.com/site/schwikes/index.html',
+										},
+										{
+											title: 'Norton & Schmidt',
+											src: 'https://cdn.brianschwabauer.com/site/nortonschmidt/v2/index.html',
+										},
+										{
+											title: 'SoundRaiser',
+											src: 'https://cdn.brianschwabauer.com/site/soundraiser/index.html',
+										},
+									]} />
+							</div>
+						</Reveal>
+					</div>
+				</DeletedScenes>
 			</div>
-
-			<LightboxGallery
-				bind:this={gallery}
-				key="freelancer"
-				items={sectionExtras}
-				autoplay_video />
 		</div>
 	</div>
 
 	<!--
-	  The chapter's last word is a picture, not a sentence: every screen that
-	  shipped out of these years, scrubbing past on the diagonal.
+	  The chapter closes on the wedding rather than on the work: the one film
+	  from these years that was ours. Outside the stamped area on purpose — the
+	  invoice stamps belong to the work, and none of them lands behind this
+	  copy.
 	-->
-	<ShippedWall key="shipped-wall" columns={SHIPPED_COLUMNS} accent="#ffb84d" />
+	<div class="container">
+		<div class="weddings" id="wedding">
+			<Reveal class="w-title">
+				<h3 class="sub">The one I was standing in.</h3>
+			</Reveal>
+			<Reveal class="w-lead">
+				<p>
+					I shot plenty of wedding films for other couples. The one I'm proudest of is the
+					one I was standing in. Jordan and I got married in June 2015, and I cut our own
+					highlight film.
+				</p>
+			</Reveal>
+			<Reveal variant="up" delay={80} class="w-photos">
+				<LightboxGallery
+					key="freelancer-wedding"
+					items={weddingImages}
+					display="masonry-row"
+					size="1" />
+			</Reveal>
+			<Reveal class="w-rest">
+				<p>
+					When we were dating, we'd stay up talking until 4am, even with class at 8 the
+					next morning. We still talk like that. She's funny, she's honest, and she
+					doesn't just listen, she hears you. She also has the most beautiful blue eyes
+					I've ever seen.
+				</p>
+				<p>
+					The wedding was one of the best days of my life. We gave out pancake mix as
+					party favors, because making pancakes together on Sunday was our tradition.
+					Nobody wanted to leave, and the venue finally had to kick us out. What I
+					remember most is the gratitude, standing in a room full of people who wanted the
+					best for us.
+				</p>
+				<p class="last">
+					We honeymooned at Disney World and Universal Studios, because we are not
+					sit-on-the-beach people. Then we moved to Texas and started our life.
+				</p>
+			</Reveal>
+			<Reveal variant="up" delay={80} class="w-film">
+				<LazyMedia
+					src="https://cdn.brianschwabauer.com/media/2015-06-27_jordan_and_brian_wedding-highlight_video/poster.jpg"
+					alt="Jordan & Brian (2015) — our wedding highlight film"
+					ratio="1920 / 818"
+					video
+					onclick={(e) => gallery?.open(1, e.currentTarget)} />
+			</Reveal>
+		</div>
+
+		<LightboxGallery
+			bind:this={gallery}
+			key="freelancer"
+			items={sectionExtras}
+			autoplay_video />
+		<LightboxGallery bind:this={workGallery} key="freelancer-work" items={work} />
+	</div>
 </SectionShell>
 
 <style>
@@ -541,19 +519,7 @@
 			);
 		color: #faf2e2;
 	}
-	/* This chapter now ends in a 250vh pinned scrub, so the 1200px default
-	   estimate is off by an order of magnitude — which throws off hash jumps
-	   until the section has rendered once. */
-	:global(.section-shell.hustle-shell) {
-		contain-intrinsic-size: 1px 6000px;
-	}
-	@supports (contain-intrinsic-size: auto 1px) {
-		:global(.section-shell.hustle-shell) {
-			contain-intrinsic-size: auto 1px auto 6000px;
-		}
-	}
-	/* The written half of the chapter. The stamps are absolute to *this*, not to
-	   the section, so the shipped wall at the end stays unstamped. */
+	/* The stamps are absolute to *this*, not to the section. */
 	.hustle-body {
 		position: relative;
 	}
@@ -703,14 +669,78 @@
 		}
 	}
 
-	.reel-feature,
+	.reel-feature {
+		margin: 4.5rem 0 0;
+	}
+	.bts-fold {
+		margin-top: clamp(3rem, 6vw, 4.5rem);
+	}
 	.reel-block,
-	.weddings,
 	.archives {
 		margin: 4rem 0;
 	}
-	.reel-feature {
-		margin: 4.5rem 0;
+	/* The gallery bleeds wide, so it needs its own vertical room — otherwise it
+	   runs straight into the archives that follow. */
+	.reel-block :global(.gallery-bleed) {
+		margin-top: 1.75rem;
+		margin-bottom: 1rem;
+	}
+	.archive-stack {
+		margin-top: 1.5rem;
+	}
+
+	/*
+	 * The closing beat, given room: a long breath after the reel before it.
+	 *
+	 * Desktop: the copy in a ~55% column, the other couples' photos filling
+	 * the rest and starting level with the first paragraph (not the heading),
+	 * then our own film across the full width as the last thing in the
+	 * chapter. Narrow: heading, the first paragraph, the photos it introduces,
+	 * the rest of the story, the film. The cells are `Reveal` roots, hence
+	 * `:global`.
+	 */
+	.weddings {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-areas: 'title' 'lead' 'photos' 'rest' 'film';
+		margin: clamp(6rem, 14vw, 11rem) 0 0;
+
+		> :global(.w-title) {
+			grid-area: title;
+		}
+		> :global(.w-lead) {
+			grid-area: lead;
+		}
+		> :global(.w-photos) {
+			grid-area: photos;
+			align-self: start;
+			margin: 0.5rem 0 1.5rem;
+		}
+		> :global(.w-rest) {
+			grid-area: rest;
+		}
+		> :global(.w-film) {
+			grid-area: film;
+			margin-top: 1.5rem;
+		}
+
+		@media (min-width: 900px) {
+			grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+			grid-template-areas:
+				'title .'
+				'lead photos'
+				'rest photos'
+				'film film';
+			grid-template-rows: auto auto 1fr auto;
+			column-gap: clamp(2rem, 4vw, 3.5rem);
+
+			> :global(.w-photos) {
+				margin: 0;
+			}
+			> :global(.w-film) {
+				margin-top: clamp(2.5rem, 5vw, 4rem);
+			}
+		}
 	}
 	.sub {
 		font-size: clamp(1.5rem, 2.6vw, 2.1rem);
@@ -722,8 +752,8 @@
 		line-height: 1.6;
 		margin: 0 0 1rem;
 	}
-	.inline-video {
-		margin: 1.5rem 0 0.75rem;
+	.weddings p.last {
+		margin-bottom: 0;
 	}
 
 	.reel-eyebrow {
@@ -761,16 +791,5 @@
 		box-shadow:
 			0 40px 90px rgba(0, 0, 0, 0.55),
 			0 6px 24px rgba(255, 184, 77, 0.14);
-	}
-
-	/* The gallery bleeds wide, so it needs its own vertical room — otherwise it
-	   runs straight into the wedding block that follows. */
-	.reel-block :global(.gallery-bleed) {
-		margin-top: 1.75rem;
-		margin-bottom: 1rem;
-	}
-
-	.archive-stack {
-		margin-top: 1.5rem;
 	}
 </style>

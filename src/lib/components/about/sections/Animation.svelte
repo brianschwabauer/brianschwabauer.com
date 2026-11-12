@@ -5,7 +5,6 @@
 	import LazyMedia from '../primitives/LazyMedia.svelte';
 	import PeekGallery from '../primitives/PeekGallery.svelte';
 	import PlayFilm from '../primitives/PlayFilm.svelte';
-	import { Comparison } from '@delightstack/components/display';
 	import PinScrub from '../primitives/PinScrub.svelte';
 	import PinDrift from '../primitives/PinDrift.svelte';
 	import ScrubVideo from '../primitives/ScrubVideo.svelte';
@@ -267,7 +266,7 @@
 			</Reveal>
 		</div>
 
-		<div class="calamity">
+		<div class="calamity" id="calamity">
 			<div class="cal-grid">
 				<Reveal>
 					<h3 class="sub">
@@ -344,12 +343,6 @@
 								added smoke.
 							</p>
 							<p>
-								We wanted to shoot in rain at night, but couldn't wait for the weather, so
-								we filmed outside during the day and dunked the actors in water. The
-								ground got soaked from a hose. I did day-to-night color conversion in
-								post. It almost works.
-							</p>
-							<p>
 								For the robot's POV shots, I built a camera mount that strapped to an RC
 								car. We drove it during the chase scene so it could get the low, weaving
 								angle that a human couldn't.
@@ -365,7 +358,7 @@
 				</div>
 
 				<div class="transformer-stage">
-					<PinScrub height="280vh">
+					<PinScrub height="180vh">
 						{#snippet children({ progress, scrolled })}
 							<!-- The short is called Exposure and it is defeated by overexposing it,
 						     so the gauge is an aperture ring: the standard engraved stops, in
@@ -456,21 +449,6 @@
 						onclick={(e) => gallery?.open(3, e.currentTarget)} />
 				</Reveal>
 			</div>
-
-			<Reveal variant="up" delay={100}>
-				<!-- Drag between the raw greenscreen shot and the finished
-					     virtual-studio composite. -->
-				<div class="iprez-compare">
-					<Comparison
-						before="https://cdn.brianschwabauer.com/media/2011-08-28_xyz_news-iprez-brian_as_new_anchor_in_front_of_green_screen_behind_the_scenes.avif"
-						after="https://cdn.brianschwabauer.com/media/2011-08-28_xyz_news-iprez/poster.jpg"
-						before_alt="Brian on greenscreen, raw shot"
-						after_alt="The finished 3D virtual newsroom composite"
-						label_before="GREENSCREEN"
-						label_after="ON AIR"
-						snaps={[50]} />
-				</div>
-			</Reveal>
 		</div>
 	</div>
 
@@ -784,7 +762,6 @@
 	.exposure-grid {
 		margin: 3rem 0 2rem;
 	}
-
 	.iprez-grid {
 		display: grid;
 		grid-template-columns: 1.2fr 1fr;
@@ -829,11 +806,5 @@
 		font-size: 0.62rem;
 		letter-spacing: 0.24em;
 		color: var(--vf);
-	}
-	.iprez-compare {
-		margin-top: 2rem;
-	}
-	.iprez-compare :global(.comparison img) {
-		height: 100%;
 	}
 </style>

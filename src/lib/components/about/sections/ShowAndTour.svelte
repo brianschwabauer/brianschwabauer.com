@@ -177,33 +177,6 @@
 		},
 	];
 
-	const features = [
-		{
-			title: 'Delivery Pages',
-			text: 'Premium project delivery experiences where clients can download files, pay invoices, and view licensing — all branded as the photographer.',
-		},
-		{
-			title: 'Property Websites',
-			text: 'MLS-compliant virtual tours and property sites with thoughtful, beautiful layouts.',
-		},
-		{
-			title: 'Pay-to-Download',
-			text: 'Optional gate that requires clients to pay the invoice before downloading the media. Never get paid late again.',
-		},
-		{
-			title: 'White-labeled',
-			text: 'Your brand, your domain, your SSL, your terms. We sit invisibly behind it.',
-		},
-		{
-			title: 'Integrations',
-			text: 'QuickBooks, Stripe, Square. Invoices stay synced across the tools photographers already use.',
-		},
-		{
-			title: 'Unlimited',
-			text: 'Unlimited property sites, deliveries, and clients. No per-seat math.',
-		},
-	];
-
 	const heroShot: GalleryItem[] = [
 		{
 			type: 'image',
@@ -280,19 +253,31 @@
 					Show&amp;Tour
 				</h2>
 				<p class="tagline">The best way to deliver real estate media.</p>
+				<!-- The origin, told from 2019. Present-tense claims about Show&Tour
+				     (full-time, the user count, the roadmap) belong to the NOW section. -->
 				<p class="lede">
+					I met
 					<a href="https://joshmais.com" target="_blank" rel="noopener">Josh</a>
-					and I started Show&amp;Tour in 2019. It's a project delivery platform for real estate
-					photographers — beautiful property websites, branded delivery pages, smart invoicing,
-					and a workflow built around how photographers actually work.
+					at a wedding. We were seated at the same dinner table, and he started telling me about
+					his real estate photography business and the software he wished existed to run it.
+					At the time, I was building software for freelance videographers.
 				</p>
-				<!-- The origin, told from 2019. Every present-tense claim about
-				     Show&Tour — full-time, the user count, the roadmap — belongs to
-				     the NOW section, so this chapter never has to say "still". -->
 				<p class="lede">
-					Everything else on this page was practice for this. A decade of shipping other
-					people's projects, a string of products that almost worked — and then the one
-					that stuck.
+					Then it clicked: we should build something together. After a month of excitedly
+					sketching on napkins, we got to work. Nine months later, we launched.
+				</p>
+				<p class="lede">
+					That was 2019.
+					<a href="https://showandtour.com" target="_blank" rel="noopener">
+						Show&amp;Tour
+					</a>
+					is now a project delivery platform for real estate photographers: property websites,
+					branded delivery pages, invoicing, and a workflow built around how photographers work.
+				</p>
+				<p class="lede">
+					We weren't first. Other companies were already selling to real estate
+					photographers. But Josh knew what they got wrong, because he was the customer,
+					and I knew how to build it. Neither of us could have made it alone.
 				</p>
 				<div class="cta-row">
 					<PlayFilm
@@ -319,25 +304,6 @@
 			</div>
 		</Reveal>
 
-		<div class="features">
-			<Reveal>
-				<h3 class="sub">The pitch, in six bullets</h3>
-			</Reveal>
-			<div class="features-grid">
-				{#each features as f, i}
-					<Reveal variant="up" delay={50 + (i % 3) * 80}>
-						<div class="feature">
-							<div class="feature-num">{String(i + 1).padStart(2, '0')}</div>
-							<div>
-								<h4>{f.title}</h4>
-								<p>{f.text}</p>
-							</div>
-						</div>
-					</Reveal>
-				{/each}
-			</div>
-		</div>
-
 		<div class="brand-block">
 			<Reveal class="bleed-head">
 				<h3 class="sub">Brand</h3>
@@ -359,12 +325,21 @@
 	  the photographer works in and the pages their clients land on — scrubbing
 	  past on the diagonal.
 	-->
-	<ShippedWall key="show-and-tour-wall" columns={WALL_COLUMNS} accent="#00f2c3" />
+	<div class="wall-pace">
+		<ShippedWall key="show-and-tour-wall" columns={WALL_COLUMNS} accent="#00f2c3" />
+	</div>
 
 	<LightboxGallery bind:this={gallery} key="show-and-tour" items={heroShot} />
 </SectionShell>
 
 <style>
+	/* The trial pages scrub the capture wall in less scroll than the original. */
+	.wall-pace {
+		--wall-span-override: 170vh;
+		@media (max-width: 720px) {
+			--wall-span-override: 140vh;
+		}
+	}
 	/* The teal and violet corner glows that used to sit here are gone with the
 	   grid — the depth now comes from the bokeh, which is a real photographic
 	   effect rather than a light source with nothing making it. */
@@ -502,57 +477,10 @@
 		pointer-events: none;
 	}
 
-	.features {
-		margin: 5rem 0;
-	}
 	.sub {
 		font-size: clamp(1.6rem, 3vw, 2.2rem);
 		font-weight: 800;
 		margin: 0 0 0.5rem;
-	}
-	.features p {
-		line-height: 1.55;
-		opacity: 0.9;
-	}
-	.features-grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-		gap: 1rem;
-		margin-top: 1.5rem;
-	}
-	.feature {
-		display: grid;
-		grid-template-columns: auto 1fr;
-		gap: 0.9rem;
-		padding: 1.2rem 1.3rem;
-		background: rgba(0, 242, 195, 0.05);
-		border: 1px solid rgba(0, 242, 195, 0.15);
-		border-radius: 12px;
-		transition:
-			transform 200ms ease,
-			border-color 200ms ease;
-	}
-	.feature:hover {
-		transition-duration: 0s;
-		transform: translateY(-3px);
-		border-color: rgba(0, 242, 195, 0.4);
-	}
-	.feature-num {
-		font-family: var(--font-mono);
-		font-size: 1.4rem;
-		font-weight: 700;
-		color: #00f2c3;
-		line-height: 1;
-	}
-	.feature h4 {
-		font-size: 1.1rem;
-		font-weight: 800;
-		margin: 0 0 0.3rem;
-	}
-	.feature p {
-		font-size: 0.92rem;
-		opacity: 0.85;
-		margin: 0;
 	}
 
 	/* No bottom margin: the wall follows immediately and brings its own edge fade,

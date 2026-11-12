@@ -317,7 +317,8 @@
 	<YearCycler
 		years={[2020, 2021, 2022, 2023, 2024, 2025]}
 		color="#00f2c3"
-		caption="Building Show&Tour" />
+		caption="Building Show&Tour"
+		pinHeight="60vh" />
 	<svelte:boundary failed={sectionFailed}>
 		{@const Now = (await now()).default}
 		<Now />

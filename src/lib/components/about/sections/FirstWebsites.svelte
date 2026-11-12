@@ -217,10 +217,16 @@
 					pages. Embedded films. A blog. Anything that felt "interactive" I tried to ram
 					in.
 				</p>
+				<p class="lede">
+					None of it needed to exist. A plain page would have held the same films. But I
+					wanted the site to look as good as I thought the films were, and that mattered
+					to me before I could say why.
+				</p>
 			</Reveal>
 
 			<Reveal variant="right" delay={100}>
 				<div
+					id="first-site"
 					class="deck"
 					role="group"
 					aria-label="Hunky Spunky homepage redesigns"
@@ -289,7 +295,7 @@
 			</Reveal>
 		</div>
 
-		<div class="calamity-launch">
+		<div class="calamity-launch" id="calamity-site">
 			<Reveal variant="up">
 				<h3 class="sub">A site for every film, eventually</h3>
 				<p>

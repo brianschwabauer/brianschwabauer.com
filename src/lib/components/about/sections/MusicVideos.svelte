@@ -3,18 +3,9 @@
 	import YearMark from '../primitives/YearMark.svelte';
 	import Reveal from '../primitives/Reveal.svelte';
 	import DeletedScenes from '../primitives/DeletedScenes.svelte';
-	import Turntable, { type Track } from '../primitives/Turntable.svelte';
 	import { Gallery, Video, type GalleryItem } from '@delightstack/components/media';
 	import { av1VideoSupported, upgradeGalleryItems } from '../media-variants';
 	import LightboxGallery from '../primitives/LightboxGallery.svelte';
-
-	// The record's three bands, outermost first — the order a record actually
-	// plays in, which is also the order the tracks are numbered below.
-	const TRACKS: Track[] = [
-		{ num: '01', title: 'Flashlight', year: '2007', target: 'track-flashlight' },
-		{ num: '02', title: 'Do Da Flava G', year: '2010', target: 'track-flava' },
-		{ num: '03', title: 'You Derive Me Crazy', year: '2010', target: 'track-calc' },
-	];
 
 	/*
 	 * Standing waves, drifting.
@@ -271,137 +262,79 @@
 			<YearMark year="2009" subtitle="Music Videos" color="#ff66cc" />
 		</Reveal>
 
-		<div class="hero-grid">
+		<Reveal>
+			<h2 class="title">
+				When you don't
+				<br />
+				have a script,
+				<br />
+				<span class="grad">follow the song.</span>
+			</h2>
+			<p class="lede">
+				The websites didn't replace the films. The two just ran in parallel, and on the
+				film side I kept coming back to music videos, because you don't need a plot when
+				you have a beat. We were not good musicians. But cutting to tempo taught me how a
+				cut lands, and I still edit everything differently because of those years.
+			</p>
+		</Reveal>
+
+		<!-- The three songs side by side, each playing where it sits. Every card
+		     is a subgrid of the row, so titles, captions and players line up
+		     across all three however long each caption runs. -->
+		<div class="tracks">
 			<Reveal>
-				<h2 class="title">
-					When you don't
-					<br />
-					have a script,
-					<br />
-					<span class="grad">follow the song.</span>
-				</h2>
-				<p class="lede">
-					The websites didn't replace the films — the two threads just started running in
-					parallel. And on the film side, I was always drawn to music videos. You don't
-					have to invent a plot or characters — you just get to mash a bunch of clips
-					against a beat with quick cuts and clever transitions. We were not good
-					musicians; the recordings live somewhere between "endearing" and "unlistenable",
-					depending on the track. But they taught me <em>so much</em>
-					about editing to tempo, about how a cut can land on a beat, about how a small change
-					in audio completely changes what a viewer feels in a shot. I still cut everything
-					differently because of those years.
-				</p>
-				<p class="lede">
-					Our first attempts were honestly just "stand in front of a tripod and lip-sync".
-					Eventually we graduated to writing the songs ourselves, recording in our own
-					awful little home studio, and building a music video concept around the lyrics.
-					The audio-mixing skills we built here later carried into the sound design of
-					every short film.
-				</p>
+				<h3 class="sub">
+					Flashlight <span class="dot">·</span>
+					2007
+				</h3>
+				<p>Our first original song. A guy goes slowly insane looking for a flashlight.</p>
+				<div class="film">
+					<Video
+						src="https://cdn.brianschwabauer.com/media/2007-08-26_flashlight/master.m3u8"
+						poster="https://cdn.brianschwabauer.com/media/2007-08-26_flashlight/poster.jpg"
+						title="Flashlight (2007)"
+						aspect_ratio="16 / 9"
+						preload="none" />
+				</div>
 			</Reveal>
 
-			<!-- Desktop-only: stacked under the copy on a phone, the deck reads as a
-			     mystery widget rather than a track list, so it doesn't earn its
-			     screenful there. -->
-			<div class="deck">
-				<Reveal variant="right" delay={120}>
-					<Turntable tracks={TRACKS} color="#ff66cc" />
-				</Reveal>
-			</div>
-		</div>
+			<Reveal delay={100}>
+				<h3 class="sub">
+					Do Da Flava G <span class="dot">·</span>
+					2010
+				</h3>
+				<p>
+					We wrote a rap for a friend and got my whole family to dance in the video,
+					grandparents included. It placed second at a local film festival.
+				</p>
+				<div class="film">
+					<Video
+						src="https://cdn.brianschwabauer.com/media/2010-03-25_do_da_flava_g/master.m3u8"
+						poster="https://cdn.brianschwabauer.com/media/2010-03-25_do_da_flava_g/poster.jpg"
+						title="Do Da Flava G (2010)"
+						aspect_ratio="16 / 9"
+						preload="none" />
+				</div>
+			</Reveal>
 
-		<!-- The three songs themselves, each with its film playing where it sits:
-		     the section is three tracks, so the tracks are the section. -->
-		<div class="tracks">
-			<div class="track" id="track-flashlight">
-				<span class="track-num" aria-hidden="true">01</span>
-				<Reveal>
-					<div class="track-copy">
-						<h3 class="sub">
-							Flashlight <span class="dot">·</span>
-							2007
-						</h3>
-						<p>
-							Our first original song, written and recorded with Kevin. A guy goes slowly
-							insane searching for a flashlight he can't find. The music video has way
-							more shots, way more quick cuts, and starts to actually feel like a music
-							video.
-						</p>
-					</div>
-				</Reveal>
-				<Reveal variant="right" delay={160}>
-					<div class="film">
-						<Video
-							src="https://cdn.brianschwabauer.com/media/2007-08-26_flashlight/master.m3u8"
-							poster="https://cdn.brianschwabauer.com/media/2007-08-26_flashlight/poster.jpg"
-							title="Flashlight (2007)"
-							aspect_ratio="1.33"
-							preload="none" />
-					</div>
-				</Reveal>
-			</div>
-
-			<div class="track" id="track-flava">
-				<span class="track-num" aria-hidden="true">02</span>
-				<Reveal>
-					<div class="track-copy">
-						<h3 class="sub">
-							Do Da Flava G <span class="dot">·</span>
-							2010
-						</h3>
-						<p>
-							We wrote a rap song for a friend, made him "into a rapper", filmed my whole
-							family doing a goofy family dance to it — grandparents included — and shot
-							the music video. It placed second in a local film festival.
-						</p>
-						<p>
-							I also built a whole Flash website for the fake artist. There was a game on
-							the site: press a number on the keyboard and the animated Flava G character
-							would do that dance. We wrote four songs for him. We only ever shot a music
-							video for one.
-						</p>
-					</div>
-				</Reveal>
-				<Reveal variant="right" delay={160}>
-					<div class="film">
-						<Video
-							src="https://cdn.brianschwabauer.com/media/2010-03-25_do_da_flava_g/master.m3u8"
-							poster="https://cdn.brianschwabauer.com/media/2010-03-25_do_da_flava_g/poster.jpg"
-							title="Do Da Flava G (2010)"
-							aspect_ratio="16 / 9"
-							preload="none" />
-					</div>
-				</Reveal>
-			</div>
-
-			<div class="track" id="track-calc">
-				<span class="track-num" aria-hidden="true">03</span>
-				<Reveal>
-					<div class="track-copy">
-						<h3 class="sub">
-							You Derive Me Crazy <span class="dot">·</span>
-							2010
-						</h3>
-						<p>
-							AP Calculus had just wrapped, so my teacher let us be creative. We wrote a
-							parody — set to Britney Spears' "You Drive Me Crazy" — with lyrics full of
-							calc puns. Shot it in class, used greenscreen to put the whole class into
-							virtual sets, and turned in the most absurd math project the school had ever
-							seen.
-						</p>
-					</div>
-				</Reveal>
-				<Reveal variant="right" delay={160}>
-					<div class="film">
-						<Video
-							src="https://cdn.brianschwabauer.com/media/2010-08-10_you_derive_me_crazy/master.m3u8"
-							poster="https://cdn.brianschwabauer.com/media/2010-08-10_you_derive_me_crazy/poster.jpg"
-							title="You Derive Me Crazy (2010)"
-							aspect_ratio="16 / 9"
-							preload="none" />
-					</div>
-				</Reveal>
-			</div>
+			<Reveal delay={200}>
+				<h3 class="sub">
+					You Derive Me Crazy <span class="dot">·</span>
+					2010
+				</h3>
+				<p>
+					Our AP Calculus project: a Britney Spears parody full of calc puns, with the
+					whole class greenscreened into virtual sets.
+				</p>
+				<div class="film">
+					<Video
+						src="https://cdn.brianschwabauer.com/media/2010-08-10_you_derive_me_crazy/master.m3u8"
+						poster="https://cdn.brianschwabauer.com/media/2010-08-10_you_derive_me_crazy/poster.jpg"
+						title="You Derive Me Crazy (2010)"
+						aspect_ratio="16 / 9"
+						preload="none" />
+				</div>
+			</Reveal>
 		</div>
 
 		<!-- The stills are the extra footage now that the films play in place, so
@@ -492,21 +425,6 @@
 		position: relative;
 		z-index: 1;
 	}
-	.hero-grid {
-		display: grid;
-		grid-template-columns: 1.2fr 1fr;
-		gap: clamp(2rem, 5vw, 4rem);
-		align-items: center;
-		margin-bottom: 5rem;
-	}
-	@media (max-width: 768px) {
-		.hero-grid {
-			grid-template-columns: 1fr;
-		}
-		.deck {
-			display: none;
-		}
-	}
 	.title {
 		font-size: clamp(2.4rem, 7vw, 5rem);
 		font-weight: 900;
@@ -531,55 +449,43 @@
 		line-height: 1.6;
 		max-width: 38rem;
 	}
-	.lede em {
-		color: #ff66cc;
-		font-style: italic;
-	}
 
-	/* Numeral, copy, film — the numeral in its own column so 01 → 02 → 03 line
-	   up down the page, and the film beside the copy rather than under it. */
-	.track {
+	/* Three equal columns. Each card spans three rows of this grid as a subgrid
+	   (title, caption, player), so the titles share a line, the captions share
+	   a line, and the players start level however long each caption runs. The
+	   cards are `Reveal` roots, hence `:global`. */
+	.tracks {
 		display: grid;
-		grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.1fr);
-		align-items: start;
-		column-gap: clamp(1rem, 3vw, 2.5rem);
-		margin: 4.5rem 0;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		column-gap: clamp(1rem, 2.5vw, 2rem);
+		row-gap: 0;
+		margin-top: 3.5rem;
 	}
-	/* The numeral pins itself under the header while its track scrolls by, so
-	   you always know which song you're reading. It has to be a direct child of
-	   the track — inside a Reveal it would only have the Reveal's own height to
-	   travel through. */
-	.track-num {
-		position: sticky;
-		top: calc(80px + 1.5rem);
-		font-family: var(--font-mono);
-		font-size: clamp(2.6rem, 5vw, 4rem);
-		font-weight: 700;
-		color: transparent;
-		-webkit-text-stroke: 2px #ff66cc;
-		letter-spacing: -0.02em;
-		line-height: 1;
+	.tracks > :global(.reveal) {
+		display: grid;
+		grid-row: span 3;
+		grid-template-rows: subgrid;
+		align-content: start;
 	}
-	.track-copy {
-		line-height: 1.65;
+	.tracks p {
+		margin: 0 0 1.25rem;
+		line-height: 1.6;
 	}
-	.track-copy p {
-		margin-bottom: 1rem;
+	.tracks .film {
+		align-self: start;
 	}
-	.track-copy p:last-child {
-		margin-bottom: 0;
-	}
-	@media (max-width: 900px) {
-		.track {
-			grid-template-columns: auto minmax(0, 1fr);
-			row-gap: 1.5rem;
+	@media (max-width: 768px) {
+		.tracks {
+			grid-template-columns: minmax(0, 1fr);
+			row-gap: 2.5rem;
 		}
-		.track > :global(.reveal:last-child) {
-			grid-column: 2;
+		.tracks > :global(.reveal) {
+			display: block;
+			grid-row: auto;
 		}
 	}
 	.sub {
-		font-size: clamp(1.5rem, 2.8vw, 2.2rem);
+		font-size: clamp(1.25rem, 2vw, 1.6rem);
 		font-weight: 800;
 		margin: 0 0 0.5rem;
 	}
@@ -588,15 +494,18 @@
 	}
 	/* The player carries the same corners and lift the poster tiles used to, so
 	   swapping a still for a real film changed the behaviour and not the look. */
+	/* Every player is the same 16:9 frame; Flashlight (4:3) sits pillarboxed on
+	   black inside it rather than cropped, so the three line up edge to edge. */
 	.film {
 		border-radius: 12px;
 		overflow: clip;
+		background: #000;
 		box-shadow:
 			0 10px 30px rgba(0, 0, 0, 0.35),
 			0 2px 6px rgba(0, 0, 0, 0.25);
 	}
-	/* The strip is a full-width rule; give it room off the last track and off
-	   whatever section follows. */
+	/* The strip is a full-width rule; give it room off the row of players and
+	   off whatever section follows. */
 	.stills-fold {
 		margin-top: 4rem;
 	}

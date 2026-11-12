@@ -2,152 +2,207 @@
 	import SectionShell from '../primitives/SectionShell.svelte';
 	import YearMark from '../primitives/YearMark.svelte';
 	import Reveal from '../primitives/Reveal.svelte';
-	import LazyMedia from '../primitives/LazyMedia.svelte';
-	import ArchiveTabs from '../primitives/ArchiveTabs.svelte';
-	import { type GalleryItem } from '@delightstack/components/media';
-	import LightboxGallery from '../primitives/LightboxGallery.svelte';
+	import DetailDialog, { type ShelfItem } from '../primitives/DetailDialog.svelte';
+	import { ripple } from '@delightstack/utilities';
+	import { imgSrcset } from '../media-variants';
 
-	const tapnotionShots = [
+	const CDN = 'https://cdn.brianschwabauer.com/media/';
+	const ACCENT = '#00d6ff';
+
+	// Each product's media in the order the long blocks used to show it.
+	const TOWER_IMAGES = [
+		'2016-01-01_tower_of_the_americas_panorama_app_screenshot_page_a1-home_page.avif',
+		'2016-01-01_tower_of_the_americas_panorama-equirectangular.avif',
+		'2016-01-01_tower_of_the_americas_panorama_app_screenshot_page_e1-panorama_page.avif',
+		'2016-01-01_tower_of_the_americas_panorama_app_screenshot_page_e1-panorama_page_zoomed_in.avif',
+		'2016-01-01_tower_of_the_americas_panorama_app_screenshot_page_g1-location_info_page.avif',
+		'2016-01-01_tower_of_the_americas_panorama_app_screenshot_page_d3-view_story_page.avif',
+		'2016-01-01_tower_of_the_americas_panorama_app_screenshot_page_b1-location_selection.avif',
+	].map((file, i) => ({
+		src: `${CDN}${file}`,
+		width: i === 1 ? 2048 : 1920,
+		height: i === 1 ? 1024 : 1080,
+		alt: 'Tower of the Americas app screenshot',
+	}));
+	const TOWER_BTS = [
+		{
+			src: `${CDN}2016-06-08_tower_of_the_americas_virtual_tour_app-panorama_shoot_behind_the_scenes-brian_with_camera.avif`,
+			width: 1080,
+			height: 608,
+			alt: 'Brian shooting the panorama',
+		},
+		{
+			src: `${CDN}2016-06-30_tower_of_the_americas_virtual_tour_app-demo_video_on_tablet-rotate_tablet_360.avif`,
+			width: 1080,
+			height: 608,
+			alt: 'Demo on the tablet',
+		},
+	];
+	const TAPNOTION_SHOTS = [
 		'2017-01-01_tapnotion_app_screenshot_home_page-scores.avif',
 		'2017-01-01_tapnotion_app_screenshot_game-item-multiple_choice.avif',
 		'2017-01-01_tapnotion_app_screenshot_challenge_page-completed_level.avif',
 		'2017-01-01_tapnotion_app_screenshot_game_over-win.avif',
 		'2017-01-01_tapnotion_app_screenshot_milestone-start.avif',
 		'2017-01-01_tapnotion_app_screenshot_question-multiple_choice-answer_revealed.avif',
-	].map((src) => ({ src: `https://cdn.brianschwabauer.com/media/${src}` }));
+	].map((file) => ({
+		src: `${CDN}${file}`,
+		width: 375,
+		height: 812,
+		alt: 'TapNotion screenshot',
+	}));
+	const ENGAGEMENT_IMAGES: Array<{
+		src: string;
+		width?: number;
+		height?: number;
+		alt: string;
+	}> = [
+		{
+			src: `${CDN}2016-01-01_engagement_grower_settings_page_mockup.avif`,
+			width: 1787,
+			height: 2048,
+			alt: 'Engagement Grower settings page',
+		},
+		{
+			src: `${CDN}2016-01-01_engagement_grower_settings_page_addons_mockup.avif`,
+			width: 1787,
+			height: 2048,
+			alt: 'Engagement Grower add-ons settings',
+		},
+		{
+			src: `${CDN}2016-01-01_engagement_grower_infinite_scroll_settings_page_mockup.avif`,
+			width: 1787,
+			height: 2048,
+			alt: 'Engagement Grower infinite-scroll settings',
+		},
+		{
+			src: `${CDN}2016-01-01_engagement_grower-fresh_content_addon_animation_for_website.gif`,
+			alt: 'Engagement Grower fresh-content add-on animation',
+		},
+	];
 
-	const towerImages: GalleryItem[] = [
+	type Product = {
+		id: string;
+		name: string;
+		tag: string;
+		line: string;
+		/** First image of the project, if it has any media at all. */
+		thumb?: { src: string; alt: string; width?: number; height?: number };
+		/** Tall screenshots are letterboxed rather than cropped to a sliver. */
+		fit?: 'cover' | 'contain';
+	};
+
+	// The compact row. Each card opens the detail dialog at its product, which
+	// holds the full story and every photo; the dialog's items are in card
+	// order.
+	const PRODUCTS: Product[] = [
 		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2016-01-01_tower_of_the_americas_panorama_app_screenshot_page_a1-home_page.avif',
-			width: 1920,
-			height: 1080,
+			id: 'tower-of-the-americas',
+			name: 'Tower of the Americas',
+			tag: 'KIOSK APP',
+			line: "A kiosk app for the San Antonio tower. Point the tablet out the window and it labels what you're looking at.",
+			thumb: TOWER_IMAGES[0],
 		},
 		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2016-01-01_tower_of_the_americas_panorama-equirectangular.avif',
-			width: 2048,
-			height: 1024,
+			id: 'tapnotion',
+			name: 'TapNotion',
+			tag: 'PRODUCT',
+			line: 'A swipe-based flashcard game that trains new waiters and bartenders on the menu.',
+			thumb: TAPNOTION_SHOTS[0],
+			fit: 'contain',
 		},
 		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2016-01-01_tower_of_the_americas_panorama_app_screenshot_page_e1-panorama_page.avif',
-			width: 1920,
-			height: 1080,
+			id: 'engagement-grower',
+			name: 'Engagement Grower',
+			tag: 'PLUGIN',
+			line: 'A WordPress plugin that learned which related posts people actually clicked.',
+			thumb: ENGAGEMENT_IMAGES[0],
+			fit: 'contain',
 		},
 		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2016-01-01_tower_of_the_americas_panorama_app_screenshot_page_e1-panorama_page_zoomed_in.avif',
-			width: 1920,
-			height: 1080,
-		},
-		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2016-01-01_tower_of_the_americas_panorama_app_screenshot_page_g1-location_info_page.avif',
-			width: 1920,
-			height: 1080,
-		},
-		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2016-01-01_tower_of_the_americas_panorama_app_screenshot_page_d3-view_story_page.avif',
-			width: 1920,
-			height: 1080,
-		},
-		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2016-01-01_tower_of_the_americas_panorama_app_screenshot_page_b1-location_selection.avif',
-			width: 1920,
-			height: 1080,
-		},
-	];
-	const engagementImages: GalleryItem[] = [
-		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2016-01-01_engagement_grower_settings_page_mockup.avif',
-			width: 1787,
-			height: 2048,
-		},
-		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2016-01-01_engagement_grower_settings_page_addons_mockup.avif',
-			width: 1787,
-			height: 2048,
-		},
-		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2016-01-01_engagement_grower_infinite_scroll_settings_page_mockup.avif',
-			width: 1787,
-			height: 2048,
-		},
-		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2016-01-01_engagement_grower-fresh_content_addon_animation_for_website.gif',
+			id: 'wyoti',
+			name: 'Wyoti',
+			tag: 'AGENCY',
+			line: 'The WordPress agency I partnered with after Engagement Grower.',
 		},
 	];
-	// Standalone clickable LazyMedias in document order:
-	// 0: Tower BTS camera shot, 1: Tower demo on tablet shot,
-	// 2..7: 6 tapnotion phone mockups
-	const sectionExtras: GalleryItem[] = [
+	// The same four products with the long blocks' full copy and media.
+	const DETAILS: ShelfItem[] = [
 		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2016-06-08_tower_of_the_americas_virtual_tour_app-panorama_shoot_behind_the_scenes-brian_with_camera.avif',
-			width: 1080,
-			height: 608,
-			caption: 'Shooting the panorama on the observation deck',
-			alt: 'Brian shooting the panorama',
+			id: 'tower-of-the-americas',
+			title: 'Tower of the Americas',
+			year: '2016',
+			kind: 'KIOSK APP',
+			thumb: TOWER_IMAGES[0].src,
+			thumb_alt: TOWER_IMAGES[0].alt,
+			images: [...TOWER_IMAGES.slice(1), ...TOWER_BTS],
+			body: [
+				"I was hired to build an immersive companion app for The Tower of the Americas (in San Antonio). The idea: visitors get a tablet on a kiosk mount, point it where they're looking out the windows, and the app shows them a 360 panorama with landmark labels they can tap to learn more.",
+				"I went up the tower, shot photos in every direction, stitched them into a massive 360 panorama, and built the whole thing in Angular. The tablet's compass tracked which way it was pointed and matched that to the panorama angle. Tap a landmark, get a video and info card.",
+			],
 		},
 		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2016-06-30_tower_of_the_americas_virtual_tour_app-demo_video_on_tablet-rotate_tablet_360.avif',
-			width: 1080,
-			height: 608,
-			caption: 'Demoed on the tablet',
-			alt: 'Demo on the tablet',
+			id: 'tapnotion',
+			title: 'TapNotion',
+			year: '2017–2019',
+			kind: 'PRODUCT',
+			thumb: TAPNOTION_SHOTS[0].src,
+			thumb_alt: TAPNOTION_SHOTS[0].alt,
+			images: TAPNOTION_SHOTS.slice(1),
+			body: [
+				'A swipe-based flashcard game to onboard waiters and bartenders. A restaurant owner sets up their menu and drinks in an admin dashboard, then invites new hires. The new hire learns through a quick flashcard game with left/right swipes, points for correct answers, points for speed, and immediate review of anything they got wrong. Owners see employee progress in the dashboard.',
+			],
 		},
 		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2017-01-01_tapnotion_app_screenshot_home_page-scores.avif',
-			width: 375,
-			height: 812,
-			alt: 'TapNotion screenshot',
+			id: 'engagement-grower',
+			title: 'Engagement Grower',
+			year: '2016–2017',
+			kind: 'PLUGIN',
+			thumb: ENGAGEMENT_IMAGES[0].src,
+			thumb_alt: ENGAGEMENT_IMAGES[0].alt,
+			images: ENGAGEMENT_IMAGES.slice(1),
+			body: [
+				"A WordPress plugin that picks suggested posts intelligently. It tracks impressions, clicks, and bounce rate on each suggestion, builds a model from that data, and serves the ones with the best signal. The plugin didn't break out commercially. The data pipeline was a good build.",
+			],
 		},
 		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2017-01-01_tapnotion_app_screenshot_game-item-multiple_choice.avif',
-			width: 375,
-			height: 812,
-			alt: 'TapNotion screenshot',
-		},
-		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2017-01-01_tapnotion_app_screenshot_challenge_page-completed_level.avif',
-			width: 375,
-			height: 812,
-			alt: 'TapNotion screenshot',
-		},
-		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2017-01-01_tapnotion_app_screenshot_game_over-win.avif',
-			width: 375,
-			height: 812,
-			alt: 'TapNotion screenshot',
-		},
-		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2017-01-01_tapnotion_app_screenshot_milestone-start.avif',
-			width: 375,
-			height: 812,
-			alt: 'TapNotion screenshot',
-		},
-		{
-			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2017-01-01_tapnotion_app_screenshot_question-multiple_choice-answer_revealed.avif',
-			width: 375,
-			height: 812,
-			alt: 'TapNotion screenshot',
+			id: 'wyoti',
+			title: 'Wyoti',
+			year: '2017–2018',
+			kind: 'AGENCY',
+			body: [
+				'Spun out of the Engagement Grower work — I partnered with Wyoti to build custom WordPress sites and plugins for clients.',
+			],
 		},
 	];
-	let gallery = $state<ReturnType<typeof LightboxGallery>>();
+
+	let dialog = $state<ReturnType<typeof DetailDialog>>();
+	let cards = $state<HTMLUListElement>();
+
+	// `loading="lazy"` inside a `content-visibility: auto` section doesn't
+	// reliably start the fetch when the section arrives on screen without a
+	// scroll (a #hash landing, a scrubber jump) — see LazyMedia. Once the row
+	// comes near, promote its four thumbnails to eager. Reassigning `src` is
+	// what restarts a deferred fetch in WebKit.
+	$effect(() => {
+		const el = cards;
+		if (!el || typeof IntersectionObserver === 'undefined') return;
+		const obs = new IntersectionObserver(
+			(entries) => {
+				if (!entries.some((e) => e.isIntersecting)) return;
+				for (const img of el.querySelectorAll('img')) {
+					if (img.loading !== 'lazy') continue;
+					img.loading = 'eager';
+					const src = img.getAttribute('src');
+					if (src && !img.complete) img.src = src;
+				}
+				obs.disconnect();
+			},
+			{ rootMargin: '600px 0px' },
+		);
+		obs.observe(el);
+		return () => obs.disconnect();
+	});
 </script>
 
 <SectionShell id="entrepreneurship" year="2017" label="Entrepreneurship" theme="entr">
@@ -219,140 +274,62 @@
 					deliver projects. I wanted to make things that could keep running without me
 					there.
 				</p>
+				<p class="lede">
+					Jordan and I were living in Texas by then. She was a residence director at Texas
+					State, I was building my first products, and in the summer we floated the
+					Guadalupe River.
+				</p>
 			</Reveal>
 		</div>
 
-		<div class="card project tower">
-			<div class="card-head">
-				<Reveal>
-					<div class="year-tag">2016</div>
-					<h3 class="sub">Tower of the Americas — a kiosk companion app</h3>
-					<p>
-						I was hired to build an immersive companion app for The Tower of the Americas
-						(in San Antonio). The idea: visitors get a tablet on a kiosk mount, point it
-						where they're looking out the windows, and the app shows them a 360 panorama
-						with landmark labels they can tap to learn more.
-					</p>
-					<p>
-						I went up the tower, shot photos in every direction, stitched them into a
-						massive 360 panorama, and built the whole thing in Angular. The tablet's
-						compass tracked which way it was pointed and matched that to the panorama
-						angle. Tap a landmark, get a video and info card.
-					</p>
-				</Reveal>
-			</div>
-			<Reveal variant="up" delay={100}>
-				<div class="gallery-contained">
-					<LightboxGallery
-						key="entrepreneurship-tower"
-						items={towerImages}
-						display="masonry"
-						size="1" />
-				</div>
-			</Reveal>
-			<Reveal variant="up" delay={150}>
-				<div class="bts-row">
-					<LazyMedia
-						src="https://cdn.brianschwabauer.com/media/2016-06-08_tower_of_the_americas_virtual_tour_app-panorama_shoot_behind_the_scenes-brian_with_camera.avif"
-						alt="Brian shooting the panorama"
-						ratio="16 / 9"
-						caption="Shooting the panorama on the observation deck"
-						onclick={(e) => gallery?.open(0, e.currentTarget)} />
-					<LazyMedia
-						src="https://cdn.brianschwabauer.com/media/2016-06-30_tower_of_the_americas_virtual_tour_app-demo_video_on_tablet-rotate_tablet_360.avif"
-						alt="Demo on the tablet"
-						ratio="16 / 9"
-						caption="Demoed on the tablet"
-						onclick={(e) => gallery?.open(1, e.currentTarget)} />
-				</div>
-			</Reveal>
-		</div>
-
-		<div class="card project tapnotion">
-			<div class="card-head">
-				<Reveal>
-					<div class="year-tag">2017–2019</div>
-					<h3 class="sub">TapNotion — gamified training for restaurants</h3>
-					<p>
-						A swipe-based flashcard game to onboard waiters and bartenders. A restaurant
-						owner sets up their menu and drinks in an admin dashboard, then invites new
-						hires. The new hire learns through a quick flashcard game with left/right
-						swipes, points for correct answers, points for speed, and immediate review of
-						anything they got wrong. Owners see employee progress in the dashboard.
-					</p>
-				</Reveal>
-			</div>
-			<Reveal variant="up" delay={100}>
-				<div class="phone-grid">
-					{#each tapnotionShots as item, i}
-						<div class="phone-mini" style:--i={i}>
-							<LazyMedia
-								src={item.src}
-								alt=""
-								ratio="9 / 16"
-								onclick={(e) => gallery?.open(2 + i, e.currentTarget)} />
-						</div>
-					{/each}
-				</div>
-			</Reveal>
-		</div>
-
-		<div class="card project engagement">
-			<div class="card-head">
-				<Reveal>
-					<div class="year-tag">2016–2017</div>
-					<h3 class="sub">Engagement Grower — a smarter "related posts" plugin</h3>
-					<p>
-						A WordPress plugin that picks suggested posts intelligently. It tracks
-						impressions, clicks, and bounce rate on each suggestion, builds a model from
-						that data, and serves the ones with the best signal. The plugin didn't break
-						out commercially. The data pipeline was a good build.
-					</p>
-				</Reveal>
-			</div>
-			<Reveal variant="up" delay={100}>
-				<LightboxGallery
-					key="entrepreneurship-engagement"
-					items={engagementImages}
-					display="masonry-row"
-					size="0" />
-			</Reveal>
-		</div>
-
-		<div class="card project wyoti">
-			<div class="card-head">
-				<Reveal>
-					<div class="year-tag">2017–2018</div>
-					<h3 class="sub">Wyoti — partnered WordPress agency</h3>
-					<p>
-						Spun out of the Engagement Grower work — I partnered with Wyoti to build
-						custom WordPress sites and plugins for clients.
-					</p>
-				</Reveal>
-			</div>
-			<Reveal variant="up" delay={100}>
-				<ArchiveTabs
-					tabs={[
-						{
-							title: 'Engagement Grower',
-							src: 'https://cdn.brianschwabauer.com/site/engagementgrower/index.html',
-							host: 'engagementgrower.com',
-						},
-						{
-							title: 'Wyoti',
-							src: 'https://cdn.brianschwabauer.com/site/wyoti/index.html',
-							host: 'wyoti.com',
-						},
-					]} />
-			</Reveal>
-		</div>
+		<!-- The products, kept small: they are context for the post-mortem below,
+		     which is the point of the chapter. -->
+		<Reveal variant="up">
+			<ul class="products" bind:this={cards}>
+				{#each PRODUCTS as product, i (product.id)}
+					<li>
+						<button
+							type="button"
+							class="card"
+							aria-haspopup="dialog"
+							onclick={(e) => dialog?.open(i, e.currentTarget)}
+							{@attach ripple()}>
+							{#if product.thumb}
+								<span class="thumb">
+									<img
+										src={product.thumb.src}
+										srcset={imgSrcset(product.thumb.src)}
+										sizes="(width < 36rem) 34vw, (width < 64rem) 50vw, 25vw"
+										alt=""
+										width={product.thumb.width}
+										height={product.thumb.height}
+										style:object-fit={product.fit ?? 'cover'}
+										loading="lazy"
+										decoding="async" />
+								</span>
+							{:else}
+								<span class="type-face" aria-hidden="true">{product.name}</span>
+							{/if}
+							<span class="text">
+								<span class="tag">{product.tag}</span>
+								<span class="name">{product.name}</span>
+								<span class="line">{product.line}</span>
+								<span class="more">
+									More <span class="arrow" aria-hidden="true">→</span>
+								</span>
+							</span>
+						</button>
+					</li>
+				{/each}
+			</ul>
+		</Reveal>
 
 		<!-- The honest accounting comes after the products, once the reader has
 		     met the things being accounted for. Dressed as the section's own
 		     furniture: circled on the whiteboard in the same red marker that
 		     crossed out "selling time." in the title. -->
 		<Reveal>
-			<aside class="lessons">
+			<aside class="lessons" id="post-mortem">
 				<h3 class="lessons-title">The post-mortem</h3>
 				<p>
 					For the most part, these products weren't successes. The failures weren't solely
@@ -371,7 +348,7 @@
 		</Reveal>
 	</div>
 
-	<LightboxGallery bind:this={gallery} key="entrepreneurship" items={sectionExtras} />
+	<DetailDialog bind:this={dialog} items={DETAILS} accent={ACCENT} />
 </SectionShell>
 
 <style>
@@ -529,74 +506,203 @@
 		}
 	}
 
-	.card {
-		margin: 4rem 0;
-		padding: 2rem;
-		background: rgba(255, 255, 255, 0.02);
-		border: 1px solid rgba(0, 214, 255, 0.12);
-		border-radius: 16px;
-		display: flex;
-		flex-direction: column;
-		gap: 1.5rem;
-	}
-	.card-head {
-		max-width: 56rem;
-	}
-	.year-tag {
-		display: inline-block;
-		font-family: var(--font-mono);
-		font-size: 0.72rem;
-		letter-spacing: 0.32em;
-		padding: 0.18rem 0.6rem;
-		background: rgba(0, 214, 255, 0.12);
-		color: #00d6ff;
-		border-radius: 4px;
-		margin-bottom: 0.6rem;
-	}
-	.sub {
-		font-size: clamp(1.4rem, 2.4vw, 2rem);
-		font-weight: 800;
-		margin: 0 0 0.7rem;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		gap: 0.4rem;
-	}
-	.card p {
-		line-height: 1.6;
-		margin-bottom: 1rem;
-	}
-	.bts-row {
+	/*
+	 * Four small cards in one row: thumbnail flush to the card's top edge, then
+	 * a mono tag, the name, one line, and a quiet "More →" that says the card
+	 * opens. Two by two on tablets, one column on phones. Kept a step quieter
+	 * than the post-mortem they set up.
+	 */
+	.products {
+		--accent: #00d6ff;
+		--radius: 12px;
+		list-style: none;
+		margin: 0;
+		padding: 0;
 		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 0.8rem;
-		margin-top: 0.8rem;
-	}
-	@media (max-width: 640px) {
-		.bts-row {
-			grid-template-columns: 1fr;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: clamp(0.75rem, 1.6vw, 1.25rem);
+
+		@media (width < 64rem) {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		@media (width < 36rem) {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		> li {
+			display: flex;
 		}
 	}
 
-	.phone-grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-		gap: 1rem;
-		@media (max-width: 768px) {
-			grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
-			gap: 0.5rem;
+	.card {
+		appearance: none;
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		overflow: hidden;
+		font: inherit;
+		color: inherit;
+		text-align: start;
+		cursor: pointer;
+		border-radius: var(--radius);
+		background: oklch(from var(--accent) 0.2 calc(c * 0.25) h / 0.35);
+		box-shadow: inset 0 0 0 1px oklch(from var(--accent) l c h / 0.12);
+		transition:
+			background-color 300ms ease,
+			box-shadow 300ms ease,
+			translate 200ms ease,
+			scale 200ms ease;
+
+		@supports (corner-shape: squircle) {
+			corner-shape: squircle;
+			border-radius: calc(var(--radius) * 2);
+		}
+
+		&:hover {
+			transition-duration: 0s; /* instant on hover-in; animates on hover-out */
+			background-color: oklch(from var(--accent) 0.26 calc(c * 0.3) h / 0.5);
+			box-shadow: inset 0 0 0 1px oklch(from var(--accent) l c h / 0.4);
+		}
+		&:hover img {
+			transition-duration: 0s;
+			filter: none;
+		}
+		&:hover .more {
+			transition-duration: 0s;
+			color: oklch(from var(--accent) 0.92 calc(c * 0.6) h);
+		}
+		&:hover .arrow {
+			transition-duration: 0s;
+			translate: 3px 0;
+		}
+		&:active {
+			translate: 0 2px;
+			scale: 0.98;
+		}
+		&:focus-visible {
+			outline: 2px solid oklch(from var(--accent) 0.85 c h);
+			outline-offset: 3px;
 		}
 	}
-	.phone-mini {
-		background: #000;
-		border-radius: 18px;
-		padding: 6px;
-		box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
-		transform: rotate(calc((var(--i) - 2.5) * 1.2deg));
-		transition: transform 200ms ease;
+
+	.thumb {
+		display: block;
+		aspect-ratio: 16 / 10;
+		/* A flex item: without these its automatic minimum height is the tall
+		   screenshot's own, and the ratio loses. */
+		min-height: 0;
+		overflow: hidden;
+		/* A plain well, so letterboxed phone shots sit on the same ground as the
+		   cropped ones. */
+		background: oklch(from var(--accent) 0.16 calc(c * 0.2) h);
+
+		img {
+			display: block;
+			width: 100%;
+			height: 100%;
+			/* A notch under full strength at rest; the card wakes up on hover. */
+			filter: saturate(0.9) brightness(0.9);
+			transition: filter 300ms ease;
+		}
 	}
-	.phone-mini:hover {
-		transition-duration: 0s;
-		transform: rotate(0deg) translateY(-4px);
+	/* No image: the name set large on a tinted panel the size of a thumbnail,
+	   so the row stays even. */
+	.type-face {
+		aspect-ratio: 16 / 10;
+		display: flex;
+		align-items: flex-end;
+		padding: 0.9rem 1rem;
+		background: oklch(from var(--accent) 0.26 calc(c * 0.4) h);
+		font-size: clamp(1.6rem, 2.4vw, 2rem);
+		font-weight: 900;
+		letter-spacing: -0.02em;
+		line-height: 1;
+		color: oklch(from var(--accent) 0.86 calc(c * 0.35) h);
+	}
+	.text {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		padding: 0.9rem 1rem 1rem;
+	}
+	.tag {
+		margin-bottom: 0.35rem;
+		font-family: var(--font-mono);
+		font-size: 0.64rem;
+		letter-spacing: 0.22em;
+		line-height: 1.4;
+		color: oklch(from var(--accent) 0.8 calc(c * 0.7) h);
+	}
+	.name {
+		margin: 0 0 0.35rem;
+		font-size: 1.05rem;
+		font-weight: 800;
+		line-height: 1.25;
+	}
+	.line {
+		font-size: 0.9rem;
+		line-height: 1.5;
+		color: rgb(224 241 250 / 0.75);
+	}
+	/* Pinned to the floor of the card, so all four line up across the row. */
+	.more {
+		margin-top: auto;
+		padding-top: 0.85rem;
+		font-family: var(--font-mono);
+		font-size: 0.66rem;
+		font-weight: 600;
+		letter-spacing: 0.22em;
+		line-height: 1.4;
+		text-transform: uppercase;
+		color: oklch(from var(--accent) 0.78 calc(c * 0.7) h);
+		transition: color 300ms ease;
+	}
+	.arrow {
+		display: inline-block;
+		transition: translate 200ms cubic-bezier(0.25, 1, 0.5, 1);
+	}
+
+	/* One column on a phone: each card turns sideways, a small picture beside
+	   its text, so four of them stay a short run rather than four screens. */
+	@media (width < 36rem) {
+		.card {
+			flex-direction: row;
+		}
+		.thumb,
+		.type-face {
+			position: relative;
+			flex: 0 0 34%;
+			/* Here the text decides the height. */
+			aspect-ratio: auto;
+		}
+		/* Out of flow, so a tall phone screenshot can't set the card's height. */
+		.thumb img {
+			position: absolute;
+			inset: 0;
+		}
+		.type-face {
+			padding: 0.7rem;
+			font-size: 1.25rem;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.card {
+			transition-property: background-color, box-shadow;
+		}
+		.card:active {
+			translate: none;
+			scale: none;
+		}
+		.arrow {
+			transition: none;
+		}
+		.card:hover .arrow {
+			transition-duration: 0s;
+			translate: none;
+		}
 	}
 </style>

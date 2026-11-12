@@ -2,11 +2,12 @@
 	import SectionShell from '../primitives/SectionShell.svelte';
 	import YearMark from '../primitives/YearMark.svelte';
 	import Reveal from '../primitives/Reveal.svelte';
-	import PeekGallery from '../primitives/PeekGallery.svelte';
 	import LazyMedia from '../primitives/LazyMedia.svelte';
 	import FilmReel from '../primitives/FilmReel.svelte';
+	import DeletedScenes from '../primitives/DeletedScenes.svelte';
 	import PlayFilm from '../primitives/PlayFilm.svelte';
-	import { Video, type GalleryItem } from '@delightstack/components/media';
+	import { Gallery, Video, type GalleryItem } from '@delightstack/components/media';
+	import { av1VideoSupported, upgradeGalleryItems } from '../media-variants';
 	import { ripple } from '@delightstack/utilities';
 	import LightboxGallery from '../primitives/LightboxGallery.svelte';
 
@@ -157,6 +158,8 @@
 		},
 	];
 
+	let reelGallery = $state<ReturnType<typeof LightboxGallery>>();
+
 	const blockPartyImages: GalleryItem[] = [
 		{
 			type: 'image',
@@ -196,15 +199,31 @@
 		},
 	];
 
-	let reelGallery = $state<ReturnType<typeof LightboxGallery>>();
+	// The stills sit inside a `DeletedScenes` fold, which unmounts its
+	// children — so the deep-linkable `LightboxGallery` stays mounted outside
+	// it, headless, and the folded grid is a plain `Gallery` that opens it.
+	let blockPartyGallery = $state<ReturnType<typeof LightboxGallery>>();
+
+	// Clip tiles render as looping mp4 <video> (hardware decode) where AV1
+	// plays; flipped in an effect so server and hydration markup agree.
+	let clips_to_video = $state(false);
+	$effect(() => {
+		clips_to_video = av1VideoSupported();
+	});
+
+	function onBlockPartyClick(event: MouseEvent | KeyboardEvent, index: number) {
+		const tile = (event.target as HTMLElement | null)?.closest?.('.gallery-item');
+		blockPartyGallery?.open(index, (tile as HTMLElement) ?? undefined);
+		return false as const;
+	}
 
 	/*
 	 * Standalone clickable LazyMedias + play triggers in document order.
 	 *
 	 * Every film that has room to *be* a film now plays where it sits — the
 	 * broadcast opener inside the rig, the Block Party sources on the switcher,
-	 * the last two shorts in their own columns. What's left in here is the
-	 * handful of things that are still a poster or a screenshot beside some copy.
+	 * the closing short in its own block. What's left in here is the handful of
+	 * things that are still a poster or a screenshot beside some copy.
 	 *
 	 * 0: Yard Sale
 	 * 1: Austin Fender
@@ -467,7 +486,7 @@
 
 		<!-- Copy pinned, stills scrolling past it — the same shape the other film
 		     with two months of photographs behind it gets. -->
-		<div class="yard-sale">
+		<div class="yard-sale" id="yard-sale">
 			<div class="copy">
 				<Reveal>
 					<h3 class="sub">Yard Sale (2009) — the one I was most proud of</h3>
@@ -678,6 +697,8 @@
 				</div>
 
 				<div class="media">
+					<!-- The Block Party night on the same kind of box: three sources, one
+					     monitor, cut between them. -->
 					<Reveal variant="up" delay={100}>
 						<div class="switcher" class:cutting>
 							<div class="screen">
@@ -710,68 +731,79 @@
 							</div>
 						</div>
 					</Reveal>
-
-					<Reveal variant="up" delay={150}>
-						<div class="bp-stills">
-							<div class="gallery-contained">
-								<PeekGallery
-									key="festivals-block-party"
-									items={blockPartyImages}
-									peek={6}
-									size="0" />
-							</div>
-						</div>
-					</Reveal>
 				</div>
 			</div>
 		</div>
 
-		<!-- The two that close the chapter, side by side because they're the same
-		     size of thing: one film each, playing where it sits. -->
-		<div class="two-films">
-			<div class="film">
-				<Reveal>
-					<h4 class="lb-title">A MidWestSide Story (2010)</h4>
-					<p>
-						A parody short film for KSMS about life in the midwest. Just a fun one with
-						Kevin and a handful of KSMS regulars. We made this as part of "KSMSmas" where
-						we each made fun films around Christmas time - for no reason other than to
-						make each other laugh.
-					</p>
-				</Reveal>
-				<Reveal variant="up" delay={120}>
-					<div class="screen">
-						<Video
-							src="https://cdn.brianschwabauer.com/media/2010-03-20_a_midwestside_story/master.m3u8"
-							poster="https://cdn.brianschwabauer.com/media/2010-03-20_a_midwestside_story/poster.jpg"
-							title="A MidWestSide Story (2010)"
-							aspect_ratio="16 / 9"
-							preload="none" />
+		<!-- What used to sit beside the closing film, and the Block Party night's
+		     stills, folded away so the chapter ends on Long Time No See. -->
+		<div class="ksms-fold">
+			<DeletedScenes scenes={1 + blockPartyImages.length}>
+				<div class="midwest">
+					<Reveal>
+						<div class="midwest-copy">
+							<h4 class="lb-title">A MidWestSide Story (2010)</h4>
+							<p>
+								A parody short film for KSMS about life in the midwest. Just a fun one
+								with Kevin and a handful of KSMS regulars. We made this as part of
+								"KSMSmas" where we each made fun films around Christmas time - for no
+								reason other than to make each other laugh.
+							</p>
+						</div>
+					</Reveal>
+					<Reveal variant="up" delay={120}>
+						<div class="screen">
+							<Video
+								src="https://cdn.brianschwabauer.com/media/2010-03-20_a_midwestside_story/master.m3u8"
+								poster="https://cdn.brianschwabauer.com/media/2010-03-20_a_midwestside_story/poster.jpg"
+								title="A MidWestSide Story (2010)"
+								aspect_ratio="16 / 9"
+								preload="none" />
+						</div>
+					</Reveal>
+				</div>
+
+				<Reveal variant="up">
+					<div class="bp-stills">
+						<p class="fold-eyebrow">BLOCK PARTY · BEHIND THE SCENES</p>
+						<div class="gallery-contained">
+							<Gallery
+								items={upgradeGalleryItems(blockPartyImages, clips_to_video)}
+								display="masonry"
+								size="0"
+								disable_fullscreen
+								onclick={onBlockPartyClick} />
+						</div>
 					</div>
 				</Reveal>
-			</div>
+			</DeletedScenes>
+		</div>
 
-			<div class="film">
-				<Reveal>
-					<h4 class="lb-title">Long Time No See (2011)</h4>
+		<!-- The last film Kevin and I made before college, and the end of the
+		     chapter: set apart from everything above it, full width, the film at
+		     the size it deserves. -->
+		<div class="finale">
+			<Reveal>
+				<div class="finale-copy">
+					<h3 class="sub">Long Time No See (2011)</h3>
 					<p>
 						Kevin and I were headed to different colleges, so we made what we thought was
 						our last film together that summer. A fish-out-of-water comedy about a guy
 						meeting his foreign-raised long-lost brother. Lighter on effects, heavier on
 						story. Our best storytelling at that point.
 					</p>
-				</Reveal>
-				<Reveal variant="up" delay={160}>
-					<div class="screen">
-						<Video
-							src="https://cdn.brianschwabauer.com/media/2011-08-28_long_time_no_see/master.m3u8"
-							poster="https://cdn.brianschwabauer.com/media/2011-08-28_long_time_no_see/poster.jpg"
-							title="Long Time No See (2011)"
-							aspect_ratio="16 / 9"
-							preload="none" />
-					</div>
-				</Reveal>
-			</div>
+				</div>
+			</Reveal>
+			<Reveal variant="up" delay={140}>
+				<div class="screen">
+					<Video
+						src="https://cdn.brianschwabauer.com/media/2011-08-28_long_time_no_see/master.m3u8"
+						poster="https://cdn.brianschwabauer.com/media/2011-08-28_long_time_no_see/poster.jpg"
+						title="Long Time No See (2011)"
+						aspect_ratio="16 / 9"
+						preload="none" />
+				</div>
+			</Reveal>
 		</div>
 	</div>
 
@@ -786,6 +818,11 @@
 		key="festivals-extras"
 		items={sectionExtras}
 		autoplay_video />
+
+	<LightboxGallery
+		bind:this={blockPartyGallery}
+		key="festivals-block-party"
+		items={blockPartyImages} />
 </SectionShell>
 
 <style>
@@ -990,56 +1027,6 @@
 		font-size: clamp(1.05rem, 1.5vw, 1.2rem);
 		line-height: 1.6;
 		max-width: 44rem;
-	}
-
-	.control-room {
-		display: grid;
-		grid-template-columns: repeat(3, 1fr);
-		gap: 1rem;
-		margin: 2.5rem 0;
-	}
-	@media (max-width: 900px) {
-		.control-room {
-			grid-template-columns: 1fr;
-		}
-	}
-	.cr-card {
-		background: rgba(255, 255, 255, 0.03);
-		border: 1px solid rgba(255, 255, 255, 0.08);
-		border-radius: 12px;
-		padding: 1.2rem;
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-		transition:
-			border-color 200ms ease,
-			transform 200ms ease;
-	}
-	.cr-card:hover {
-		transition-duration: 0s;
-		border-color: oklch(from var(--red) l c h / 0.4);
-		transform: translateY(-3px);
-	}
-	.cr-eyebrow {
-		font-family: var(--font-mono);
-		font-size: 0.65rem;
-		letter-spacing: 0.32em;
-		color: var(--red);
-	}
-	.cr-card h4 {
-		font-size: 1.2rem;
-		font-weight: 800;
-		margin: 0;
-	}
-	.cr-card p {
-		font-size: 0.95rem;
-		line-height: 1.5;
-		opacity: 0.85;
-		max-width: none;
-		margin: 0;
-	}
-	.cr-media {
-		margin-top: 0.5rem;
 	}
 
 	.live-broadcast {
@@ -1490,25 +1477,102 @@
 		}
 	}
 
-	.bp-stills {
-		max-width: 62rem;
+	.control-room {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 1rem;
+		margin: 2.5rem 0;
+	}
+	@media (max-width: 900px) {
+		.control-room {
+			grid-template-columns: 1fr;
+		}
+	}
+	.cr-card {
+		background: rgba(255, 255, 255, 0.03);
+		border: 1px solid rgba(255, 255, 255, 0.08);
+		border-radius: 12px;
+		padding: 1.2rem;
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		transition:
+			border-color 200ms ease,
+			transform 200ms ease;
+	}
+	.cr-card:hover {
+		transition-duration: 0s;
+		border-color: oklch(from var(--red) l c h / 0.4);
+		transform: translateY(-3px);
+	}
+	.cr-eyebrow {
+		font-family: var(--font-mono);
+		font-size: 0.65rem;
+		letter-spacing: 0.32em;
+		color: var(--red);
+	}
+	.cr-card h4 {
+		font-size: 1.2rem;
+		font-weight: 800;
+		margin: 0;
+	}
+	.cr-card p {
+		font-size: 0.95rem;
+		line-height: 1.5;
+		opacity: 0.85;
+		max-width: none;
+		margin: 0;
+	}
+	.cr-media {
+		margin-top: 0.5rem;
 	}
 
-	.two-films {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: clamp(1.5rem, 4vw, 3rem);
-		align-items: start;
-		margin: 4rem 0;
+	/* Folded away between the Block Party and the closing film: the strip, and
+	   once opened, MidWestSide Story in the half-width column it had beside
+	   the closing film on the original page (so it never competes with the
+	   finale below), then the night's stills under a small slug. */
+	.ksms-fold {
+		margin-top: clamp(3rem, 6vw, 4.5rem);
 	}
-	.two-films p {
+	.midwest {
+		max-width: 38rem;
+		margin: 3rem 0 0;
+	}
+	.midwest-copy p {
 		line-height: 1.6;
 		margin: 0 0 1.2rem;
 	}
-	@media (max-width: 768px) {
-		.two-films {
+	.bp-stills {
+		margin-top: clamp(2.5rem, 5vw, 4rem);
+	}
+	.fold-eyebrow {
+		margin: 0 0 1rem;
+		font-family: var(--font-mono);
+		font-size: 0.65rem;
+		letter-spacing: 0.32em;
+		color: var(--red);
+	}
+
+	/* The chapter's last beat. A wide gap above it and a hairline across the
+	   top so it reads as an ending rather than the next item down; copy held to
+	   a reading measure, the film taking the rest of the width. */
+	.finale {
+		display: grid;
+		grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
+		gap: clamp(1.5rem, 4vw, 4rem);
+		align-items: center;
+		margin-block: clamp(6rem, 14vw, 10rem) clamp(3rem, 6vw, 5rem);
+		padding-top: clamp(2.5rem, 5vw, 4rem);
+		border-top: 1px solid oklch(from var(--red) l c h / 0.25);
+	}
+	.finale-copy p {
+		font-size: clamp(1.05rem, 1.5vw, 1.2rem);
+		line-height: 1.6;
+		margin: 0;
+	}
+	@media (max-width: 900px) {
+		.finale {
 			grid-template-columns: minmax(0, 1fr);
-			gap: 2.5rem;
 		}
 	}
 </style>
