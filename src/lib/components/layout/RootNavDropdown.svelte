@@ -222,8 +222,38 @@
 		</div>
 
 		<div class="mobile-actions">
-			<a href="/blog" class="action-link" {@attach navRipple()}>Blog</a>
-			<a href="/contact" class="action-link" {@attach navRipple()}>Contact</a>
+			<!-- Words where there is room; on a narrow phone they shrink to icons so
+			     the section pill keeps enough width to say which section you're in. -->
+			<a href="/blog" class="action-link" {@attach navRipple()}>
+				<svg
+					class="action-glyph"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true">
+					<path d="M6 3h9l3 3v15H6z" />
+					<path d="M9 10h6M9 14h6M9 18h4" />
+				</svg>
+				<span class="action-text">Blog</span>
+			</a>
+			<a href="/contact" class="action-link" {@attach navRipple()}>
+				<svg
+					class="action-glyph"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true">
+					<rect x="3" y="5" width="18" height="14" rx="2" />
+					<path d="m3 7 9 6 9-6" />
+				</svg>
+				<span class="action-text">Contact</span>
+			</a>
 			<button
 				type="button"
 				class="action-icon"
@@ -498,7 +528,30 @@
 		font-size: 0.74rem;
 	}
 
+	.action-glyph {
+		display: none;
+	}
 	@media (max-width: 520px) {
+		.action-link {
+			width: 44px;
+			padding: 0;
+			justify-content: center;
+			flex-shrink: 0;
+		}
+		.action-glyph {
+			display: block;
+			width: 17px;
+			height: 17px;
+		}
+		/* Still the link's accessible name, just not drawn. */
+		.action-text {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
 		.trigger {
 			padding: 0 0.75rem;
 			max-width: calc(100vw - 90px);

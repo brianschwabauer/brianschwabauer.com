@@ -136,6 +136,7 @@
 		   when the button sits in a row of its own rather than under prose. */
 		margin-top: var(--play-film-offset, 1.25rem);
 		perspective: 100px;
+		max-width: 100%;
 	}
 
 	.play-film {
@@ -225,11 +226,39 @@
 		height: 55%;
 	}
 
+	/* One line each, always. On a phone the label and the meta used to wrap
+	   separately into two ragged two-line columns; now the tracking tightens
+	   first, and if a long meta still doesn't fit it is the part that gives. */
+	.label {
+		white-space: nowrap;
+	}
 	.meta {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 		padding-left: 0.7rem;
 		border-left: 1px solid oklch(from var(--accent) l c h / 0.35);
 		color: oklch(from var(--tone) l calc(c * 0.5) h / 0.7);
 		letter-spacing: 0.1em;
+	}
+
+	.play-film {
+		max-width: 100%;
+	}
+	@media (max-width: 480px) {
+		.play-film {
+			gap: 0.55rem;
+			letter-spacing: 0.08em;
+			padding-right: 0.85rem;
+			&.trailing {
+				padding-left: 0.85rem;
+			}
+		}
+		.meta {
+			padding-left: 0.55rem;
+			letter-spacing: 0.04em;
+		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {

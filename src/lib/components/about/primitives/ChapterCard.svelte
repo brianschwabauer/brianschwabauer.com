@@ -412,6 +412,16 @@
 	dl > div:last-child {
 		grid-column: 1 / -1;
 	}
+	/* On a phone a half-width cell can't hold the term and the value side by
+	   side, so "B. Schwabauer" chalked itself onto two lines. Stack them, the
+	   way a real slate's fields are printed above the chalk. */
+	@media (max-width: 520px) {
+		dl > div {
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 0.2rem;
+		}
+	}
 	dt {
 		font-size: 0.6rem;
 		letter-spacing: 0.2em;
