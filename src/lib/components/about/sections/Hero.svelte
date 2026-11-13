@@ -742,8 +742,13 @@
 		}
 
 		function onScroll() {
+			// Off screen there is nothing to bank — the observer's re-entry branch
+			// resets lastY and pendingScroll — so don't even read scrollY: inside
+			// the scroll event that read forces a style/layout update, on every
+			// scroll event for the rest of the page.
+			if (!heroVisible) return;
 			const y = window.scrollY;
-			if (heroVisible) pendingScroll += y - lastY;
+			pendingScroll += y - lastY;
 			lastY = y;
 		}
 
@@ -805,6 +810,10 @@
 		const io = hero
 			? new IntersectionObserver(([entry]) => {
 					heroVisible = entry.isIntersecting;
+					// The CSS side of the same pause: the hero's (and the mascot's)
+					// endless CSS loops stop while this is set. Only ever set from
+					// here, so before the first report nothing is paused.
+					hero.toggleAttribute('data-offscreen', !heroVisible);
 					if (heroVisible) {
 						clearTimeout(parkTimer);
 						if (heroParked) {
@@ -870,6 +879,7 @@
 			window.removeEventListener('scroll', onScroll);
 			window.removeEventListener('resize', measure);
 			io?.disconnect();
+			hero?.removeAttribute('data-offscreen');
 			clearTimeout(parkTimer);
 			if (raf) cancelAnimationFrame(raf);
 			cancelPainterIdle();
@@ -3073,6 +3083,17 @@
 	.cue-arrow svg {
 		width: 16px;
 		height: 16px;
+	}
+	/* Every endless loop in the hero holds still while the hero is off screen
+	   (`data-offscreen`, set by the warp loop's IntersectionObserver). They
+	   kept restyling every frame thousands of pixels away — and the cue's
+	   border colours can't run on the compositor at all. Paused rather than
+	   removed, so each picks up from where it was when the hero comes back.
+	   HeroMascot pauses its own loops off the same attribute. The attribute is
+	   written from script, never in the markup, hence `:global` — scoped,
+	   Svelte would drop this rule as unused. */
+	:global(#hero[data-offscreen]) :is(.star, .boom-btn, .balloon.shudder, .cue-arrow) {
+		animation-play-state: paused;
 	}
 	@keyframes cue-bob {
 		0%,

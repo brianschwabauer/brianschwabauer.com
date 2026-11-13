@@ -8,6 +8,7 @@
 	import { Video, type GalleryItem } from '@delightstack/components/media';
 	import LightboxGallery from '../primitives/LightboxGallery.svelte';
 	import { onScrollProgress } from '../primitives/scrollProgress';
+	import { markOffscreen } from '../primitives/offscreen';
 
 	let pacTunnel = $state<HTMLElement | null>(null);
 	let pacProgress = $state(0);
@@ -28,8 +29,8 @@
 		};
 		recomputePelletTargets();
 		window.addEventListener('resize', recomputePelletTargets);
-		const unsubscribe = onScrollProgress(pacTunnel, (rect) => {
-			const vh = window.innerHeight || 1;
+		const unsubscribe = onScrollProgress(pacTunnel, (rect, _reason, frame) => {
+			const vh = frame.vh || 1;
 			const range = vh + pacTunnel!.offsetHeight;
 			const p = range > 0 ? (vh - rect.top) / range : 0;
 			pacProgress = Math.max(0, Math.min(1, p));
@@ -205,7 +206,7 @@
 	  remove. Here it leans in from both sides, breathing slightly, because a
 	  bedsheet on a wall never hung still either.
 	-->
-	<div class="spill" aria-hidden="true"></div>
+	<div class="spill" aria-hidden="true" {@attach markOffscreen}></div>
 	<div class="container">
 		<Reveal>
 			<YearMark year="2007" subtitle="Early Technical Tests" color="#22ff90" />
@@ -255,7 +256,8 @@
 			bind:this={pacTunnel}
 			class="pac-tunnel"
 			style:--p={pacProgress}
-			aria-hidden="true">
+			aria-hidden="true"
+			{@attach markOffscreen}>
 			<div class="pac-stage">
 				<div class="pac-pellets">
 					{#each pelletTargets as t, i (i)}
@@ -322,7 +324,7 @@
 							<span class="coin">INSERT COIN</span>
 							<span class="hi">
 								PLAYER 1
-								<span class="blink">_</span>
+								<span class="blink" {@attach markOffscreen}>_</span>
 							</span>
 						</div>
 					</div>
@@ -491,6 +493,10 @@
 			/* Only the vertical — the cloth sags and lifts, it doesn't zoom. */
 			scale: 1 1.06;
 		}
+	}
+	/* The breath holds while the section is out of view (see markOffscreen). */
+	.spill:global([data-offscreen]) {
+		animation-play-state: paused;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.spill {
@@ -676,6 +682,9 @@
 	}
 	.blink {
 		animation: blink 1s steps(1) infinite;
+	}
+	.blink:global([data-offscreen]) {
+		animation-play-state: paused;
 	}
 	@keyframes blink {
 		50% {
@@ -875,6 +884,13 @@
 	.pac-runner-mouth {
 		transform-origin: 50% 50%;
 		animation: pac-chomp 0.28s ease-in-out infinite alternate;
+	}
+	/* The chomp scales a polygon inside an SVG <mask>, which forces a layout on
+	   every frame it runs, so it holds while the tunnel is out of view rather
+	   than chomping through the neighbouring chapters. Gated on the tunnel, not
+	   the mouth: a shape inside a <mask> has no box of its own to observe. */
+	.pac-tunnel:global([data-offscreen]) .pac-runner-mouth {
+		animation-play-state: paused;
 	}
 	@keyframes pac-chomp {
 		from {

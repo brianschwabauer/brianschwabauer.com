@@ -6,6 +6,7 @@
 	import { Video, type GalleryItem } from '@delightstack/components/media';
 	import LightboxGallery from '../primitives/LightboxGallery.svelte';
 	import { onScrollProgress } from '../primitives/scrollProgress';
+	import { markOffscreen } from '../primitives/offscreen';
 
 	const filmImages: GalleryItem[] = [
 		{
@@ -501,8 +502,8 @@
 	$effect(() => {
 		const sec = section();
 		if (!sec) return;
-		return onScrollProgress(sec, (rect) => {
-			const travel = Math.max(1, rect.height - (window.innerHeight || 0));
+		return onScrollProgress(sec, (rect, _reason, frame) => {
+			const travel = Math.max(1, rect.height - (frame.vh || 0));
 			progress = Math.max(0, Math.min(1, -rect.top / travel));
 		});
 	});
@@ -549,6 +550,7 @@
 		bind:this={host}
 		class="scan"
 		aria-hidden="true"
+		{@attach markOffscreen}
 		style:--sec-h="{section_h}px"
 		style:--dur="{sweep_dur}s"
 		style:--stagger="{band_gap}s">
@@ -785,6 +787,12 @@
 			transparent
 		);
 		box-shadow: 0 0 14px rgba(0, 242, 195, 0.55);
+	}
+	/* The sweep holds while the section is out of view (see markOffscreen).
+	   Gated on the section-sized layer, never on a band: a band that swept
+	   itself out of view would be held there and never come back. */
+	.scan:global([data-offscreen]) .band {
+		animation-play-state: paused;
 	}
 	/* The section's top edge to its bottom edge, then back to the top. */
 	@keyframes scan-band {

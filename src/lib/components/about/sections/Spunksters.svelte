@@ -8,6 +8,7 @@
 	import { type GalleryItem } from '@delightstack/components/media';
 	import LightboxGallery from '../primitives/LightboxGallery.svelte';
 	import BokehField from '../primitives/BokehField.svelte';
+	import { markOffscreen } from '../primitives/offscreen';
 
 	const spunkstersImages: GalleryItem[] = [
 		{
@@ -197,7 +198,7 @@
 			  from behind it, which is also the only direction two lights either
 			  side of a marquee could sweep.
 			-->
-			<div class="lights" aria-hidden="true">
+			<div class="lights" aria-hidden="true" {@attach markOffscreen}>
 				<span class="beam left"></span>
 				<span class="beam right"></span>
 			</div>
@@ -398,19 +399,31 @@
 	 * backyard.
 	 */
 	/*
-	 * The lamps sit at the card's top corners and throw upward, so the box is
-	 * pinned to the card's top edge and everything inside it grows out of the
-	 * two corners. No `overflow: hidden` — the whole point is that the beams
-	 * leave the card and carry on up the page.
+	 * The lamps sit at the card's top corners and throw upward, so the box sits
+	 * on the card's top edge and everything inside it grows out of the two
+	 * corners. No `overflow: hidden` — the whole point is that the beams leave
+	 * the card and carry on up the page. The box is as tall as a beam, so it
+	 * covers everywhere they can sweep: it is what markOffscreen watches to hold
+	 * the sweep while the beams are out of view (the beams themselves rotate,
+	 * so a held beam could have swung itself out of view and stay there).
 	 */
 	.lights {
 		position: absolute;
 		left: 0;
 		right: 0;
-		top: 0;
-		height: 0;
+		bottom: 100%;
+		height: 132vh;
 		pointer-events: none;
 	}
+	/*
+	 * The beam is two layers: this span only sweeps, and its ::before is the
+	 * light. With the blur and clip on the rotating element itself, each beam
+	 * was a filtered render surface the compositor redrew on every frame of
+	 * the sweep. Split, the blur has no compositing reason of its own, so it is
+	 * rastered once into the span's layer and the sweep just turns that
+	 * texture. Same order of operations as before — blur, then the clip, then
+	 * the rotate — so it looks the same.
+	 */
 	.beam {
 		position: absolute;
 		/* Origin at the corner itself; the beam extends up and away from it. */
@@ -422,6 +435,12 @@
 		   somewhere. */
 		height: 132vh;
 		transform-origin: 50% 100%;
+		will-change: transform;
+	}
+	.beam::before {
+		content: '';
+		position: absolute;
+		inset: 0;
 		/* Brightest at the source and thinning as it climbs — a beam is only
 		   visible in the haze it is passing through, and there is less of that the
 		   higher it gets. It now survives well past the year rather than being
@@ -437,6 +456,9 @@
 		   beam and not a bar. */
 		clip-path: polygon(44% 100%, 56% 100%, 100% 0%, 0% 0%);
 		filter: blur(26px);
+	}
+	.lights:global([data-offscreen]) .beam {
+		animation-play-state: paused;
 	}
 	/* Centred on each corner — half the beam's width outside the card, half
 	   inside, so the source is the corner rather than a point near it. */

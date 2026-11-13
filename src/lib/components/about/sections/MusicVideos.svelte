@@ -6,6 +6,7 @@
 	import { Gallery, Video, type GalleryItem } from '@delightstack/components/media';
 	import { av1VideoSupported, upgradeGalleryItems } from '../media-variants';
 	import LightboxGallery from '../primitives/LightboxGallery.svelte';
+	import { markOffscreen } from '../primitives/offscreen';
 
 	/*
 	 * Standing waves, drifting.
@@ -244,7 +245,7 @@
 	  behind one screenful of it, and drawn at twice the width so each one can
 	  slide a full half of itself and land exactly where it started.
 	-->
-	<div class="waves" aria-hidden="true">
+	<div class="waves" aria-hidden="true" {@attach markOffscreen}>
 		<svg viewBox="0 0 {WIDTH} 400" preserveAspectRatio="none">
 			{#each WAVES as w, i (i)}
 				<path
@@ -396,6 +397,12 @@
 	.waves .back {
 		stroke: #4fd8ff;
 		animation-name: drift-back;
+	}
+	/* The drift holds while the chapter is out of view (see markOffscreen). SVG
+	   paths can't animate on the compositor, so a running one costs a main-
+	   thread restyle every frame wherever it is. */
+	.waves:global([data-offscreen]) path {
+		animation-play-state: paused;
 	}
 	@keyframes drift {
 		to {

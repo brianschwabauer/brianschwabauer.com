@@ -4,6 +4,7 @@
 	import Reveal from '../primitives/Reveal.svelte';
 	import LazyMedia from '../primitives/LazyMedia.svelte';
 	import ViewfinderFrame from '../primitives/ViewfinderFrame.svelte';
+	import { markOffscreen } from '../primitives/offscreen';
 	import { type GalleryItem } from '@delightstack/components/media';
 	import LightboxGallery from '../primitives/LightboxGallery.svelte';
 
@@ -55,7 +56,9 @@
 </script>
 
 <SectionShell id="humble-beginnings" year="2006" label="Humble Beginnings" theme="tape">
-	<div class="grain"></div>
+	<div class="grain-clip" {@attach markOffscreen}>
+		<div class="grain"></div>
+	</div>
 	<div class="scanlines" aria-hidden="true"></div>
 
 	<div class="container">
@@ -275,14 +278,42 @@
 			);
 		color: var(--tape-ink);
 	}
-	.grain {
+	/*
+	 * The grain is one screenful, not one section. As a layer over the whole
+	 * section (about 4,700 device px tall) its overlay blend and its jitter were
+	 * the largest single GPU cost on the page, redrawn every step for the parts
+	 * of the section nobody could see. The clip spans the section and stays
+	 * still; the grain inside it is a viewport-tall sticky layer, so only what
+	 * is on screen is ever blended.
+	 *
+	 * The clip must not isolate: no z-index, transform, opacity, contain: paint
+	 * or isolation here, or the overlay would blend against an empty group
+	 * instead of the section's background.
+	 */
+	.grain-clip {
 		position: absolute;
 		inset: 0;
+		overflow: clip;
+		pointer-events: none;
+	}
+	.grain {
+		position: sticky;
+		/* Overscanned 12px on every side, so the ±10px jitter never pulls an edge
+		   into view. */
+		top: -12px;
+		height: calc(100vh + 24px);
+		height: calc(100lvh + 24px);
+		margin: -12px -12px 0;
 		background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.35 0'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='0.55'/></svg>");
 		opacity: 0.35;
 		mix-blend-mode: overlay;
 		pointer-events: none;
 		animation: grainmove 1.4s steps(4) infinite;
+	}
+	/* Held while the section is out of view (see markOffscreen). Gated on the
+	   section-sized clip: the grain itself is sticky and jitters. */
+	.grain-clip:global([data-offscreen]) .grain {
+		animation-play-state: paused;
 	}
 	@keyframes grainmove {
 		0% {

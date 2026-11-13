@@ -7,6 +7,7 @@
 	import PlayFilm from '../primitives/PlayFilm.svelte';
 	import { type GalleryItem } from '@delightstack/components/media';
 	import LightboxGallery from '../primitives/LightboxGallery.svelte';
+	import { markOffscreen } from '../primitives/offscreen';
 
 	/** Clicking the board spells out a sentence, a word per click, then wraps back
 	 * to SCRMBLD. Only characters in the split-flap alphabet. */
@@ -221,7 +222,7 @@
 	  motes drifting up through it, the way dust moves in a room somebody is still
 	  working in. Nothing here has arrived anywhere — it is all still going.
 	-->
-	<div class="active" aria-hidden="true">
+	<div class="active" aria-hidden="true" {@attach markOffscreen}>
 		<span class="glow"></span>
 		{#each MOTES as m, i (i)}
 			<span
@@ -496,6 +497,11 @@
 				transparent 70%
 			);
 		animation: breathe 19s ease-in-out infinite alternate;
+	}
+	/* The glow and the motes hold while the section is out of view (see
+	   markOffscreen); gated on the sticky layer, which the motes rise through. */
+	.active:global([data-offscreen]) :is(.glow, .mote) {
+		animation-play-state: paused;
 	}
 	@keyframes breathe {
 		from {

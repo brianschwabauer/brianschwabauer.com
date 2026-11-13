@@ -2,6 +2,7 @@
 	// MiniDV camcorder viewfinder chrome — corner brackets, REC dot, timecode.
 	// Wrap era-2006 footage so it reads as "through the camera".
 	import type { Snippet } from 'svelte';
+	import { markOffscreen } from './offscreen';
 
 	let {
 		children,
@@ -21,7 +22,7 @@
 	} = $props();
 </script>
 
-<div class="viewfinder {klass}">
+<div class="viewfinder {klass}" {@attach markOffscreen}>
 	{@render children()}
 	<div class="chrome" aria-hidden="true">
 		<span class="corner tl"></span>
@@ -102,6 +103,10 @@
 		background: #ff3b30;
 		box-shadow: 0 0 6px rgba(255, 59, 48, 0.9);
 		animation: rec-blink 1.2s steps(1) infinite;
+	}
+	/* The REC blink holds while the frame is out of view (see markOffscreen). */
+	.viewfinder:global([data-offscreen]) .rec-dot {
+		animation-play-state: paused;
 	}
 	@keyframes rec-blink {
 		50% {

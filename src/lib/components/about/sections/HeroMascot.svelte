@@ -5404,6 +5404,13 @@
 		transform-origin: 50% 100%;
 		animation: breathe 3.4s cubic-bezier(0.4, 0, 0.4, 1) infinite;
 	}
+	/* Hero marks #hero `data-offscreen` while it is out of view. The idle breath
+	   and the panic run are the mascot's endless loops — the breath also costs
+	   a layout every frame — so they hold still until the hero is back. */
+	:global(#hero[data-offscreen]) .rig[data-beat='none'] .chest,
+	:global(#hero[data-offscreen]) .rig[data-beat='panic'] .leg :is(.thigh, .shin, .boot) {
+		animation-play-state: paused;
+	}
 	@keyframes breathe {
 		0%,
 		100% {

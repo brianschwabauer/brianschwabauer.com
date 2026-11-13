@@ -2,6 +2,8 @@
 	import { untrack } from 'svelte';
 	import SectionShell from '../primitives/SectionShell.svelte';
 	import Reveal from '../primitives/Reveal.svelte';
+	import { onScrollProgress } from '../primitives/scrollProgress';
+	import { markOffscreen } from '../primitives/offscreen';
 
 	function sleep(ms: number) {
 		return new Promise((r) => setTimeout(r, ms));
@@ -253,40 +255,24 @@
 	// ribbons' brightness and drift. Written straight to the element so scrolling
 	// never churns Svelte state.
 	let auroraEl = $state<HTMLElement>();
+	// The progress is measured on the aurora's own box rather than on the tenet:
+	// the shared scroll bus takes one subscription per element and the tenet's
+	// is tenetDrift's. The box spans the tenet top to bottom (`top: 0;
+	// bottom: 0`), so its rect gives the same number.
+	let aurora_box = $state<HTMLElement>();
 
 	$effect(() => {
-		if (!auroraEl) return;
+		if (!auroraEl || !aurora_box) return;
 		const el = auroraEl;
 		if (reducedMotion()) {
 			el.style.setProperty('--aurora-p', '0.6'); // static glow
 			return;
 		}
-		let raf = 0;
-		let visible = false;
-		const update = () => {
-			raf = 0;
-			const r = el.getBoundingClientRect();
-			const vh = window.innerHeight;
+		return onScrollProgress(aurora_box, (r, _reason, frame) => {
+			const vh = frame.vh;
 			const p = Math.min(1, Math.max(0, (vh - r.top) / (vh + r.height)));
 			el.style.setProperty('--aurora-p', p.toFixed(4));
-		};
-		const schedule = () => {
-			if (visible && !raf) raf = requestAnimationFrame(update);
-		};
-		const io = new IntersectionObserver(([entry]) => {
-			visible = entry.isIntersecting;
-			schedule();
 		});
-		io.observe(el);
-		window.addEventListener('scroll', schedule, { passive: true });
-		window.addEventListener('resize', schedule);
-		update();
-		return () => {
-			io.disconnect();
-			window.removeEventListener('scroll', schedule);
-			window.removeEventListener('resize', schedule);
-			if (raf) cancelAnimationFrame(raf);
-		};
 	});
 
 	// ---- counter-scroll drift for tenet copy ----------------------------------
@@ -300,34 +286,12 @@
 			el.style.setProperty('--tenet-p', '0.5');
 			return;
 		}
-		let raf = 0;
-		let visible = false;
-		const update = () => {
-			raf = 0;
-			const r = el.getBoundingClientRect();
-			const vh = window.innerHeight;
+		const unsubscribe = onScrollProgress(el, (r, _reason, frame) => {
+			const vh = frame.vh;
 			const p = Math.min(1, Math.max(0, (vh - r.top) / (vh + r.height)));
 			el.style.setProperty('--tenet-p', p.toFixed(4));
-		};
-		const schedule = () => {
-			if (visible && !raf) raf = requestAnimationFrame(update);
-		};
-		const io = new IntersectionObserver(([entry]) => {
-			visible = entry.isIntersecting;
-			schedule();
 		});
-		io.observe(el);
-		window.addEventListener('scroll', schedule, { passive: true });
-		window.addEventListener('resize', schedule);
-		update();
-		return {
-			destroy() {
-				io.disconnect();
-				window.removeEventListener('scroll', schedule);
-				window.removeEventListener('resize', schedule);
-				if (raf) cancelAnimationFrame(raf);
-			},
-		};
+		return { destroy: unsubscribe };
 	}
 
 	// ---- "Do things that don't matter" paper-airplane flock -------------------
@@ -397,6 +361,17 @@
 		let spawnTimeout: ReturnType<typeof setTimeout>;
 		const mouse = { x: 0, y: 0, t: -1e9 };
 		const section = field.closest('section') ?? field;
+		// The field's size, for the wrap at its edges. Kept current by a
+		// ResizeObserver rather than read in the tick: by the time rAF callbacks
+		// run, the page's running CSS animations have left style dirty, so a
+		// clientWidth read there forced a style recalc on every frame.
+		let field_w = bounds.clientWidth;
+		let field_h = bounds.clientHeight;
+		const size_ro = new ResizeObserver(() => {
+			field_w = bounds.clientWidth;
+			field_h = bounds.clientHeight;
+		});
+		size_ro.observe(bounds, { box: 'border-box' });
 
 		// document-level so the full-bleed field hears the mouse even outside
 		// the centred text column
@@ -455,8 +430,8 @@
 			raf = 0;
 			const dt = Math.min((now - last) / 1000, 0.05);
 			last = now;
-			const w = bounds.clientWidth;
-			const h = bounds.clientHeight;
+			const w = field_w;
+			const h = field_h;
 			const chasing = now - mouse.t < 350; // mouse counts as "moving" briefly
 			const dead: number[] = [];
 			for (const { id } of planes) {
@@ -530,6 +505,7 @@
 			alive = false;
 			clearTimeout(spawnTimeout);
 			io.disconnect();
+			size_ro.disconnect();
 			if (raf) cancelAnimationFrame(raf);
 			document.removeEventListener('pointermove', onMove);
 			document.removeEventListener('click', onClick);
@@ -723,7 +699,11 @@
 			</li>
 
 			<li class="tenet t2" bind:this={auroraEl} use:tenetDrift>
-				<div class="aurora" aria-hidden="true">
+				<div
+					class="aurora"
+					bind:this={aurora_box}
+					aria-hidden="true"
+					{@attach markOffscreen}>
 					<div class="stars"></div>
 					<div class="ribbons">
 						<div class="ribbon r1"></div>
@@ -1276,6 +1256,10 @@
 		);
 		transform: rotate(-3deg);
 		animation: aurora-sway 36s ease-in-out -15s infinite alternate;
+	}
+	/* The sway holds while the tenet is out of view (see markOffscreen). */
+	.aurora:global([data-offscreen]) .ribbon {
+		animation-play-state: paused;
 	}
 	/* `translate` animates independently of the rotate in `transform` */
 	@keyframes aurora-sway {
