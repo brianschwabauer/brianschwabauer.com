@@ -25,11 +25,11 @@
 	// read) once for the whole page — this just maps the rect to progress.
 	$effect(() => {
 		if (!outer) return;
-		return onScrollProgress(outer, (rect) => {
+		return onScrollProgress(outer, (rect, _reason, frame) => {
 			// Measure the sticky window itself rather than window.innerHeight —
 			// the sticky is 100svh, which stays constant while the mobile URL bar
 			// collapses, so the progress mapping doesn't lurch mid-scrub.
-			const vh = inner?.offsetHeight || window.innerHeight || 1;
+			const vh = inner?.offsetHeight || frame.vh || 1;
 			const total = rect.height - vh;
 			const traversed = -rect.top;
 			scrolled = Math.max(0, Math.min(total, traversed));

@@ -19,8 +19,8 @@
 
 	$effect(() => {
 		if (!el) return;
-		return onScrollProgress(el, (rect) => {
-			const vh = window.innerHeight || 1;
+		return onScrollProgress(el, (rect, _reason, frame) => {
+			const vh = frame.vh || 1;
 			const total = rect.height + vh;
 			const traversed = vh - rect.top;
 			progress = Math.max(0, Math.min(1, traversed / total));

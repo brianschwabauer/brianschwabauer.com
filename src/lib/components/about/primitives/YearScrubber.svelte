@@ -158,24 +158,52 @@
 	onMount(() => {
 		// Debounce scroll-driven hash writes: Safari rate-limits history API
 		// calls, and fast scrubbing through 16 sections can exceed the quota.
-		// The URL only needs to be right once scrolling settles.
+		// The URL only needs to be right once scrolling settles — 200 ms after
+		// the last scroll frame.
+		//
+		// Every scroll frame moves the deadline, but the timer itself is left
+		// alone: clearing and re-setting a timeout on every frame was two timer
+		// calls per frame per debounce. When the timer fires before the
+		// deadline (the page kept scrolling), it re-arms for what is left.
+		const HASH_SETTLE_MS = 200;
+		let pending_hash: string | null = null;
+		let hash_due = 0;
 		let hashTimer = 0;
+		const flushHash = () => {
+			const wait = hash_due - performance.now();
+			if (wait > 1) {
+				hashTimer = window.setTimeout(flushHash, wait);
+				return;
+			}
+			hashTimer = 0;
+			const id = pending_hash;
+			pending_hash = null;
+			if (id !== null && !jumping) setSectionHash(hashFor(id));
+		};
 		const queueHash = (id: string) => {
-			window.clearTimeout(hashTimer);
-			hashTimer = window.setTimeout(() => {
-				if (!jumping) setSectionHash(hashFor(id));
-			}, 200);
+			pending_hash = id;
+			hash_due = performance.now() + HASH_SETTLE_MS;
+			if (!hashTimer) hashTimer = window.setTimeout(flushHash, HASH_SETTLE_MS);
 		};
 
-		// Debounced alongside the hash: remember the exact spot within the active
-		// section, so a reload restores the line the reader was on rather than
-		// the top of the chapter.
+		// Debounced alongside the hash (250 ms, the same way): remember the exact
+		// spot within the active section, so a reload restores the line the
+		// reader was on rather than the top of the chapter.
+		const SAVE_SETTLE_MS = 250;
+		let save_due = 0;
 		let save_timer = 0;
+		const flushSave = () => {
+			const wait = save_due - performance.now();
+			if (wait > 1) {
+				save_timer = window.setTimeout(flushSave, wait);
+				return;
+			}
+			save_timer = 0;
+			if (!jumping && activeId) saveScrollState(activeId);
+		};
 		const queueSave = () => {
-			window.clearTimeout(save_timer);
-			save_timer = window.setTimeout(() => {
-				if (!jumping && activeId) saveScrollState(activeId);
-			}, 250);
+			save_due = performance.now() + SAVE_SETTLE_MS;
+			if (!save_timer) save_timer = window.setTimeout(flushSave, SAVE_SETTLE_MS);
 		};
 
 		// Section geometry comes from the shared spy's CACHE — the old per-frame
@@ -184,11 +212,11 @@
 		// page across its content-visibility sections. The spy re-measures only
 		// on resize / section-height changes and hands everyone the same rAF-
 		// coalesced numbers.
-		const unsubscribeSpy = sectionSpy((m) => {
+		const unsubscribeSpy = sectionSpy((m, frame) => {
 			// this scrubber's stops are the spy's sections in the same DOM order;
 			// index by id so a missing section can never shift the rail
-			const probe = window.innerHeight * 0.35;
-			const y = window.scrollY + probe;
+			const probe = frame.vh * 0.35;
+			const y = frame.scroll_y + probe;
 			const tops = stops.map((s) => {
 				const idx = m.ids.indexOf(s.id);
 				return idx === -1 ? Infinity : m.tops[idx];
@@ -200,7 +228,7 @@
 			// Past the last stop there is no next top to interpolate towards, so the
 			// end of the scrollable range stands in — that way the fill reaches the
 			// final dot exactly at the bottom of the page.
-			const maxY = m.scrollHeight - window.innerHeight + probe;
+			const maxY = m.scrollHeight - frame.vh + probe;
 			const next = i + 1 < tops.length && tops[i + 1] !== Infinity ? tops[i + 1] : maxY;
 			const span = next - tops[i];
 			const within = span > 0 ? Math.min(1, Math.max(0, (y - tops[i]) / span)) : 0;

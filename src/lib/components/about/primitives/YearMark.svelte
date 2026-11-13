@@ -45,8 +45,8 @@
 		// where the step hasn't changed write nothing at all, the same trade
 		// Hero's starVisual() makes.
 		let last_p = -1;
-		return onScrollProgress(el, (rect, reason) => {
-			const vh = window.innerHeight || 1;
+		return onScrollProgress(el, (rect, reason, frame) => {
+			const vh = frame.vh || 1;
 			const navbarHeight = 350;
 			// The reveal starts only once the mark's bottom edge has cleared the
 			// viewport — the outlined year must be fully on screen before it begins

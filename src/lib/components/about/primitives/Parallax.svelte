@@ -15,8 +15,8 @@
 	// read) once for the whole page — this just maps the rect to an offset.
 	$effect(() => {
 		if (!el) return;
-		return onScrollProgress(el, (rect) => {
-			const center = rect.top + rect.height / 2 - (window.innerHeight || 0) / 2;
+		return onScrollProgress(el, (rect, _reason, frame) => {
+			const center = rect.top + rect.height / 2 - (frame.vh || 0) / 2;
 			y = -center * speed;
 		});
 	});

@@ -37,15 +37,15 @@
 		// All section geometry comes from the shared spy's cache — one
 		// rAF-coalesced measurement for this component AND the year scrubber,
 		// instead of ~18 getBoundingClientRect() calls per scroll event here.
-		const unsubscribe = sectionSpy((m) => {
+		const unsubscribe = sectionSpy((m, frame) => {
 			if (m.ids.length === 0) return;
-			const y = window.scrollY;
+			const y = frame.scroll_y;
 			const heroIdx = Math.max(0, m.ids.indexOf('hero'));
 			const passed = m.bottoms[heroIdx] - y <= 80;
 			visible = passed;
 			hideHeaderLogo.set(passed);
 
-			const probe = y + window.innerHeight * 0.35;
+			const probe = y + frame.vh * 0.35;
 			let current = 0;
 			for (let i = 0; i < stops.length; i++) {
 				const idx = m.ids.indexOf(stops[i].id);

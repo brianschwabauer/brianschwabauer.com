@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { imgSrcset } from '../media-variants';
+	import { onScrollFrame, scrollFramePending } from '#lib/scrollFrame.ts';
 
 	// A strip of celluloid that runs continuously past the viewport.
 	//
@@ -53,12 +54,22 @@
 	const PERF_PITCH = 46;
 
 	let reel_el = $state<HTMLDivElement>();
+	let strip_el = $state<HTMLDivElement>();
 	let copy_els = $state<HTMLDivElement[]>([]);
 
 	/** Width of one pass *including* its trailing gap — i.e. the loop period. */
 	let unit = $state(0);
-	/** How far the strip has travelled, wrapped into [0, unit). */
-	let offset = $state(0);
+	/**
+	 * How far the strip has travelled, wrapped into [0, unit). Deliberately not
+	 * `$state`: it changes on every frame the reel is on screen, and routing
+	 * that through the template cost a reactive flush per frame just to set
+	 * one transform. `writeOffset` puts it on the strip directly.
+	 */
+	let offset = 0;
+	/** The transform last written, so an unchanged offset writes nothing. */
+	let written = 'translate3d(0px, 0, 0)';
+	/** This frame's offset is waiting for the shared scroll frame's write phase. */
+	let offset_pending = false;
 	let hovering = $state(false);
 	let dragging = $state(false);
 	/** Momentum from the last flick, in px/s, on top of the base drift. */
@@ -87,13 +98,25 @@
 		return () => ro.disconnect();
 	});
 
+	function writeOffset() {
+		offset_pending = false;
+		const transform = `translate3d(${-offset}px, 0, 0)`;
+		if (!strip_el || transform === written) return;
+		written = transform;
+		strip_el.style.transform = transform;
+	}
+
 	$effect(() => {
 		if (!reel_el) return;
 		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 		let raf = 0;
 		let last = performance.now();
+		let stopFrame: (() => void) | null = null;
 		const tick = (now: number) => {
 			raf = requestAnimationFrame(tick);
+			// A deferred write whose scroll frame never came (it was queued for a
+			// later frame): land it now rather than lose it.
+			if (offset_pending) writeOffset();
 			// Clamp dt so a backgrounded tab doesn't come back having "scrolled"
 			// through half the reel in one frame.
 			const dt = Math.min(0.05, (now - last) / 1000);
@@ -110,6 +133,12 @@
 				fling *= Math.exp(-dt / 0.32);
 				if (Math.abs(fling) < 12) fling = 0;
 			}
+			// While the page scrolls, the shared scroll frame runs later in this
+			// same frame and does its layout reads first. A transform written here
+			// would be dirty style by then, and the first read would pay for a
+			// forced recalc — so hand the write to that frame's write phase.
+			if (scrollFramePending()) offset_pending = true;
+			else writeOffset();
 		};
 		const start = () => {
 			if (raf) return;
@@ -117,10 +146,14 @@
 			// off-screen stretch as one giant dt.
 			last = performance.now();
 			raf = requestAnimationFrame(tick);
+			stopFrame ??= onScrollFrame({ write: () => offset_pending && writeOffset() });
 		};
 		const stop = () => {
 			cancelAnimationFrame(raf);
 			raf = 0;
+			stopFrame?.();
+			stopFrame = null;
+			if (offset_pending) writeOffset();
 		};
 		// Nothing to drift while the reel is off screen. Fail open without IO.
 		let io: IntersectionObserver | null = null;
@@ -187,6 +220,7 @@
 		last_x = event.clientX;
 		last_t = now;
 		offset = wrap(offset - dx);
+		writeOffset();
 	}
 
 	function endDrag(event: PointerEvent) {
@@ -220,7 +254,8 @@
 	{onclickcapture}
 	onmouseenter={() => (hovering = true)}
 	onmouseleave={() => (hovering = false)}>
-	<div class="strip" style:transform="translate3d({-offset}px, 0, 0)">
+	<!-- The transform is written by `writeOffset`, not by the template. -->
+	<div bind:this={strip_el} class="strip" style="transform: translate3d(0px, 0, 0)">
 		<div class="perforations" aria-hidden="true"></div>
 		<div class="frames">
 			{#each COPIES as copy (copy)}

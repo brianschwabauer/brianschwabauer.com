@@ -3,6 +3,7 @@
 	import { ripple } from '@delightstack/utilities';
 	import { page } from '$app/state';
 	import { hideHeaderLogo, searchOpen } from '#lib/stores/navState.ts';
+	import { onScrollFrame } from '#lib/scrollFrame.ts';
 	import type SearchModal from '#lib/components/search/SearchModal.svelte';
 
 	let { showThemeToggle = false, invertLogo = false } = $props();
@@ -29,17 +30,22 @@
 	});
 
 	if (typeof window !== 'undefined') {
-		$effect(() => {
-			const handleScroll = () => {
-				scrolled = window.scrollY > 50;
-			};
-			// Seed from the current scroll position so a reload that lands
-			// mid-page (via browser scroll restoration) renders the scrolled
-			// chrome immediately instead of waiting for the first scroll event.
-			handleScroll();
-			window.addEventListener('scroll', handleScroll, { passive: true });
-			return () => window.removeEventListener('scroll', handleScroll);
-		});
+		$effect(() =>
+			// On the shared scroll frame rather than its own scroll listener: a
+			// scrollY read inside the scroll event forced a style/layout update
+			// mid-frame, and on the home page that was the costliest read of all.
+			// `immediate` seeds it from the current scroll position, so a reload
+			// that lands mid-page (via browser scroll restoration) renders the
+			// scrolled chrome immediately instead of waiting for the first scroll.
+			onScrollFrame(
+				{
+					write: (frame) => {
+						scrolled = frame.scroll_y > 50;
+					},
+				},
+				{ immediate: true },
+			),
+		);
 	}
 
 	$effect(() => {

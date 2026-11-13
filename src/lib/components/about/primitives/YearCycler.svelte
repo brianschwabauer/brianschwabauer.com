@@ -24,7 +24,7 @@
 	// read) once for the whole page — this just maps the rect to progress.
 	$effect(() => {
 		if (!el) return;
-		return onScrollProgress(el, (rect) => {
+		return onScrollProgress(el, (rect, _reason, frame) => {
 			// The numerals' type size, for the field's clearing. Taken here rather
 			// than with `bind:clientHeight` because that binding is delivered by a
 			// ResizeObserver, and the field draws nothing at all until this arrives.
@@ -32,7 +32,7 @@
 			// Measure the sticky window itself (100svh) instead of
 			// window.innerHeight, which changes when the mobile URL bar collapses
 			// and would make the progress mapping jump mid-scrub.
-			const vh = stickyEl?.offsetHeight || window.innerHeight || 1;
+			const vh = stickyEl?.offsetHeight || frame.vh || 1;
 			// rect.height = sticky window + pinHeight (extra scroll room).
 			// Track progress from when the section's top hits viewport top (start of pin)
 			// to when the sticky reaches the bottom of its container (end of pin).

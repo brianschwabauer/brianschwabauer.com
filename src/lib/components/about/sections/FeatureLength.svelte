@@ -195,8 +195,8 @@
 		if (!section || !year) return;
 		// Gated on the section, not the fixed-position bars: the bars are pinned
 		// to the viewport, but everything the math needs is where the section is.
-		return onScrollProgress(section, (rect) => {
-			const vh = window.innerHeight || 1;
+		return onScrollProgress(section, (rect, _reason, frame) => {
+			const vh = frame.vh || 1;
 			/*
 			 * The crop is timed off the year mark, not off the section's arrival.
 			 * Tying it to how much of the section covered the viewport meant the

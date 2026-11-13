@@ -9,14 +9,23 @@
 // resize or when a section's stamped height settles.
 //
 // This module measures ONCE, caches, and invalidates on the things that can
-// really move a section: viewport resize, and a ResizeObserver on each
-// section + the body (content-visibility height stamping fires it). Scroll
-// itself never re-measures — subscribers get cached document-space tops and
-// convert with the current scrollY.
+// really move a section: viewport resize (a frame whose viewport size differs
+// from the last measurement), and a ResizeObserver on each section + the body
+// (content-visibility height stamping fires it). Scroll itself never
+// re-measures — subscribers get cached document-space tops and convert with
+// the frame's scroll position.
 //
-// All subscriber callbacks run from one passive scroll listener coalesced to
-// one rAF: reads (the re-measure, if dirty) happen first, then callbacks
-// write, so no subscriber can interleave a layout read into another's writes.
+// It rides the site-wide scroll frame (`#lib/scrollFrame.ts`): the re-measure,
+// if dirty, happens in the frame's read phase and the subscriber callbacks in
+// its write phase, so no subscriber — here or on any other bus — can
+// interleave a layout read into another's writes.
+
+import {
+	onScrollFrame,
+	readScrollFrame,
+	requestScrollFrame,
+	type ScrollFrame,
+} from '#lib/scrollFrame.ts';
 
 export type SectionMetrics = {
 	ids: string[];
@@ -26,18 +35,23 @@ export type SectionMetrics = {
 	scrollHeight: number;
 };
 
-type SpyCallback = (m: SectionMetrics) => void;
+type SpyCallback = (m: SectionMetrics, frame: ScrollFrame) => void;
 
 const subs = new Set<SpyCallback>();
 let metrics: SectionMetrics = { ids: [], tops: [], bottoms: [], scrollHeight: 0 };
 let sections: HTMLElement[] = [];
 let dirty = true;
-let raf = 0;
+/** viewport size at the last measurement; a frame that differs re-measures */
+let measured_vw = -1;
+let measured_vh = -1;
 let ro: ResizeObserver | undefined;
+let stopFrame: (() => void) | null = null;
 
-function measure() {
+function measure(frame: ScrollFrame) {
 	dirty = false;
-	const y = window.scrollY;
+	measured_vw = frame.vw;
+	measured_vh = frame.vh;
+	const y = frame.scroll_y;
 	const ids: string[] = [];
 	const tops: number[] = [];
 	const bottoms: number[] = [];
@@ -50,39 +64,41 @@ function measure() {
 	metrics = { ids, tops, bottoms, scrollHeight: document.documentElement.scrollHeight };
 }
 
-function flush() {
-	raf = 0;
-	if (dirty) measure();
-	for (const cb of subs) cb(metrics);
+function read(frame: ScrollFrame) {
+	if (frame.vw !== measured_vw || frame.vh !== measured_vh) dirty = true;
+	if (dirty) measure(frame);
 }
 
-function schedule() {
-	if (!raf) raf = requestAnimationFrame(flush);
+function write(frame: ScrollFrame) {
+	for (const cb of subs) {
+		try {
+			cb(metrics, frame);
+		} catch (err) {
+			console.error('section-spy subscriber failed:', err);
+		}
+	}
 }
 
 function invalidate() {
 	dirty = true;
-	schedule();
+	requestScrollFrame();
 }
 
 function setup() {
 	sections = Array.from(document.querySelectorAll<HTMLElement>('[data-section]')).filter(
 		(el) => el.id,
 	);
-	window.addEventListener('scroll', schedule, { passive: true });
-	window.addEventListener('resize', invalidate);
+	stopFrame = onScrollFrame({ read, write });
 	ro = new ResizeObserver(invalidate);
 	ro.observe(document.body);
 	for (const el of sections) ro.observe(el);
 }
 
 function teardown() {
-	window.removeEventListener('scroll', schedule);
-	window.removeEventListener('resize', invalidate);
+	stopFrame?.();
+	stopFrame = null;
 	ro?.disconnect();
 	ro = undefined;
-	if (raf) cancelAnimationFrame(raf);
-	raf = 0;
 	sections = [];
 	dirty = true;
 }
@@ -95,8 +111,9 @@ function teardown() {
 export function sectionSpy(cb: SpyCallback): () => void {
 	if (subs.size === 0) setup();
 	subs.add(cb);
-	if (dirty) measure();
-	cb(metrics);
+	const frame = readScrollFrame();
+	if (dirty || frame.vw !== measured_vw || frame.vh !== measured_vh) measure(frame);
+	cb(metrics, frame);
 	return () => {
 		subs.delete(cb);
 		if (subs.size === 0) teardown();
