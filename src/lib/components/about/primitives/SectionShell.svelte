@@ -72,6 +72,19 @@
 		content-visibility: auto;
 		contain-intrinsic-size: 1px 1200px;
 	}
+	/* Room for the year scrubber's dots on the right. Every section centres an
+	   80rem column with a clamp(1rem, 3vw, 2rem) gutter; until the screen is
+	   wide enough for that to leave 3.5rem free, the shell makes up the
+	   difference, so the dots never sit on top of copy or photos. Below 769px
+	   the scrubber is hidden and this resolves to nothing. */
+	@media (width > 768px) {
+		.section-shell {
+			padding-inline-end: max(
+				0px,
+				3.5rem - clamp(1rem, 3vw, 2rem) - max(0px, (100vw - 80rem) / 2)
+			);
+		}
+	}
 	/* Once a section has rendered, remember its real height instead of the 1200px
 	   estimate, so a later jump to (or past) it lands accurately on the first
 	   frame. Guarded so browsers that support `content-visibility` but not the

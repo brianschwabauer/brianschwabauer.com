@@ -395,7 +395,10 @@
 		flex-direction: column;
 		align-items: flex-end;
 		gap: 0.45rem;
-		max-height: min(80vh, 720px);
+		/* Clear of the top nav bar above it and an equal margin below, so on a
+		   short screen it scrolls inside itself instead of running under the
+		   bar. */
+		max-height: min(calc(100svh - 11rem), 720px);
 		overflow-y: auto;
 		scrollbar-width: none;
 	}
@@ -461,24 +464,37 @@
 		text-transform: uppercase;
 	}
 	/* Years appear when the reader engages the rail — pointing at it, tabbing
-	   into it, or dragging it — or, for the section they are actually in,
-	   always. */
+	   into it, or dragging it. */
 	.year-scrubber:hover .year,
 	.year-scrubber:focus-within .year,
-	.track.dragging .year,
-	.track button.active .year {
+	.track.dragging .year {
 		transition-duration: 0s;
 		max-width: 4rem;
 		margin-right: 0.55rem;
 		opacity: 1;
 	}
-	/* Labels stay rarer still: the current section, or the one under the cursor. */
-	.track button:hover .label,
-	.track button.active .label {
+	/* Labels stay rarer still: the one under the cursor. */
+	.track button:hover .label {
 		transition-duration: 0s;
 		max-width: 12rem;
 		margin-right: 0.55rem;
 		opacity: 1;
+	}
+	/* The section you are in names itself only where the screen has a gutter
+	   wide enough to hold it beside the 80rem content column. Narrower than
+	   that, the label landed on top of copy and photos, and the top nav pill
+	   already says the same thing. */
+	@media (min-width: 1680px) {
+		.track button.active .year {
+			max-width: 4rem;
+			margin-right: 0.55rem;
+			opacity: 1;
+		}
+		.track button.active .label {
+			max-width: 12rem;
+			margin-right: 0.55rem;
+			opacity: 1;
+		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.year,
