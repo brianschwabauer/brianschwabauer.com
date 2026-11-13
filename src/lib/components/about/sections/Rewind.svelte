@@ -320,6 +320,18 @@
 	:global(.section-shell[data-theme='rewind']) {
 		padding-block: 0;
 	}
+	/* The scene is centred in what the floating nav leaves free, not in the
+	   whole viewport: centred in the full height, a tall scene on a short
+	   screen ran its title up under the top bar. The backdrop layers are
+	   absolutely positioned, so they still fill the padding. Same 68px gutter
+	   the act cards use. On phones the bar sits at the bottom instead. */
+	:global(.rewind-pin .pin-inner) {
+		padding-top: 68px;
+		@media (max-width: 768px) {
+			padding-top: 0;
+			padding-bottom: 68px;
+		}
+	}
 	.bg {
 		position: absolute;
 		inset: 0;
@@ -462,11 +474,11 @@
 		position: relative;
 		z-index: 1;
 		width: min(64rem, 100%);
-		padding: clamp(3rem, 4vw, 4rem) clamp(1rem, 3vw, 2rem) clamp(1rem, 3vw, 2rem);
+		padding: clamp(1rem, 4svh, 4rem) clamp(1rem, 3vw, 2rem) clamp(0.5rem, 2svh, 2rem);
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: clamp(1rem, 2.5vh, 2rem);
+		gap: clamp(0.75rem, 2.5svh, 2rem);
 		text-align: center;
 	}
 	/* A measuring handle, not a layout change: same column, same gap, same
@@ -476,16 +488,19 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: clamp(1rem, 2.5vh, 2rem);
+		gap: clamp(0.75rem, 2.5svh, 2rem);
 	}
 	/* Both readouts share one grid cell so the swap is a crossfade in place and
 	   the block below it never shifts. */
 	.title {
-		font-size: clamp(2rem, 5vw, 3.4rem);
+		/* Every size in this scene answers to the height as well as the width:
+		   the whole deck has to fit in one pinned screen, and a wide, short window
+		   (a zoomed-in laptop) has plenty of width and no height. */
+		font-size: clamp(2rem, min(5vw, 7svh), 3.4rem);
 		font-weight: 800;
 		line-height: 1.1;
 		letter-spacing: -0.025em;
-		margin: 0 0 0.7rem;
+		margin: 0 0 clamp(0.35rem, 1.2svh, 0.7rem);
 	}
 	.lede {
 		font-size: clamp(1rem, 1.6vw, 1.2rem);
@@ -503,11 +518,11 @@
 	   ripple and 3D press as every other transport control on the page. All this
 	   section still owns is where it sits. */
 	.intro :global(.play-film-wrap) {
-		--play-film-offset: 1.6rem;
+		--play-film-offset: clamp(0.75rem, 3svh, 1.6rem);
 	}
 
 	.cassette {
-		width: min(420px, 82vw);
+		width: min(420px, 82vw, 38svh);
 		filter: drop-shadow(0 24px 60px rgba(255, 156, 74, 0.12));
 	}
 	.cassette svg {
@@ -573,7 +588,7 @@
 	.year-stage {
 		position: relative;
 		width: 100%;
-		height: clamp(8rem, 24vw, 18rem);
+		height: clamp(min(8rem, 22svh), min(24vw, 22svh), 18rem);
 		display: grid;
 		place-items: center;
 		margin-top: -0.5rem;
@@ -582,7 +597,7 @@
 		position: absolute;
 		font-family: var(--font-mono);
 		font-weight: 700;
-		font-size: clamp(7rem, 22vw, 17rem);
+		font-size: clamp(min(7rem, 21svh), min(22vw, 21svh), 17rem);
 		line-height: 1;
 		letter-spacing: -0.04em;
 		font-variant-numeric: tabular-nums;

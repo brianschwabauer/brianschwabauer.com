@@ -1962,8 +1962,10 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		/* tight side gutters so the headline can run near the screen edges */
-		padding: 5rem 1rem 6rem;
+		/* tight side gutters so the headline can run near the screen edges. The
+		   top clears the header; the bottom clears the scroll cue, and gives
+		   some of that back on short screens so the button stays on screen. */
+		padding: 5rem 1rem clamp(3.5rem, 11svh, 6rem);
 		overflow: hidden;
 		isolation: isolate;
 		color: #fff;
@@ -2205,7 +2207,7 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 1.6rem;
+		gap: clamp(0.75rem, 2.5svh, 1.6rem);
 	}
 
 	/* ----- BEFORE content ----- */
@@ -2257,6 +2259,13 @@
 	@media (min-width: 768px) {
 		h1 {
 			font-size: clamp(6rem, 11vw, 9rem);
+		}
+	}
+	/* A short or zoomed-in laptop window is wide enough for the full size, and
+	   that pushed the button off the bottom of the pinned hero. */
+	@media (min-width: 768px) and (max-height: 800px) {
+		h1 {
+			font-size: clamp(4.5rem, min(11vw, 14svh), 9rem);
 		}
 	}
 	.grad {
@@ -3109,6 +3118,13 @@
 	.scroll-cue:focus-visible {
 		outline: 2px solid #00f2c3;
 		outline-offset: 4px;
+	}
+	/* No room under the button on a very short screen: the cue would sit on
+	   top of it. The hero is already scrollable on its own. */
+	@media (max-height: 620px) {
+		.scroll-cue {
+			display: none;
+		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
