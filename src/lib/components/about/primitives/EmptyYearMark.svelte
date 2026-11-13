@@ -59,10 +59,15 @@
 		width: 100%;
 		height: var(--block-height);
 		min-height: 18rem;
-		display: flex;
+		/* Ticks either side of the year, the note on a row of its own under it.
+		   The note used to be pinned to the bottom edge while the year sat in the
+		   middle, and on a short screen the two ran into each other. */
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
 		align-items: center;
-		justify-content: center;
-		gap: clamp(0.75rem, 2vw, 1.5rem);
+		align-content: center;
+		column-gap: clamp(0.75rem, 2vw, 1.5rem);
+		row-gap: clamp(0.75rem, 3svh, 1.75rem);
 		overflow: hidden;
 		pointer-events: none;
 		user-select: none;
@@ -75,7 +80,7 @@
 	.year {
 		font-family: var(--font-mono);
 		font-weight: 700;
-		font-size: clamp(7rem, 24vw, 20rem);
+		font-size: clamp(7rem, min(24vw, 30svh), 20rem);
 		line-height: 0.85;
 		letter-spacing: -0.04em;
 		color: transparent;
@@ -90,16 +95,17 @@
 	.tick {
 		display: block;
 		height: 1px;
-		flex: 1;
+		width: 100%;
 		max-width: 22vw;
 		background: linear-gradient(90deg, transparent, var(--year-color) 50%, transparent);
 		opacity: calc(var(--w) * 0.5);
 	}
+	.tick-l {
+		justify-self: end;
+	}
 	.note {
-		position: absolute;
-		left: 50%;
-		bottom: clamp(1.5rem, 8vh, 4rem);
-		transform: translateX(-50%);
+		grid-column: 1 / -1;
+		justify-self: center;
 		width: min(34rem, 86vw);
 		margin: 0;
 		text-align: center;
