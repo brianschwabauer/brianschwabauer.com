@@ -1,5 +1,11 @@
 <script lang="ts">
-	import { imgSrcset } from '../media-variants';
+	import {
+		imgSrcset,
+		isAnimatedClip,
+		clipVideoUrl,
+		av1VideoSupported,
+	} from '../media-variants';
+	import { governorActive, scheduleGovernorPass } from '../clip-governor';
 	import { onScrollFrame, scrollFramePending } from '#lib/scrollFrame.ts';
 
 	// A strip of celluloid that runs continuously past the viewport.
@@ -178,6 +184,89 @@
 
 	const wrap = (n: number) => (unit > 0 ? ((n % unit) + unit) % unit : n);
 
+	// Animated clips in the reel play as their AV1 mp4 twin in a muted looping
+	// <video data-clip>: hardware-decoded, where an animated AVIF <img> is a
+	// software decode per frame. Decided in an effect (av1VideoSupported() is
+	// false during SSR, so the server renders the <img>), and a video error
+	// drops that clip back to the <img>.
+	let use_video = $state(false);
+	$effect(() => {
+		use_video = av1VideoSupported();
+	});
+	let failed_clips = $state<Record<string, true>>({});
+	const asVideo = (src: string) => use_video && !failed_clips[src] && isAnimatedClip(src);
+
+	/*
+	 * A reel video plays only while the reel is on screen AND the video is
+	 * within (or just about to enter) the visible strip. Where a governor is
+	 * attached it owns play/pause, as for LazyMedia: the reel only nominates
+	 * clips as near (`data-clip-near`) and asks for a pass. On a page without
+	 * a governor the reel plays and pauses them itself.
+	 */
+	$effect(() => {
+		const reel = reel_el;
+		if (!reel || !use_video || typeof IntersectionObserver === 'undefined') return;
+		let reel_visible = false;
+		const in_strip = new Set<HTMLVideoElement>();
+		const sync = () => {
+			const governed = governorActive();
+			for (const vid of reel.querySelectorAll<HTMLVideoElement>('video[data-clip]')) {
+				const near = reel_visible && in_strip.has(vid);
+				if (governed) {
+					if (near && vid.dataset.clipNear === undefined) vid.dataset.clipNear = '';
+					continue;
+				}
+				if (!near) {
+					if (!vid.paused) vid.pause();
+					continue;
+				}
+				vid.muted = true;
+				if (vid.preload !== 'auto') vid.preload = 'auto';
+				if (vid.paused) vid.play().catch(() => {});
+			}
+			if (governed) scheduleGovernorPass();
+		};
+		const reel_io = new IntersectionObserver((entries) => {
+			reel_visible = entries[entries.length - 1].isIntersecting;
+			sync();
+		});
+		// Rooted on the reel itself: "in the strip" is the reel's own box, a
+		// frame's width wider each side so a clip is playing as it slides in.
+		const strip_io = new IntersectionObserver(
+			(entries) => {
+				for (const entry of entries) {
+					const vid = entry.target as HTMLVideoElement;
+					if (entry.isIntersecting) in_strip.add(vid);
+					else in_strip.delete(vid);
+				}
+				sync();
+			},
+			{ root: reel, rootMargin: `0px ${Math.round(height * 1.5)}px` },
+		);
+		reel_io.observe(reel);
+		const observeAll = () => {
+			for (const vid of reel.querySelectorAll<HTMLVideoElement>('video[data-clip]')) {
+				strip_io.observe(vid);
+			}
+		};
+		observeAll();
+		// A clip that errored back to an <img> (or a list change) swaps elements.
+		const mo = new MutationObserver(() => {
+			for (const vid of in_strip) if (!vid.isConnected) in_strip.delete(vid);
+			observeAll();
+			sync();
+		});
+		mo.observe(reel, { childList: true, subtree: true });
+		return () => {
+			reel_io.disconnect();
+			strip_io.disconnect();
+			mo.disconnect();
+			for (const vid of reel.querySelectorAll<HTMLVideoElement>('video[data-clip]')) {
+				if (!vid.paused) vid.pause();
+			}
+		};
+	});
+
 	let start_x = 0;
 	let last_x = 0;
 	let last_t = 0;
@@ -243,6 +332,39 @@
 	}
 </script>
 
+{#snippet frameMedia(item: {
+	src: string;
+	caption?: string;
+	width?: number;
+	height?: number;
+})}
+	<!-- `asVideo` is false until the AV1 support effect runs, so SSR and
+	     hydration render the <img>. -->
+	{#if asVideo(item.src)}
+		<video
+			src={clipVideoUrl(item.src)}
+			data-clip
+			muted
+			loop
+			playsinline
+			preload="none"
+			aria-label={item.caption || undefined}
+			style:aspect-ratio={ratioOf(item)}
+			onerror={() => (failed_clips[item.src] = true)}>
+		</video>
+	{:else}
+		<img
+			src={item.src}
+			srcset={item.src ? imgSrcset(item.src) : undefined}
+			sizes="auto"
+			alt={item.caption ?? ''}
+			style:aspect-ratio={ratioOf(item)}
+			draggable="false"
+			loading="lazy"
+			decoding="async" />
+	{/if}
+{/snippet}
+
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
 	bind:this={reel_el}
@@ -268,28 +390,12 @@
 								tabindex={copy > 0 ? -1 : 0}
 								aria-label={item.caption ?? 'Open image'}
 								onclick={(e) => onframeclick?.({ index, element: e.currentTarget })}>
-								<img
-									src={item.src}
-									srcset={item.src ? imgSrcset(item.src) : undefined}
-									sizes="auto"
-									alt={item.caption ?? ''}
-									style:aspect-ratio={ratioOf(item)}
-									draggable="false"
-									loading="lazy"
-									decoding="async" />
+								{@render frameMedia(item)}
 								{#if item.caption}<span class="caption">{item.caption}</span>{/if}
 							</button>
 						{:else}
 							<figure class="frame">
-								<img
-									src={item.src}
-									srcset={item.src ? imgSrcset(item.src) : undefined}
-									sizes="auto"
-									alt={item.caption ?? ''}
-									style:aspect-ratio={ratioOf(item)}
-									draggable="false"
-									loading="lazy"
-									decoding="async" />
+								{@render frameMedia(item)}
 								{#if item.caption}<figcaption>{item.caption}</figcaption>{/if}
 							</figure>
 						{/if}
@@ -433,6 +539,14 @@
 		   before the image loads, keeping the loop period stable. */
 		object-fit: cover;
 		-webkit-user-drag: none;
+	}
+	/* the mp4 twin sits exactly where the img did */
+	.frame video {
+		height: 100%;
+		width: auto;
+		display: block;
+		object-fit: cover;
+		pointer-events: none;
 	}
 	.frame-button {
 		appearance: none;
