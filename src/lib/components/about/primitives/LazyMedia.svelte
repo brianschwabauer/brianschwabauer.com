@@ -195,7 +195,7 @@
 		if (!vid || !box || !use_video) return;
 		const start = () => {
 			vid.muted = true;
-			// On governed devices (phones, reduced motion) the governor owns
+			// Where a governor is attached (the home page) it owns
 			// startup: flag the clip as near and let the next ranking pass promote
 			// it if it wins a play slot. Starting here instead would open a media
 			// pipeline per clip the moment a gallery scrolls within range —

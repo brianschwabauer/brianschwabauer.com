@@ -242,9 +242,10 @@
 
 <RootNavDropdown />
 
-<!-- governClips: on phones, only the couple of animated clips nearest the
-     viewport center actually play; the rest hold a frozen frame. Animated AVIF
-     is software-decoded, and letting every visible clip run dropped the whole
+<!-- governClips: clips away from the screen are held (paused, or a frozen
+     frame) on every device. On phones, only the couple of animated clips
+     nearest the viewport center actually play as well: animated AVIF is
+     software-decoded, and letting every visible clip run dropped the whole
      viewport's framerate on mid-range phones. -->
 <div class="root" use:governClips>
 	<YearScrubber {stops} />

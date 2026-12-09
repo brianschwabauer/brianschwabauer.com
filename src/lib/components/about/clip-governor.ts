@@ -1,38 +1,53 @@
 /**
- * Caps how many animated AVIF clips play at once.
+ * Decides which animated clips on the page play, so off-screen and
+ * over-budget clips stop costing decode time, decoder sessions and memory.
  *
  * Animated AVIF has no hardware decode path — every playing clip is a dav1d
  * software decode per frame — and this page can put half a dozen clips in one
- * phone viewport (galleries, film reels). Chrome already pauses clips that are
- * off screen; what it will not do is triage the ones that are ON screen, and
- * on a mid-range phone two or three of them saturate the decode budget and
- * the whole viewport's framerate drops.
+ * phone viewport (galleries, film reels). Chrome pauses clips that are off
+ * screen, but not the ones that are ON screen, and on a mid-range phone two or
+ * three of them saturate the decode budget and the whole viewport's framerate
+ * drops. The AV1 mp4 twins (`<video data-clip>`, and the Gallery's
+ * `.thumbnail-video` tiles) are hardware-decoded, but a playing video keeps
+ * decoding and holds a decoder session even while unseen, and Android caps
+ * those sessions.
  *
- * So, on coarse-pointer devices, clips are ranked by distance to the viewport
- * center and only the nearest few play, per pipeline:
+ * The governor runs on every device, in one of two modes:
  *
- * - `<img>` clips (animated AVIF) beyond IMG_CAP are FROZEN — their current
- *   frame drawn onto an overlay canvas and the <img> flipped to
- *   `visibility: hidden`, which stops Chromium advancing (and decoding) the
- *   animation.
- * - `<video data-clip>` clips (the AV1 mp4 twins, hardware-decoded) and the
- *   Gallery's `.thumbnail-video` tiles (the same mp4s as looping grid
- *   thumbnails) beyond VIDEO_CAP are simply paused — a paused video keeps its
- *   frame on screen for free — and off-screen ones are paused too, since a
- *   playing video holds a scarce Android decoder session even when unseen.
- *   Off-screen long enough (RELEASE_MS) and the pipeline is torn down entirely
- *   — src removed, buffer and decoder freed — and re-armed on return. The
- *   governor also owns clip *startup* on governed devices: LazyMedia flags a
- *   near clip with `data-clip-near` instead of playing it, and only ranking
+ * - Phones (coarse pointer or narrow screen) and reduced motion: CAPPED. Clips
+ *   within NEAR of the viewport are ranked by distance to its center and only
+ *   the nearest IMG_CAP `<img>` clips and VIDEO_CAP videos play. Scrolling
+ *   re-ranks, so clips take turns as they pass the middle of the screen.
+ *   Under `prefers-reduced-motion` both caps are zero — these are infinite
+ *   loops with no pause control, which is exactly what that setting asks us
+ *   not to autoplay.
+ * - Fine pointers: UNCAPPED. Everything near the screen plays; a clip farther
+ *   than FAR of a viewport from it (on either axis) is held, and resumes when
+ *   it comes back.
+ *
+ * Holding a clip, per pipeline:
+ *
+ * - An `<img>` clip is FROZEN — its current frame drawn onto an overlay canvas
+ *   and the <img> flipped to `visibility: hidden`, which stops Chromium
+ *   advancing (and decoding) the animation. On capped devices an off-screen
+ *   clip is thawed instead (Chrome already pauses it), so overlays don't
+ *   accumulate down the page.
+ * - A video is paused — a paused video keeps its frame on screen for free. On
+ *   capped devices one that stays off screen for RELEASE_MS has its pipeline
+ *   torn down entirely (src removed, buffer and decoder freed) and re-armed on
+ *   return. The governor also owns clip *startup*: LazyMedia and FilmReel flag
+ *   a near clip with `data-clip-near` instead of playing it, and only ranking
  *   winners are promoted to fetch/play, so a clip-dense gallery scrolling in
  *   opens a handful of media pipelines instead of one per clip.
  *
- * Scrolling re-ranks, so clips take turns playing as they pass the middle of
- * the screen rather than all grinding together.
- *
- * Under `prefers-reduced-motion` the cap is zero on every device — these are
- * infinite loops with no pause control, which is exactly what that setting
- * asks us not to autoplay.
+ * Nothing measures the whole page. One IntersectionObserver with a generous
+ * margin (NEAR_MARGIN) keeps the set of governed clips near the viewport, and a
+ * pass — rAF-throttled, scheduled by scroll, resize, observer callbacks and
+ * `scheduleGovernorPass()` — only measures that set. A clip leaving the set
+ * (too far away, or clipped out of view by an overflow ancestor such as a film
+ * reel's strip) gets the held treatment straight from the observer callback.
+ * The MutationObserver only reacts to governed media added or removed outside
+ * the hero. There is no polling interval.
  *
  * The overlay draw is allowed on a tainted canvas (cross-origin CDN images
  * taint it, but only readback is blocked, not display), so no crossorigin
@@ -58,10 +73,12 @@ const VIDEO_CAP = 5;
  *  margin Chrome itself keeps animating within, so freezes happen just out of
  *  sight and a clip scrolling in is already resolved one way or the other */
 const NEAR = 0.25;
-/** ranking cadence. Scrolls schedule an immediate pass (rAF-throttled); the
- *  interval only exists for movement without scroll events — the film-reel
- *  marquees carry clips across the screen on their own. */
-const TICK_MS = 600;
+/** fine pointers: clips farther than this many viewports from the viewport
+ *  are held (paused or frozen) */
+const FAR = 0.5;
+/** the IntersectionObserver margin that defines the near set: comfortably
+ *  wider than both FAR and NEAR, so every clip a pass could play is in it */
+const NEAR_MARGIN = '100% 50%';
 /** frozen-frame overlay resolution — these are background clips, and every
  *  overlay is retained memory while frozen */
 const FROZEN_DPR_CAP = 1.5;
@@ -82,13 +99,14 @@ type Clip = {
 };
 
 type VideoState = {
-	/** performance.now() when the video left the screen; 0 while on screen */
-	offscreen_since: number;
+	/** outside the governed area (left the near set, or measured off screen) */
+	gone: boolean;
+	release_timer: ReturnType<typeof setTimeout> | 0;
 };
 
 /**
- * Set while a governor is attached. LazyMedia consults this: on governed
- * devices it does not start clips itself — it flags them near
+ * Set while a governor is attached. LazyMedia and FilmReel consult this: under
+ * a governor they do not start clips themselves — they flag them near
  * (`data-clip-near`) and the governor's next ranking pass promotes the winners,
  * so a 13-clip gallery scrolling in doesn't open 13 media pipelines at once.
  */
@@ -228,32 +246,83 @@ function thaw(clip: Clip) {
 }
 
 /**
- * Svelte action for the page root. No-op on fine-pointer devices unless the
- * visitor prefers reduced motion.
+ * Svelte action for the page root. Governs clips on every device: capped and
+ * ranked on phones and under reduced motion, uncapped (distance only) on fine
+ * pointers.
  */
 export function governClips(root: HTMLElement) {
-	if (typeof window === 'undefined' || typeof MutationObserver === 'undefined') return;
+	if (
+		typeof window === 'undefined' ||
+		typeof MutationObserver === 'undefined' ||
+		typeof IntersectionObserver === 'undefined'
+	) {
+		return;
+	}
 	const coarse = matchMedia('(pointer: coarse), (max-width: 767px)').matches;
 	const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-	if (!coarse && !reduce) return;
-	const img_cap = reduce ? 0 : IMG_CAP;
-	const video_cap = reduce ? 0 : VIDEO_CAP;
+	const capped = coarse || reduce;
+	const img_cap = !capped ? Infinity : reduce ? 0 : IMG_CAP;
+	const video_cap = !capped ? Infinity : reduce ? 0 : VIDEO_CAP;
 
 	const clips = new Map<HTMLImageElement, Clip>();
 	const videos = new Map<HTMLVideoElement, VideoState>();
+	const near = new Set<Element>();
 
-	function collect(node: Node) {
-		if (!(node instanceof Element)) return;
+	/** pause now; on capped devices tear the pipeline down once it stays gone */
+	function videoGone(el: HTMLVideoElement, state: VideoState) {
+		pauseVideo(el);
+		state.gone = true;
+		if (!capped || state.release_timer) return;
+		state.release_timer = setTimeout(() => {
+			state.release_timer = 0;
+			if (state.gone && el.isConnected) releaseVideo(el);
+		}, RELEASE_MS);
+	}
+	function videoBack(state: VideoState) {
+		state.gone = false;
+		if (state.release_timer) clearTimeout(state.release_timer);
+		state.release_timer = 0;
+	}
+	/** the treatment for a clip outside the governed area */
+	function far(el: Element) {
+		const clip = el instanceof HTMLImageElement ? clips.get(el) : undefined;
+		// Capped devices: Chrome pauses off-screen clips by itself, so drop the
+		// overlay rather than keep one per clip down the page. Fine pointers:
+		// hold the frame.
+		if (clip) return capped ? thaw(clip) : freeze(clip);
+		const state = el instanceof HTMLVideoElement ? videos.get(el) : undefined;
+		if (state) videoGone(el as HTMLVideoElement, state);
+	}
+
+	const io = new IntersectionObserver(
+		(entries) => {
+			for (const entry of entries) {
+				if (entry.isIntersecting) {
+					near.add(entry.target);
+				} else {
+					near.delete(entry.target);
+					far(entry.target);
+				}
+			}
+			schedule();
+		},
+		{ rootMargin: NEAR_MARGIN },
+	);
+
+	const isClipVideo = (el: HTMLVideoElement) =>
+		el.hasAttribute('data-clip') || el.classList.contains('thumbnail-video');
+
+	/** start governing any clips in `node`; true if there were any */
+	function collect(node: Node): boolean {
+		if (!(node instanceof Element)) return false;
+		let found = false;
 		const imgs = node instanceof HTMLImageElement ? [node] : node.querySelectorAll('img');
 		for (const img of imgs) {
-			if (!clips.has(img) && isGovernable(img)) {
-				clips.set(img, { img, frozen: null });
-			}
+			if (clips.has(img) || !isGovernable(img)) continue;
+			clips.set(img, { img, frozen: null });
+			io.observe(img);
+			found = true;
 		}
-		// `.thumbnail-video` is the delightstack Gallery's looping tile video —
-		// this page only feeds those tiles clip mp4s, so they're governed too.
-		const isClipVideo = (el: HTMLVideoElement) =>
-			el.hasAttribute('data-clip') || el.classList.contains('thumbnail-video');
 		const vids =
 			node instanceof HTMLVideoElement
 				? isClipVideo(node)
@@ -263,13 +332,50 @@ export function governClips(root: HTMLElement) {
 						'video[data-clip], video.thumbnail-video',
 					);
 		for (const vid of vids) {
-			if (!videos.has(vid)) videos.set(vid, { offscreen_since: 0 });
+			if (videos.has(vid) || vid.closest('#hero')) continue;
+			videos.set(vid, { gone: false, release_timer: 0 });
+			io.observe(vid);
+			found = true;
 		}
+		return found;
 	}
+
+	/** stop governing any clips in a removed `node`; true if there were any */
+	function forget(node: Node): boolean {
+		if (!(node instanceof Element)) return false;
+		let found = false;
+		const els: Element[] =
+			node instanceof HTMLImageElement || node instanceof HTMLVideoElement
+				? [node]
+				: [...node.querySelectorAll('img, video')];
+		for (const el of els) {
+			const clip = el instanceof HTMLImageElement ? clips.get(el) : undefined;
+			const state = el instanceof HTMLVideoElement ? videos.get(el) : undefined;
+			if (!clip && !state) continue;
+			found = true;
+			io.unobserve(el);
+			near.delete(el);
+			if (clip) {
+				thaw(clip);
+				clips.delete(clip.img);
+			}
+			if (state) {
+				videoBack(state);
+				videos.delete(el as HTMLVideoElement);
+			}
+		}
+		return found;
+	}
+
 	collect(root);
 	const mo = new MutationObserver((records) => {
-		for (const r of records) r.addedNodes.forEach(collect);
-		schedule();
+		let changed = false;
+		for (const r of records) {
+			if (r.target instanceof Element && r.target.closest('#hero')) continue;
+			for (const n of r.removedNodes) if (forget(n)) changed = true;
+			for (const n of r.addedNodes) if (collect(n)) changed = true;
+		}
+		if (changed) schedule();
 	});
 	mo.observe(root, { childList: true, subtree: true });
 
@@ -277,77 +383,70 @@ export function governClips(root: HTMLElement) {
 		raf = 0;
 		const vh = window.innerHeight;
 		const vw = window.innerWidth;
-		const margin = vh * NEAR;
 		const center = vh / 2;
+		// Capped devices: on screen means within NEAR vertically and inside the
+		// viewport horizontally. Fine pointers: the half-viewport rule on both
+		// axes.
+		const my = vh * (capped ? NEAR : FAR);
+		const mx = capped ? 0 : vw * FAR;
 		const offscreen = (rect: DOMRect) =>
 			rect.width < 1 ||
-			rect.bottom < -margin ||
-			rect.top > vh + margin ||
-			rect.right < 0 ||
-			rect.left > vw;
+			rect.bottom < -my ||
+			rect.top > vh + my ||
+			rect.right < -mx ||
+			rect.left > vw + mx;
 
 		const near_imgs: { clip: Clip; dist: number }[] = [];
-		for (const clip of clips.values()) {
-			const img = clip.img;
-			if (!img.isConnected) {
-				clips.delete(img);
+		const near_vids: { el: HTMLVideoElement; state: VideoState; dist: number }[] = [];
+		for (const el of near) {
+			if (!el.isConnected) {
+				forget(el);
 				continue;
 			}
-			const rect = img.getBoundingClientRect(); // hidden imgs keep their box
+			const rect = el.getBoundingClientRect(); // hidden imgs keep their box
 			if (offscreen(rect)) {
-				// Off screen: Chrome pauses it by itself — drop our overlay so the
-				// frozen-frame canvases don't accumulate down the page.
-				thaw(clip);
+				far(el);
 				continue;
 			}
-			near_imgs.push({ clip, dist: Math.abs((rect.top + rect.bottom) / 2 - center) });
+			const dist = Math.abs((rect.top + rect.bottom) / 2 - center);
+			const clip = el instanceof HTMLImageElement ? clips.get(el) : undefined;
+			if (clip) {
+				near_imgs.push({ clip, dist });
+				continue;
+			}
+			const state = el instanceof HTMLVideoElement ? videos.get(el) : undefined;
+			if (state) near_vids.push({ el: el as HTMLVideoElement, state, dist });
 		}
-		near_imgs.sort((a, b) => a.dist - b.dist);
+
+		// Ranking only matters under a cap; uncapped, everything on screen plays.
+		if (capped) {
+			near_imgs.sort((a, b) => a.dist - b.dist);
+			near_vids.sort((a, b) => a.dist - b.dist);
+		}
 		for (let i = 0; i < near_imgs.length; i++) {
 			if (i < img_cap) thaw(near_imgs[i].clip);
 			else freeze(near_imgs[i].clip);
 		}
-
-		const now = performance.now();
-		const near_vids: { el: HTMLVideoElement; dist: number }[] = [];
-		for (const [el, state] of videos) {
-			if (!el.isConnected) {
-				videos.delete(el);
-				continue;
-			}
-			const rect = el.getBoundingClientRect();
-			if (offscreen(rect)) {
-				// An off-screen playing video still holds a decoder session — and a
-				// paused one still holds its buffer. Pause now, release once it has
-				// been gone long enough that this isn't scroll jitter.
-				pauseVideo(el);
-				if (!state.offscreen_since) state.offscreen_since = now;
-				else if (now - state.offscreen_since > RELEASE_MS) releaseVideo(el);
-				continue;
-			}
-			state.offscreen_since = 0;
-			near_vids.push({ el, dist: Math.abs((rect.top + rect.bottom) / 2 - center) });
-		}
-		near_vids.sort((a, b) => a.dist - b.dist);
 		for (let i = 0; i < near_vids.length; i++) {
-			const el = near_vids[i].el;
+			const { el, state } = near_vids[i];
+			videoBack(state);
 			if (i < video_cap) {
 				playVideo(el);
-			} else {
-				// Over the cap but on screen: paused, yet it must still show a
-				// frame. A clip that was released while off screen has no src and
-				// so no frame — give the src back (still paused) so the first frame
-				// returns; and a flagged-near clip that never won a slot still gets
-				// to fetch so its box isn't empty, it just doesn't get to loop.
-				if (el.dataset.clipSrc && !el.getAttribute('src')) {
-					el.src = el.dataset.clipSrc;
-					delete el.dataset.clipSrc;
-				}
-				if (el.preload === 'none' && el.dataset.clipNear !== undefined) {
-					el.preload = 'auto';
-				}
-				pauseVideo(el);
+				continue;
 			}
+			// Over the cap but on screen: paused, yet it must still show a
+			// frame. A clip that was released while off screen has no src and
+			// so no frame — give the src back (still paused) so the first frame
+			// returns; and a flagged-near clip that never won a slot still gets
+			// to fetch so its box isn't empty, it just doesn't get to loop.
+			if (el.dataset.clipSrc && !el.getAttribute('src')) {
+				el.src = el.dataset.clipSrc;
+				delete el.dataset.clipSrc;
+			}
+			if (el.preload === 'none' && el.dataset.clipNear !== undefined) {
+				el.preload = 'auto';
+			}
+			pauseVideo(el);
 		}
 	}
 
@@ -357,28 +456,28 @@ export function governClips(root: HTMLElement) {
 	}
 	window.addEventListener('scroll', schedule, { passive: true });
 	window.addEventListener('resize', schedule);
-	const interval = setInterval(schedule, TICK_MS);
 	schedule_pass = schedule;
 	schedule();
 
 	return {
 		destroy() {
 			schedule_pass = null;
+			io.disconnect();
 			mo.disconnect();
 			window.removeEventListener('scroll', schedule);
 			window.removeEventListener('resize', schedule);
-			clearInterval(interval);
 			if (raf) cancelAnimationFrame(raf);
 			for (const clip of clips.values()) thaw(clip);
 			clips.clear();
-			// Hand every released video its src back — nothing else knows it's gone.
-			for (const el of videos.keys()) {
+			for (const [el, state] of videos) {
+				videoBack(state);
 				if (el.dataset.clipSrc && !el.getAttribute('src')) {
 					el.src = el.dataset.clipSrc;
 					delete el.dataset.clipSrc;
 				}
 			}
 			videos.clear();
+			near.clear();
 		},
 	};
 }
