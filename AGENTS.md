@@ -2,21 +2,22 @@
 
 ## Hover transitions: instant in, animated out
 
-Every CSS rule whose selector contains `:hover` must include `transition-duration: 0s;` as the first declaration in the block. This applies to direct hover selectors (`.foo:hover { … }`), descendant hover selectors (`.parent:hover .child { … }`), and nested `&:hover` rules.
+Follows `delightful-ui` §3. On hover, color-type properties (`color`, `background`, `border-color`, `box-shadow`, `outline`, `fill`, and `opacity` used as a tint) snap in with no transition and ease back out on leave. Movement (`translate`, `scale`, `transform`) keeps its transition in both directions.
 
-Effect: hover-in is instant (no transition while `:hover` is matched, since duration is 0), but hover-out animates back via the element's default `transition` (because once `:hover` no longer matches, the override disappears and the normal transition takes over). The UI feels snappy on entry and leaves a "trail" on exit.
+- A hover rule that only changes colors: put `transition-duration: 0s;` first in the block. The base rule's `transition` handles the fade out.
+- A hover rule that also moves or resizes the element: override `transition` inside the hover rule to list only the movement properties, so the colors snap and the movement still animates.
 
 ```css
 .card {
 	transition:
-		transform 200ms ease,
-		box-shadow 200ms ease;
+		translate 200ms ease,
+		box-shadow 300ms ease;
 }
 .card:hover {
-	transition-duration: 0s; /* instant on hover-in; default transition animates on hover-out */
-	transform: translateY(-4px);
+	transition: translate 200ms ease; /* box-shadow left out, so it snaps in */
+	translate: 0 -4px;
 	box-shadow: var(--shadow-lg);
 }
 ```
 
-When adding any new `:hover` rule anywhere in this repo, include this line. Existing rules across `src/` already follow this pattern.
+Most existing `:hover` rules in `src/` use the `transition-duration: 0s` form, including some that move. Leave those alone unless you are already changing the rule.
