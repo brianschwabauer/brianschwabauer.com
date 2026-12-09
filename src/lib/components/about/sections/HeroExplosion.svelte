@@ -1,15 +1,28 @@
 <script lang="ts">
+	import { tick } from 'svelte';
+
 	let {
 		trigger = 0,
 		origin = { x: 0.5, y: 0.45 },
+		phase = 'idle',
 	}: {
 		trigger?: number;
 		origin?: { x: number; y: number };
+		/** the hero's phase, so the canvas is allocated a beat before the boom */
+		phase?: string;
 	} = $props();
 
 	let canvas = $state<HTMLCanvasElement | null>(null);
 	let flashing = $state(false);
 	let lastTrigger = 0;
+
+	// The canvas and its two wrapper layers cost nothing until `pumping` — a
+	// 0×0 backing store and `display: none` layers until then, fitted once
+	// (DPR ≤ 1) a beat before the boom, released again once the last particle
+	// dies. A full-hero canvas the visitor may never trigger is otherwise
+	// retained GPU memory and a compositing layer on every frame of the page.
+	let live = $state(false);
+	let dpr = 1;
 
 	type Particle = {
 		x: number;
@@ -165,9 +178,10 @@
 	let view_w = 0;
 	let view_h = 0;
 
+	/** size the backing store to the canvas box, DPR capped at 1 */
 	function fitCanvas() {
 		if (!canvas) return;
-		const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+		dpr = Math.min(window.devicePixelRatio || 1, 1);
 		const rect = canvas.getBoundingClientRect();
 		view_w = rect.width;
 		view_h = rect.height;
@@ -175,6 +189,13 @@
 		canvas.height = Math.floor(rect.height * dpr);
 		const ctx = canvas.getContext('2d');
 		if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+	}
+
+	/** back to a 0×0 backing store */
+	function releaseCanvas() {
+		if (!canvas) return;
+		canvas.width = 0;
+		canvas.height = 0;
 	}
 
 	function spawnBurst() {
@@ -271,7 +292,11 @@
 		const ctx = canvas.getContext('2d');
 		if (!ctx) return;
 
-		const dt = Math.min(0.05, (now - lastTime) / 1000);
+		// Clamped at 0: the first frame's rAF timestamp is the frame's START, which
+		// on a slow frame predates the `performance.now()` spawnBurst stored — a
+		// negative step drove the ring's radius below zero, `arc()` threw, and the
+		// loop died on its first frame (measured on a 4×-throttled phone profile).
+		const dt = Math.max(0, Math.min(0.05, (now - lastTime) / 1000));
 		lastTime = now;
 
 		ctx.clearRect(0, 0, view_w, view_h);
@@ -314,14 +339,18 @@
 			const t = p.life / p.maxLife;
 			const fade = 1 - t;
 			const scl = p.size * (1 + t * 1.6);
-			ctx.save();
+			// one setTransform — dpr · translate · rotate — instead of a
+			// save/translate/rotate/restore per particle
+			const cos = Math.cos(p.rot) * dpr;
+			const sin = Math.sin(p.rot) * dpr;
 			ctx.globalAlpha = fade * 0.7;
-			ctx.translate(p.x, p.y);
-			ctx.rotate(p.rot);
+			ctx.setTransform(cos, sin, -sin, cos, p.x * dpr, p.y * dpr);
 			const s = 96 * scl;
 			ctx.drawImage(p.sprite, -s / 2, -s / 2, s, s);
-			ctx.restore();
 		}
+		// one reset per pass
+		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+		ctx.globalAlpha = 1;
 
 		// pass 2: chunks
 		for (const p of particles) {
@@ -336,14 +365,17 @@
 			p.y += p.vy * dt;
 			p.rot += p.vRot * dt;
 			const t = p.life / p.maxLife;
-			ctx.save();
+			// one setTransform — dpr · translate · rotate · scale
+			const k = dpr * p.size;
+			const cos = Math.cos(p.rot) * k;
+			const sin = Math.sin(p.rot) * k;
 			ctx.globalAlpha = 1 - t;
-			ctx.translate(p.x, p.y);
-			ctx.rotate(p.rot);
-			ctx.scale(p.size, p.size);
+			ctx.setTransform(cos, sin, -sin, cos, p.x * dpr, p.y * dpr);
 			ctx.drawImage(p.sprite, -8, -6);
-			ctx.restore();
 		}
+		// one reset per pass
+		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+		ctx.globalAlpha = 1;
 
 		// pass 3: sparks (additive blending makes them feel hot without shadowBlur)
 		ctx.save();
@@ -371,31 +403,50 @@
 		} else {
 			running = false;
 			ctx.clearRect(0, 0, view_w, view_h);
+			// the last particle is gone — release the backing store and take the
+			// layers out of rendering again
+			releaseCanvas();
+			live = false;
 		}
 	}
 
 	$effect(() => {
 		if (trigger > lastTrigger) {
 			lastTrigger = trigger;
-			fitCanvas();
+			// already fitted at `pumping` — no fit on the boom frame
 			spawnBurst();
 		}
 	});
 
 	$effect(() => {
 		if (!canvas) return;
-		fitCanvas();
+		// A canvas element starts with a 300×150 backing store; drop it until
+		// `pumping`.
+		releaseCanvas();
 		// PRE-WARM. `boom` was the only phase dropping frames — mean 27.3ms with
 		// one interval at 81.7ms — because thirteen offscreen sprite canvases
 		// were being rasterised on the money frame. Build them at mount, when
 		// nothing is moving.
 		ensureSprites();
-		const onResize = () => fitCanvas();
+		const onResize = () => {
+			if (live) fitCanvas();
+		};
 		window.addEventListener('resize', onResize);
 		return () => {
 			window.removeEventListener('resize', onResize);
 			cancelAnimationFrame(raf);
 		};
+	});
+
+	// Allocate when `pumping` starts, one beat before the boom. The layers
+	// come back first (`live`), then the fit measures them once the DOM has
+	// the class.
+	$effect(() => {
+		if (phase !== 'pumping') return;
+		live = true;
+		tick().then(() => {
+			if (live) fitCanvas();
+		});
 	});
 </script>
 
@@ -403,10 +454,10 @@
      in front of him (z 8). At one shared layer the wash hid the entire 820ms
      flee for its first ~400ms — an exit nobody could see. A blast should
      silhouette a character, not erase him. -->
-<div class="layer behind" aria-hidden="true">
+<div class="layer behind" class:live aria-hidden="true">
 	<div class="flash" class:on={flashing}></div>
 </div>
-<div class="layer front" aria-hidden="true">
+<div class="layer front" class:live aria-hidden="true">
 	<canvas bind:this={canvas}></canvas>
 </div>
 
@@ -448,5 +499,10 @@
 	.flash.on {
 		opacity: 1;
 		transition: opacity 60ms ease-in;
+	}
+	/* both layers stay out of rendering until `pumping`, and leave again once
+	   the last particle has died */
+	.layer:not(.live) {
+		display: none;
 	}
 </style>

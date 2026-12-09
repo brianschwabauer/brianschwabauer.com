@@ -12,8 +12,9 @@
 	// The mascot and the explosion are the two heaviest artifacts on the page
 	// (HeroMascot alone is ~120KB of CSS + a 170-node SVG rig) and neither is
 	// visible until the button is pushed — so neither ships in the initial
-	// chunk. They are dynamically imported: warmed during idle time / on first
-	// hover, and awaited by startDestruction() before the show begins.
+	// chunk. They are dynamically imported: fetched during idle time, mounted
+	// on the button's first hover/focus/press, and awaited by
+	// startDestruction() before the show begins.
 	import type HeroMascotType from './HeroMascot.svelte';
 	import type HeroExplosionType from './HeroExplosion.svelte';
 
@@ -1155,12 +1156,16 @@
 
 	// ---- the lazy heavyweights ----------------------------------------------
 	// The mascot rig and the explosion canvas are only needed once the button
-	// is pushed, so they live in their own chunks. `preloadDestruction()` is
-	// idempotent — first call starts the downloads, every call returns the same
-	// promise — and it is fired from three places: idle time after hydration
-	// (so a mobile visitor who never hovers still has it warm), the button's
-	// hover/focus (the classic intent signal), and startDestruction itself
-	// (the guarantee — the 180ms press squish absorbs most of a cold fetch).
+	// is pushed, so they live in their own chunks. Idle time after hydration
+	// only FETCHES them (so a mobile visitor who never hovers still has them
+	// in the module cache) without mounting either: a mounted mascot rig and
+	// explosion are layout, style and memory the page carries for a button
+	// most visitors never press. `preloadDestruction()` is what mounts them —
+	// idempotent: the first call imports (instant once warm) and mounts,
+	// every call returns the same promise — and it is fired from the
+	// button's hover/focus/pointerdown (the intent signals) and
+	// startDestruction itself (the guarantee — the 180ms press squish
+	// absorbs most of a cold fetch).
 	let MascotComp = $state<typeof HeroMascotType | null>(null);
 	let ExplosionComp = $state<typeof HeroExplosionType | null>(null);
 	let destructionAssets: Promise<unknown> | undefined;
@@ -1179,15 +1184,19 @@
 	}
 
 	// Warm the deferred pieces once the browser is idle: first the full image
-	// pool (tiny — recycling needs it), then the destruction assets. Neither
-	// touches the critical path; both are ready long before they can be needed.
+	// pool (tiny — recycling needs it), then the destruction chunks (fetched,
+	// not mounted — see above). Neither touches the critical path; both are
+	// ready long before they can be needed.
 	onMount(() => {
 		const warm = () => {
 			import('../starfield-pool')
 				.then((m) => starFieldFactory.setPool(m.STARFIELD_POOL))
 				.catch(() => {})
 				.finally(() => {
-					preloadDestruction();
+					// fetch both chunks but mount neither — the button's
+					// hover/focus/pointerdown/click (preloadDestruction) mounts them
+					import('./HeroMascot.svelte').catch(() => {});
+					import('./HeroExplosion.svelte').catch(() => {});
 				});
 		};
 		if ('requestIdleCallback' in window) {
@@ -1967,8 +1976,10 @@
 			</div>
 		{/if}
 
+		<!-- `phase` lets the explosion allocate its canvas a beat early and
+		     drop it again -->
 		{#if ExplosionComp}
-			<ExplosionComp trigger={explosionTick} origin={{ x: 0.5, y: 0.62 }} />
+			<ExplosionComp trigger={explosionTick} origin={{ x: 0.5, y: 0.62 }} {phase} />
 		{/if}
 
 		<!-- AFTERMATH: shown after the dust settles -->
@@ -2284,6 +2295,25 @@
 	.hero.low-fx .boom-btn-skin {
 		backdrop-filter: none;
 		background-color: rgb(255 255 255 / 0.92);
+	}
+	/* From the push on (phase leaves `idle`), no backdrop blur anywhere in the
+	   hero, so the show never pays to re-blur a moving backdrop: the low-fx
+	   fills for the badge and the skin, and a matching solid fill for the
+	   contact card. The shards carry no backdrop filter of their own (a
+	   baked gradient), so they need nothing here. */
+	.hero:not([data-phase='idle']) {
+		.badge {
+			backdrop-filter: none;
+			background: rgba(255, 255, 255, 0.1);
+		}
+		.boom-btn-skin {
+			backdrop-filter: none;
+			background-color: rgb(255 255 255 / 0.92);
+		}
+		.contact-form {
+			backdrop-filter: none;
+			background: rgb(22 24 38 / 0.9);
+		}
 	}
 	/* The teal glow is a large-blur shadow rasterised around every tile —
 	   the single most expensive pixel in each tile's layer. The dark drop
