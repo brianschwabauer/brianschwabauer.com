@@ -8,6 +8,7 @@
 	import { createStarField, STAR_COUNT, type Star } from '../starfield-core';
 	import type { SeededField } from '../starfield-build';
 	import type { StarfieldPainter, TileFrame } from '../starfield-canvas';
+	import { onScrollFrame, scrollFramePending } from '#lib/scrollFrame.ts';
 	// The mascot and the explosion are the two heaviest artifacts on the page
 	// (HeroMascot alone is ~120KB of CSS + a 170-node SVG rig) and neither is
 	// visible until the button is pushed — so neither ships in the initial
@@ -179,9 +180,10 @@
 	// missing frames gets `low-fx`: the starfield zoom is untouched, but the
 	// per-frame luxuries around it are traded for static stand-ins — the
 	// backdrop blurs (re-blurred every frame while the field moves beneath
-	// them), the teal glow on every tile, the fine-grained filter ramp, and the
-	// last third of the field's density. Remembered for the session so a
-	// return visit skips the janky first seconds.
+	// them), the teal glow on every tile, the canvas tiles' animation (they
+	// hold still frames — no per-frame decodes), the fine-grained filter ramp,
+	// and the last third of the field's density. Remembered for the session so
+	// a return visit skips the janky first seconds.
 	const LONG_FRAME_MS = 40; // a frame this late has visibly hitched
 	const FX_WINDOW = 120; // frames per verdict (~1–2s)
 	const FX_TRIP = 10; // long frames in a window that flip the mode
@@ -193,14 +195,20 @@
 	// and shadows under a 3D transform — and the scroll zoom changes every
 	// layer's scale at once, which makes the browser re-rasterise all of them
 	// mid-scroll. That re-raster storm IS the scroll jank. So once the lazy
-	// painter chunk and every tile's CORS-clean pixels have arrived, the first
-	// scroll frame hands the whole field to a single <canvas>: same simulation,
-	// same projection math, one blit per tile per frame, nothing to re-raster.
+	// painter chunk and every tile's CORS-clean pixels have arrived, the whole
+	// field is handed to a single <canvas>: same simulation, same projection
+	// math, a few blits per tile per frame, nothing to re-raster. At rest the
+	// canvas takes over straight away, cross-fading in over the DOM field, so
+	// the first scroll never lands on 24 live layers; a handover that happens
+	// on a scroll frame is an instant swap.
 	// The DOM tiles stay in the markup — they are the SSR first paint, the
 	// reduced-motion field, the boom blast, and the fallback if the painter
 	// ever fails (no 2D context, a fetch/decode error, a CORS misconfig).
 	let canvasRef = $state<HTMLCanvasElement>();
 	let canvasActive = $state(false); // drives the CSS swap (warp hidden ↔ canvas shown)
+	// the canvas is fading in over the still-visible DOM field; `.ghost` waits
+	// for the fade to end
+	let canvasFading = $state(false);
 
 	// set by the warp loop once it owns the field; the click handler below goes
 	// through it so a spawned tile lands in the loop's arrays and not beside them
@@ -277,6 +285,32 @@
 		let fxLong = 0;
 		let fxWarmup = true;
 
+		// tiles still on their CSS drift when the at-rest fade began — the DOM
+		// loop leaves them to it until the fade is over
+		const held: boolean[] = Array.from({ length: STAR_COUNT }, () => false);
+		// set by the canvas's own transitionend, not timed on the rAF clock: a
+		// frame-starved tab can see 180ms of rAF time pass before the transition
+		// has rendered a single step, and the DOM field would be ghosted under a
+		// canvas still at opacity 0
+		let fade_done = false;
+		// (a cancelled fade counts as over: the DOM field must not stay up under
+		// the canvas for good)
+		const onFadeEnd = (e: TransitionEvent) => {
+			if (e.target === canvasRef && e.propertyName === 'opacity') fade_done = true;
+		};
+		canvasRef?.addEventListener('transitionend', onFadeEnd);
+		canvasRef?.addEventListener('transitioncancel', onFadeEnd);
+		// the scroll bus's last scroll_y, and the frame time the warp step last
+		// ran at (the step runs in the bus's write phase on scroll frames, and in
+		// tick otherwise — never both)
+		let bus_y = lastY;
+		let stepped_at = -1;
+		// pooled canvas frames (only ever grown) and per-tile sprite keys
+		const frame_pool: TileFrame[] = [];
+		const tile_key: string[] = [];
+		const tile_key_src: string[] = [];
+		const tile_key_ar: number[] = [];
+
 		// pin geometry only shifts on resize — measure it then, not per frame
 		function measure() {
 			const hero = document.getElementById('hero');
@@ -297,8 +331,8 @@
 				unitPx = Math.min(Math.max(62, vw * 0.09), Math.max(132, vw * 0.06875));
 				perspectivePx = parseFloat(getComputedStyle(warpRef).perspective) || 448;
 			}
-			// keep the backing store pre-allocated so the activation frame —
-			// which is a scroll frame — only flips classes
+			// keep the backing store pre-allocated so the activation frame only
+			// flips classes
 			painter?.resize(fieldW, fieldH, window.devicePixelRatio || 1);
 		}
 
@@ -326,12 +360,14 @@
 		 * THE HANDOVER, in one frame. Requires every live tile to be drawable
 		 * (a partial swap deletes tiles from the field), reads the CSS drift's
 		 * exact position for anything the loop had not yet claimed, and stops
-		 * the drift animations under the now-hidden DOM field. Called on a
-		 * scroll frame whenever possible: the field is sweeping, which masks
-		 * the sub-pixel truth that the document timeline runs a frame behind
-		 * the compositor.
+		 * the drift animations under the now-hidden DOM field. On a scroll
+		 * frame it is an instant swap: the field is sweeping, which masks the
+		 * sub-pixel truth that the document timeline runs a frame behind the
+		 * compositor. At rest (`fade`) the canvas cross-fades in over the DOM
+		 * field instead, and the tiles still on their CSS drift keep it
+		 * underneath until the fade ends (finishFadeHandover).
 		 */
-		function tryActivateCanvas() {
+		function tryActivateCanvas(fade = false) {
 			if (!painter || painter.failed || !warpRef) return;
 			for (let i = 0; i < stars.length; i++) {
 				if (parked[i]) continue;
@@ -346,7 +382,11 @@
 					const prog = el.getAnimations()[0]?.effect?.getComputedTiming()?.progress;
 					if (typeof prog === 'number') u[i] = prog;
 					owned[i] = true;
+					// left on its CSS drift until the fade ends
+					if (fade) held[i] = true;
 				}
+				// the handover writes wait for the fade
+				if (fade) continue;
 				el.style.animation = 'none';
 				// the DOM paint loop may have run before the sprites were ready
 				// (a cold cache plus an early scroll), and the inline
@@ -357,6 +397,23 @@
 			}
 			canvasMode = true;
 			canvasActive = true;
+			if (fade) {
+				canvasFading = true;
+				fade_done = false;
+			}
+		}
+
+		/** the at-rest fade is over — the deferred handover writes */
+		function finishFadeHandover() {
+			const tiles = warpRef?.children;
+			for (let i = 0; tiles && i < stars.length; i++) {
+				const el = tiles[i] as HTMLElement | undefined;
+				if (!el) continue;
+				el.style.animation = 'none';
+				el.style.visibility = '';
+			}
+			held.fill(false);
+			canvasFading = false;
 		}
 
 		/** canvas → DOM, after a painter failure. Every tile is owned by now,
@@ -364,20 +421,32 @@
 		function fallbackToDom() {
 			canvasMode = false;
 			canvasActive = false;
+			// a fallback mid-fade drops the fade
+			canvasFading = false;
+			held.fill(false);
 			painter?.clear();
 			lastOp.fill('');
 			lastFil.fill('');
 		}
 
-		/** the canvas frame — the same projection starVisual() encodes, in
-		 *  numbers instead of style strings. `step` lets the painter advance
-		 *  its animated sprites — false while the scroll is sweeping, so the
-		 *  zoom keeps the whole frame budget (a held frame is invisible in it) */
+		/**
+		 * The canvas frame — the same projection starVisual() encodes, in
+		 * numbers instead of style strings. `step` lets the painter advance its
+		 * animated sprites — false while the scroll is sweeping, so the zoom
+		 * keeps the whole frame budget (a held frame is invisible in it).
+		 *
+		 * Nothing is allocated per frame. The frame objects come from a pool
+		 * that only grows; entries past this frame's count are zeroed to alpha
+		 * 0 (draw skips them) rather than cut off, so the array never shrinks
+		 * or regrows. Sprite keys are rebuilt only when a tile's content
+		 * changes, and the depth sort is an in-place insertion sort — the order
+		 * barely changes frame to frame, so it is close to linear.
+		 */
 		function paintCanvas(now: number, step: boolean) {
 			if (!painter) return;
-			const frames: TileFrame[] = [];
 			const cx = fieldW / 2;
 			const cy = fieldH / 2;
+			let n = 0;
 			for (let i = 0; i < stars.length; i++) {
 				if (parked[i]) continue;
 				if (narrow && i >= 12 && !stars[i].spawned) continue;
@@ -398,21 +467,51 @@
 					alpha *= Math.min(1, t / 0.28);
 					if (t >= 1) introAt[i] = 0;
 				}
-				frames.push({
-					src: s.src,
-					ar: s.ar,
-					u: uu,
-					sx: cx + ((s.x / 100) * fieldW - cx) * f,
-					sy: cy + ((s.y / 100) * fieldH - cy) * f,
-					w,
-					rot: s.rot * (Math.PI / 180),
-					alpha,
-					dim: Math.max(0, 1 - (0.7 + 0.55 * uu)),
-				});
+				if (tile_key_src[i] !== s.src || tile_key_ar[i] !== s.ar) {
+					tile_key_src[i] = s.src;
+					tile_key_ar[i] = s.ar;
+					tile_key[i] = `${s.src}|${s.ar}`; // = spriteKey(), not imported: the painter is lazy
+				}
+				let fr = frame_pool[n];
+				if (!fr) {
+					fr = {
+						src: '',
+						ar: 1,
+						u: 0,
+						sx: 0,
+						sy: 0,
+						w: 0,
+						rot: 0,
+						alpha: 0,
+						dim: 0,
+						key: '',
+					};
+					frame_pool.push(fr);
+				}
+				fr.src = s.src;
+				fr.ar = s.ar;
+				fr.key = tile_key[i];
+				fr.u = uu;
+				fr.sx = cx + ((s.x / 100) * fieldW - cx) * f;
+				fr.sy = cy + ((s.y / 100) * fieldH - cy) * f;
+				fr.w = w;
+				fr.rot = s.rot * (Math.PI / 180);
+				fr.alpha = alpha;
+				fr.dim = Math.max(0, 1 - (0.7 + 0.55 * uu));
+				n++;
 			}
-			// far→near, the paint order preserve-3d gave the DOM for free
-			frames.sort((a, b) => a.u - b.u);
-			painter.draw(frames, now, step);
+			for (let j = n; j < frame_pool.length; j++) frame_pool[j].alpha = 0;
+			// far→near, in place — the paint order preserve-3d gave the DOM for free
+			for (let j = 1; j < n; j++) {
+				const fr = frame_pool[j];
+				let k = j - 1;
+				while (k >= 0 && frame_pool[k].u > fr.u) {
+					frame_pool[k + 1] = frame_pool[k];
+					k--;
+				}
+				frame_pool[k + 1] = fr;
+			}
+			painter.draw(frame_pool, now, step);
 		}
 
 		// the hero's badge, headline, copy and CTA ride up out of the pin at the
@@ -442,6 +541,15 @@
 		}
 
 		function tick(now: number) {
+			// a scroll frame's shared bus runs after this callback in the same
+			// frame and already has the frame's scroll_y — so the step is left to
+			// its write phase (onScrollFrame below), and a frame the bus already
+			// stepped is not stepped twice
+			if (scrollFramePending() || now === stepped_at) {
+				raf = heroVisible ? requestAnimationFrame(tick) : 0;
+				return;
+			}
+			stepped_at = now;
 			// once the button is pushed, release the tiles to the CSS blast
 			// animation (clear the inline `animation: none`) and stop the loop
 			if (phase === 'boom' || phase === 'aftermath') {
@@ -503,7 +611,9 @@
 			// uncapped, so the drain is free to run on well past the pin. The
 			// field thins linearly from full to empty across DRAIN_REACH of
 			// these, so a bigger SCROLL_EXTRA literally stretches the drain.
-			const progress = Math.max(0, (window.scrollY - pinTop) / pinDist);
+			// The bus's scroll_y, not window.scrollY: a scrollY read here can force
+			// a style/layout update.
+			const progress = Math.max(0, (bus_y - pinTop) / pinDist);
 			const target = Math.max(0, stars.length * (1 - progress / DRAIN_REACH));
 
 			// advance every live tile in lockstep: gentle idle drift + scroll
@@ -617,7 +727,7 @@
 			// straggler gets the spawn intro on a small stagger: a cascade of
 			// tiles swelling into view instead of the whole field popping in on
 			// one frame.
-			if (window.scrollY <= pinTop + 4) {
+			if (bus_y <= pinTop + 4) {
 				let wave = 0;
 				for (let i = 0; i < stars.length; i++) {
 					if (!parked[i]) continue;
@@ -630,23 +740,24 @@
 				}
 			}
 
-			// hand the field to the canvas the moment it can take it — on a
-			// scroll frame for choice (the sweep masks the swap), or once every
-			// tile is loop-owned anyway and there is no CSS position to miss
-			if (
-				!canvasMode &&
-				painter &&
-				!painter.failed &&
-				(advance > 0 || owned.every(Boolean))
-			) {
-				tryActivateCanvas();
+			// hand the field to the canvas the moment it can take it: on a scroll
+			// frame as an instant swap (the sweep masks it), at rest as a
+			// cross-fade over the live DOM field
+			if (!canvasMode && painter && !painter.failed && heroVisible) {
+				tryActivateCanvas(advance === 0);
+			}
+			// the fade is done — stop the drift, ghost the DOM field
+			if (canvasFading && canvasMode && fade_done) {
+				finishFadeHandover();
 			}
 			if (canvasMode) {
 				if (painter?.failed) fallbackToDom();
 				else paintCanvas(now, advance === 0);
 			}
 
-			const tiles = canvasMode ? undefined : warpRef?.children;
+			// while the canvas fades in, the DOM field underneath keeps moving
+			// (canvasFading), except tiles still on their CSS drift
+			const tiles = canvasMode && !canvasFading ? undefined : warpRef?.children;
 			if (tiles) {
 				for (let i = 0; i < stars.length; i++) {
 					const el = tiles[i] as HTMLElement | undefined;
@@ -654,6 +765,7 @@
 					// still the browser's to paint — leave it entirely alone, an
 					// inline style it half-owns is worse than one it does not
 					if (!owned[i]) continue;
+					if (held[i]) continue;
 					// display:none'd by the mobile nth-child rule — a style write
 					// on a tile that cannot paint is pure main-thread cost
 					if (narrow && i >= 12 && !stars[i].spawned) continue;
@@ -715,11 +827,14 @@
 					if (!fxWarmup && fxLong >= FX_TRIP) {
 						lowFx = true;
 						// sprites baked from here on skip the glow; the ones
-						// already on screen keep theirs until recycled. AVIF
-						// animation stays ON — it only ever steps on unscrolled
-						// frames, which even this device has budget for (they
-						// carried 24 animating <img> layers before the canvas)
-						if (painter) painter.glow = false;
+						// already on screen keep theirs until recycled. The
+						// canvas tiles also stop animating: the ones already
+						// playing hold their current frame and close their
+						// decoders, and new ones bake a single still frame
+						if (painter) {
+							painter.glow = false;
+							painter.still = true;
+						}
 						try {
 							sessionStorage.setItem('hero_low_fx', '1');
 						} catch {
@@ -741,19 +856,28 @@
 			raf = requestAnimationFrame(tick);
 		}
 
-		function onScroll() {
-			// Off screen there is nothing to bank — the observer's re-entry branch
-			// resets lastY and pendingScroll — so don't even read scrollY: inside
-			// the scroll event that read forces a style/layout update, on every
-			// scroll event for the rest of the page.
-			if (!heroVisible) return;
-			const y = window.scrollY;
-			pendingScroll += y - lastY;
-			lastY = y;
-		}
-
 		measure();
-		window.addEventListener('scroll', onScroll, { passive: true });
+		// No scroll listener of our own — the scroll comes off the shared frame
+		// bus, which reads scrollY once per frame for everyone. The write phase
+		// banks the frame's scroll and runs this frame's warp step (tick deferred
+		// it); `now` is the frame's own timestamp.
+		const unbus = onScrollFrame({
+			write: (frame) => {
+				bus_y = frame.scroll_y;
+				// Off screen there is nothing to bank — the observer's re-entry
+				// branch resets lastY and pendingScroll
+				if (!heroVisible) return;
+				pendingScroll += frame.scroll_y - lastY;
+				lastY = frame.scroll_y;
+				const now = document.timeline.currentTime;
+				if (!raf || typeof now !== 'number' || now === stepped_at) return;
+				// tick re-queued itself when it deferred; this step re-queues (or,
+				// at boom, stops) the loop itself
+				cancelAnimationFrame(raf);
+				raf = 0;
+				tick(now);
+			},
+		});
 		window.addEventListener('resize', measure);
 
 		// Load the painter off the critical path, the same way the image pool
@@ -770,6 +894,7 @@
 					.then((m) => {
 						painter = new m.StarfieldPainter(canvasRef!, mediaBase);
 						painter.glow = !lowFx;
+						painter.still = lowFx;
 						// arrived after the reader already scrolled past the hero —
 						// don't bake a 48-sprite cache nobody is looking at; the
 						// re-entry path unparks and requests everything then
@@ -824,6 +949,7 @@
 						// re-entering: drop any scroll banked while away, resume
 						measure();
 						lastY = window.scrollY;
+						bus_y = lastY;
 						pendingScroll = 0;
 						pump();
 					} else {
@@ -867,6 +993,7 @@
 			owned.push(true);
 			lastOp.push('');
 			lastFil.push('');
+			held.push(false);
 			introAt.push(performance.now());
 			activeCount++;
 			stars.push(s);
@@ -876,7 +1003,9 @@
 
 		return () => {
 			addStar = undefined;
-			window.removeEventListener('scroll', onScroll);
+			unbus();
+			canvasRef?.removeEventListener('transitionend', onFadeEnd);
+			canvasRef?.removeEventListener('transitioncancel', onFadeEnd);
 			window.removeEventListener('resize', measure);
 			io?.disconnect();
 			hero?.removeAttribute('data-offscreen');
@@ -1615,7 +1744,11 @@
 			class="starfield"
 			class:scattering={phase === 'boom' || phase === 'aftermath'}
 			aria-hidden="true">
-			<div class="star-warp" class:ghost={canvasActive} bind:this={warpRef}>
+			<!-- `!canvasFading`: the DOM field stays up under the canvas's fade-in -->
+			<div
+				class="star-warp"
+				class:ghost={canvasActive && !canvasFading}
+				bind:this={warpRef}>
 				{#each stars as star, i (star.id)}
 					<img
 						class="star"
@@ -1641,8 +1774,14 @@
 			</div>
 			<!-- the canvas the warp loop paints once its sprites are ready; the
 			     DOM field above goes `ghost` (visibility, not display — the
-			     boom blast needs its layout intact) the same frame -->
-			<canvas class="warp-canvas" class:on={canvasActive} bind:this={canvasRef}></canvas>
+			     boom blast needs its layout intact) the same frame, or, at rest,
+			     once the canvas has faded in (`fading`) over it -->
+			<canvas
+				class="warp-canvas"
+				class:on={canvasActive}
+				class:fading={canvasFading}
+				bind:this={canvasRef}>
+			</canvas>
 			<div class="vignette"></div>
 		</div>
 
@@ -2106,7 +2245,9 @@
 		}
 	}
 	/* The canvas half of the handover: both live in the DOM the whole time,
-	   and one class flip swaps which is visible. */
+	   and one class flip swaps which is visible. At rest the canvas fades in
+	   over the DOM field instead; only that path sets `fading`, so a
+	   scroll-frame handover is still an instant swap. */
 	.warp-canvas {
 		position: absolute;
 		inset: 0;
@@ -2114,9 +2255,14 @@
 		height: 100%;
 		pointer-events: none;
 		visibility: hidden;
+		opacity: 0;
 	}
 	.warp-canvas.on {
 		visibility: visible;
+		opacity: 1;
+	}
+	.warp-canvas.on.fading {
+		transition: opacity 180ms linear;
 	}
 	.star-warp.ghost {
 		visibility: hidden;
@@ -3079,6 +3225,7 @@
 			transform 380ms ease;
 	}
 	.cue-arrow {
+		position: relative;
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
@@ -3089,30 +3236,50 @@
 		background: rgba(255, 255, 255, 0.04);
 		animation: cue-bob 2s ease-in-out infinite;
 	}
+	/* The teal pulse on the ring: a second ring over the border that fades in
+	   and out. Animating `border-color` itself would keep the loop off the
+	   compositor; opacity runs there. */
+	.cue-arrow::after {
+		content: '';
+		position: absolute;
+		inset: -1px; /* sits on the 1px border */
+		border-radius: 50%;
+		border: 1px solid rgba(0, 242, 195, 0.65);
+		opacity: 0;
+		pointer-events: none;
+		animation: cue-pulse 2s ease-in-out infinite;
+	}
 	.cue-arrow svg {
 		width: 16px;
 		height: 16px;
 	}
 	/* Every endless loop in the hero holds still while the hero is off screen
 	   (`data-offscreen`, set by the warp loop's IntersectionObserver). They
-	   kept restyling every frame thousands of pixels away — and the cue's
-	   border colours can't run on the compositor at all. Paused rather than
+	   kept animating every frame thousands of pixels away. Paused rather than
 	   removed, so each picks up from where it was when the hero comes back.
 	   HeroMascot pauses its own loops off the same attribute. The attribute is
 	   written from script, never in the markup, hence `:global` — scoped,
 	   Svelte would drop this rule as unused. */
-	:global(#hero[data-offscreen]) :is(.star, .boom-btn, .balloon.shudder, .cue-arrow) {
+	:global(#hero[data-offscreen]) :is(.star, .boom-btn, .balloon.shudder, .cue-arrow),
+	:global(#hero[data-offscreen]) .cue-arrow::after {
 		animation-play-state: paused;
 	}
 	@keyframes cue-bob {
 		0%,
 		100% {
 			transform: translateY(0);
-			border-color: rgba(255, 255, 255, 0.25);
 		}
 		50% {
 			transform: translateY(6px);
-			border-color: rgba(0, 242, 195, 0.65);
+		}
+	}
+	@keyframes cue-pulse {
+		0%,
+		100% {
+			opacity: 0;
+		}
+		50% {
+			opacity: 1;
 		}
 	}
 	.scroll-cue:focus-visible {
@@ -3146,7 +3313,8 @@
 		.count-num {
 			animation: none;
 		}
-		.cue-arrow {
+		.cue-arrow,
+		.cue-arrow::after {
 			animation: none;
 		}
 		.hero.shake {
