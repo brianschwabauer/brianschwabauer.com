@@ -32,7 +32,10 @@
 		og_description?: string;
 		/** OG image, relative or absolute. Falls back to the site-wide card. */
 		image?: string | null;
-		og_type?: 'website' | 'article';
+		/** The OG image's real size, when it is not a 1200x630 card. */
+		image_width?: number;
+		image_height?: number;
+		og_type?: 'website' | 'article' | 'video.other';
 		/**
 		 * Canonical path. Defaults to the current pathname WITHOUT the query
 		 * string: the home page's `?media=…` lightbox links and the blog's
@@ -55,6 +58,8 @@
 		description,
 		og_description,
 		image = null,
+		image_width = 1200,
+		image_height = 630,
 		og_type = 'website',
 		canonical,
 		published_time = null,
@@ -89,12 +94,12 @@
 	<meta property="og:title" content={title} />
 	<meta property="og:description" content={share_description} />
 	<meta property="og:image" content={image_url} />
-	<!-- Unconditional because every og:image this site emits is a 1200x630
-	     card: either the static site-wide one or a per-post card generated at
-	     /cdn/og/blog/*.jpg. Raw covers are never linked here — they are stored
-	     as AVIF, which the major scrapers cannot decode. -->
-	<meta property="og:image:width" content="1200" />
-	<meta property="og:image:height" content="630" />
+	<!-- Almost every og:image this site emits is a 1200x630 card: the static
+	     site-wide one or a per-post card generated at /cdn/og/blog/*.jpg. Film
+	     pages pass their poster's real size instead. Raw covers are never linked
+	     here — they are stored as AVIF, which the major scrapers cannot decode. -->
+	<meta property="og:image:width" content={String(image_width)} />
+	<meta property="og:image:height" content={String(image_height)} />
 	<meta property="og:image:type" content={image_type} />
 	<meta property="og:locale" content="en_US" />
 

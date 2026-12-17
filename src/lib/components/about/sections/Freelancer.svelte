@@ -8,6 +8,7 @@
 	import { Gallery, Video, type GalleryItem } from '@delightstack/components/media';
 	import { av1VideoSupported, upgradeGalleryItems } from '../media-variants';
 	import LightboxGallery from '../primitives/LightboxGallery.svelte';
+	import FilmPageLink from '../primitives/FilmPageLink.svelte';
 
 	const CDN = 'https://cdn.brianschwabauer.com/media/';
 
@@ -362,7 +363,10 @@
 						</svg>
 						<span>THE 2015 DEMO REEL</span>
 					</div>
-					<h3 class="reel-headline">Ten years of work. Ninety seconds.</h3>
+					<div class="reel-title-row">
+						<h3 class="reel-headline">Ten years of work. Ninety seconds.</h3>
+						<FilmPageLink media_key="2015-08-24_brian_demo_reel_2015" title="2015 demo reel" />
+					</div>
 					<p class="reel-copy">
 						By 2015 I had almost a decade behind me — short films, music videos, motion
 						graphics, VFX, wedding films, brand work. This is the reel I cut from all of
@@ -769,12 +773,19 @@
 		width: 14px;
 		height: 14px;
 	}
+	.reel-title-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.3rem 1.25rem;
+		margin: 0 0 0.7rem;
+	}
 	.reel-headline {
 		font-size: clamp(1.7rem, 3.4vw, 2.6rem);
 		font-weight: 900;
 		line-height: 1.05;
 		letter-spacing: -0.02em;
-		margin: 0 0 0.7rem;
+		margin: 0;
 	}
 	.reel-copy {
 		max-width: 46rem;

@@ -2,6 +2,7 @@
 	import SectionShell from '../primitives/SectionShell.svelte';
 	import YearMark from '../primitives/YearMark.svelte';
 	import Reveal from '../primitives/Reveal.svelte';
+	import FilmPageLink from '../primitives/FilmPageLink.svelte';
 	import LazyMedia from '../primitives/LazyMedia.svelte';
 	import FilmReel from '../primitives/FilmReel.svelte';
 	import DeletedScenes from '../primitives/DeletedScenes.svelte';
@@ -785,7 +786,10 @@
 		<div class="finale">
 			<Reveal>
 				<div class="finale-copy">
-					<h3 class="sub">Long Time No See (2011)</h3>
+					<div class="title-row">
+						<h3 class="sub">Long Time No See (2011)</h3>
+						<FilmPageLink media_key="2011-08-28_long_time_no_see" title="Long Time No See" />
+					</div>
 					<p>
 						Kevin and I were headed to different colleges, so we made what we thought was
 						our last film together that summer. A fish-out-of-water comedy about a guy
@@ -1564,6 +1568,18 @@
 		margin-block: clamp(6rem, 14vw, 10rem) clamp(3rem, 6vw, 5rem);
 		padding-top: clamp(2.5rem, 5vw, 4rem);
 		border-top: 1px solid oklch(from var(--red) l c h / 0.25);
+	}
+	/* The title and its quiet "Film page" link share a baseline; the link
+	   drops under the title when the line runs out. */
+	.title-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.3rem 1.25rem;
+		margin-bottom: 0.6rem;
+		.sub {
+			margin: 0;
+		}
 	}
 	.finale-copy p {
 		font-size: clamp(1.05rem, 1.5vw, 1.2rem);

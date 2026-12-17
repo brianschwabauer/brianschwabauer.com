@@ -2,6 +2,7 @@
 	import SectionShell from '../primitives/SectionShell.svelte';
 	import YearMark from '../primitives/YearMark.svelte';
 	import Reveal from '../primitives/Reveal.svelte';
+	import FilmPageLink from '../primitives/FilmPageLink.svelte';
 	import ArchiveFrame from '../primitives/ArchiveFrame.svelte';
 	import PeekGallery from '../primitives/PeekGallery.svelte';
 	import { Gallery, Video, type GalleryItem } from '@delightstack/components/media';
@@ -638,7 +639,10 @@
 		<div class="split-life" id="split-life">
 			<Reveal>
 				<div class="split-head">
-					<h3 class="sub">Split Life — a 48-hour film, in stereo (2015)</h3>
+					<div class="title-row">
+						<h3 class="sub">Split Life — a 48-hour film, in stereo (2015)</h3>
+						<FilmPageLink media_key="2015-04-12_split_life-sato_48" title="Split Life" />
+					</div>
 					<p>
 						<strong>SATO 48</strong>
 						is the region's 48-hour film race: you're handed a genre, a prop, and a line of
@@ -732,9 +736,12 @@
 		<Reveal>
 			<div class="legacy">
 				<div class="legacy-copy">
-					<h3 class="sub">
-						Legacy <span class="film-year">2015</span>
-					</h3>
+					<div class="title-row">
+						<h3 class="sub">
+							Legacy <span class="film-year">2015</span>
+						</h3>
+						<FilmPageLink media_key="2015-04-22_legacy" title="Legacy" />
+					</div>
 					<p>
 						A quiet 2-character short for my directing class that I wrote/directed/shot. A
 						husband obsessed with his career, a wife who wants him home. At the time, I
@@ -1206,6 +1213,18 @@
 		}
 	}
 
+	/* A title and its quiet "Film page" link share a baseline; the link drops
+	   under the title when the line runs out. */
+	.title-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.3rem 1.25rem;
+		margin-bottom: 0.6rem;
+		.sub {
+			margin: 0;
+		}
+	}
 	.film-year {
 		font-family: var(--font-mono);
 		font-size: 0.72rem;

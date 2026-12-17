@@ -2,6 +2,7 @@
 	import SectionShell from '../primitives/SectionShell.svelte';
 	import YearMark from '../primitives/YearMark.svelte';
 	import Reveal from '../primitives/Reveal.svelte';
+	import FilmPageLink from '../primitives/FilmPageLink.svelte';
 	import PeekGallery from '../primitives/PeekGallery.svelte';
 	import { Video, type GalleryItem } from '@delightstack/components/media';
 	import LightboxGallery from '../primitives/LightboxGallery.svelte';
@@ -649,11 +650,14 @@
 			</Reveal>
 			<Reveal variant="up" delay={120}>
 				<div class="full-film">
-					<div class="full-film-eyebrow">
-						<svg viewBox="0 0 24 24" aria-hidden="true">
-							<polygon points="6,4 22,12 6,20" fill="currentColor" />
-						</svg>
-						<span>WATCH THE FULL FILM · 15 MIN</span>
+					<div class="full-film-head">
+						<div class="full-film-eyebrow">
+							<svg viewBox="0 0 24 24" aria-hidden="true">
+								<polygon points="6,4 22,12 6,20" fill="currentColor" />
+							</svg>
+							<span>WATCH THE FULL FILM · 15 MIN</span>
+						</div>
+						<FilmPageLink media_key="2014-06-04_what_makes_us_human" title="What Makes Us Human" />
 					</div>
 					<Video
 						src="https://cdn.brianschwabauer.com/media/2014-06-04_what_makes_us_human/master.m3u8"
@@ -1051,6 +1055,19 @@
 		letter-spacing: 0.32em;
 		color: #00f2c3;
 		margin-bottom: 0.8rem;
+	}
+	/* The caption and the quiet "Film page" link the other inline films carry
+	   beside their titles; the link drops under the caption when the line
+	   runs out. */
+	.full-film-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.3rem 1.25rem;
+		margin-bottom: 0.8rem;
+		.full-film-eyebrow {
+			margin-bottom: 0;
+		}
 	}
 	.full-film-eyebrow svg {
 		width: 14px;

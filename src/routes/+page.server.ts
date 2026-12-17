@@ -1,5 +1,6 @@
 import type { PageServerLoad } from './$types';
 import { buildSeededField } from '#lib/components/about/starfield-build.ts';
+import { filmPageKeys } from '#lib/server/films.ts';
 
 export const load: PageServerLoad = async ({ request }) => {
 	// Detect a phone from the User-Agent so the starfield seed can be placed
@@ -19,5 +20,7 @@ export const load: PageServerLoad = async ({ request }) => {
 	// finished stars — it never re-derives them, so the 503-name image pool
 	// stays out of the initial client bundle entirely.
 	const starField = buildSeededField(starSeed, isMobile);
-	return { isMobile, starField };
+	// Which films playing in the lightboxes have a page of their own (media key →
+	// slug). Only those films, so a film kept off /films never reaches the client.
+	return { isMobile, starField, film_pages: filmPageKeys() };
 };

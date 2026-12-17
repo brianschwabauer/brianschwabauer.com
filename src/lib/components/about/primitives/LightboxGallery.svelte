@@ -5,9 +5,11 @@
 	import {
 		Gallery,
 		type GalleryItem,
+		type GalleryItemAction,
 		type GalleryDisplay,
 	} from '@delightstack/components/media';
 	import { av1VideoSupported, upgradeGalleryItems } from '../media-variants';
+	import FilmPageIcon from './FilmPageIcon.svelte';
 
 	/**
 	 * A deep-linkable wrapper around the delightstack lightbox `Gallery`.
@@ -70,6 +72,24 @@
 				: item,
 		),
 	);
+
+	// A film that has its own page gets a "Film page" action beside the
+	// lightbox's close button. The home page's load hands over the media keys of
+	// those films only (`film_pages`, media key → slug), so a film without a
+	// page never reaches the client. Elsewhere (the archive) the map is absent
+	// and nothing changes.
+	const film_pages = $derived(page.data.film_pages as Record<string, string> | undefined);
+	const actions = $derived.by(() => {
+		if (!film_pages) return undefined;
+		const per_item = items.map((item): GalleryItemAction[] => {
+			if (!item || typeof item !== 'object' || item.type !== 'video') return [];
+			const key = /\/media\/([^/]+)\/master\.m3u8$/.exec(item.src ?? '')?.[1];
+			const slug = key && film_pages[key];
+			if (!slug) return [];
+			return [{ icon: FilmPageIcon, tooltip: 'Film page', href: `/films/${slug}` }];
+		});
+		return per_item.some((list) => list.length) ? per_item : undefined;
+	});
 
 	let inner = $state<ReturnType<typeof Gallery>>();
 
@@ -199,6 +219,8 @@
 	items={displayItems}
 	{display}
 	{meta_display_fullscreen}
+	{actions}
+	action_display="none"
 	custom={clipSlide}
 	{...rest} />
 
