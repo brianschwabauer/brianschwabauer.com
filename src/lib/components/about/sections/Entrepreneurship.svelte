@@ -333,8 +333,7 @@
 				<h3 class="lessons-title">The post-mortem</h3>
 				<p>
 					For the most part, these products weren't successes. The failures weren't solely
-					on me — I built them in partnership with others. I did however learn a lot of
-					lessons.
+					on me — I built them in partnership with others.
 				</p>
 				<p>
 					TapNotion was a decent product that nobody ever paid for, and I still can't
@@ -343,7 +342,6 @@
 					problem people actually feel isn't a marketing problem — it's the wrong idea,
 					executed well.
 				</p>
-				<p>Every one of them donated lessons to my next project.</p>
 			</aside>
 		</Reveal>
 	</div>

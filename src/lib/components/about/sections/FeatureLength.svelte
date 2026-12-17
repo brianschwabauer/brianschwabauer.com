@@ -253,9 +253,8 @@
 				<h3 class="sub">Power Rangers 360 (2007)</h3>
 				<p>
 					Thirty minutes long. Our first "feature". The blue ranger goes rogue, joins the
-					villain Vino, fights the red ranger, and dies in his arms. Not a good film. But
-					it taught us to aim way past what we could actually pull off — a habit that
-					never wore off.
+					villain Vino, fights the red ranger, and dies in his arms. It is not a good
+					film.
 				</p>
 				<p>
 					We held the film premiere in my backyard after sundown. We put white bed sheets

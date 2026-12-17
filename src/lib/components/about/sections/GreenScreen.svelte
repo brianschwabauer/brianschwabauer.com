@@ -440,15 +440,6 @@
 				</Reveal>
 			</div>
 		</div>
-
-		<Reveal>
-			<div class="closing">
-				<p>
-					This was the pattern: pick an effect we'd never done, dive in with no research
-					and no tutorials, and learn by failing in public.
-				</p>
-			</div>
-		</Reveal>
 	</div>
 
 	<LightboxGallery
@@ -747,8 +738,10 @@
 	/* Two horizontal cards across the full container: the players stay small
 	   (under half of each card), so the pair reads as the secondary beat
 	   without leaving a third of the row empty. */
+	/* The chapter ends on the pair: no bottom margin on top of the section's
+	   own padding, so the gap to 2008 matches the other chapter breaks. */
 	.spots {
-		margin: 4rem 0;
+		margin: 4rem 0 0;
 	}
 	.spots-eyebrow {
 		margin: 0 0 1rem;
@@ -807,15 +800,6 @@
 		color: #22ff90;
 	}
 
-	.closing {
-		max-width: 44rem;
-		margin-inline: auto;
-	}
-	.closing p {
-		font-size: clamp(1.05rem, 1.5vw, 1.25rem);
-		line-height: 1.65;
-		margin-bottom: 1rem;
-	}
 	.pac-tunnel {
 		--pac-size: clamp(220px, 30vw, 400px);
 		--stage-height: calc(var(--pac-size) + clamp(20px, 3vw, 48px));

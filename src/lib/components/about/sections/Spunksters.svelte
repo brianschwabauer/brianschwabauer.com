@@ -227,12 +227,8 @@
 							to work. It worked.
 						</p>
 						<p class="aside">
-							I deeply believe in this: live life all the way through, even the parts that
-							don't matter. Backyard awards shows for ~40 people are silly — some might
-							say pointless. But there's something special about taking <strong>
-								"fun"
-							</strong>
-							seriously. Put in the effort — even for the things that don't matter.
+							The audience was about forty people in a backyard. The effort was not scaled
+							to match.
 						</p>
 					</div>
 					<div class="phone">

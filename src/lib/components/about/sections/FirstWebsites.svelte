@@ -338,7 +338,7 @@
 				</p>
 				<p>
 					But the loop felt the same as it does now: write something, refresh the browser,
-					see it on the screen. That feedback loop is the whole reason I do this.
+					see it on the screen.
 				</p>
 			</div>
 		</Reveal>
