@@ -3,6 +3,8 @@
 	import YearMark from '../primitives/YearMark.svelte';
 	import Reveal from '../primitives/Reveal.svelte';
 	import LazyMedia from '../primitives/LazyMedia.svelte';
+	import PlayFilm from '../primitives/PlayFilm.svelte';
+	import { openGame } from '#lib/components/games/game-modal.ts';
 	import { type GalleryItem } from '@delightstack/components/media';
 	import LightboxGallery from '../primitives/LightboxGallery.svelte';
 
@@ -310,6 +312,22 @@
 					</em>
 					It was magic. And I was hooked — I still am.
 				</p>
+				<div class="plays">
+					<PlayFilm
+						href="/games/shooter-pilot"
+						label="Play Shooter Pilot"
+						color="#ff66cc"
+						icon="none"
+						muted
+						onclick={(e) => openGame(e, 'shooter-pilot')} />
+					<PlayFilm
+						href="/games/street-fighter"
+						label="Play Street Fighter"
+						color="#ff66cc"
+						icon="none"
+						muted
+						onclick={(e) => openGame(e, 'street-fighter')} />
+				</div>
 			</Reveal>
 
 			<Reveal variant="up" delay={120}>
@@ -623,6 +641,14 @@
 		font-family: var(--font-mono);
 		font-size: 0.6rem;
 		letter-spacing: 0.18em;
+	}
+	/* The two games from the Calamity site, playable again. */
+	.plays {
+		--play-film-offset: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+		margin-top: 1.25rem;
 	}
 	.aside em {
 		font-style: italic;

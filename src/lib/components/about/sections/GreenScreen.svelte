@@ -5,6 +5,7 @@
 	import LazyMedia from '../primitives/LazyMedia.svelte';
 	import PeekGallery from '../primitives/PeekGallery.svelte';
 	import PlayFilm from '../primitives/PlayFilm.svelte';
+	import { openGame } from '#lib/components/games/game-modal.ts';
 	import { Video, type GalleryItem } from '@delightstack/components/media';
 	import LightboxGallery from '../primitives/LightboxGallery.svelte';
 	import { onScrollProgress } from '../primitives/scrollProgress';
@@ -303,12 +304,22 @@
 						eating animated faces. It was the first time I wrote code and watched it
 						become something on a screen.
 					</p>
-					<PlayFilm
-						label="Watch the short"
-						title="Pac-Attack (2008) — full short"
-						meta="2008"
-						color="#22ff90"
-						onclick={(e) => gallery?.open(5, e.currentTarget)} />
+					<div class="plays">
+						<PlayFilm
+							label="Watch the short"
+							title="Pac-Attack (2008) — full short"
+							meta="2008"
+							color="#22ff90"
+							onclick={(e) => gallery?.open(5, e.currentTarget)} />
+						<PlayFilm
+							href="/games/pac-attack"
+							label="Play it"
+							title="Pac-Attack, the Flash game"
+							color="#22ff90"
+							icon="none"
+							muted
+							onclick={(e) => openGame(e, 'pac-attack')} />
+					</div>
 				</Reveal>
 
 				<Reveal variant="right" delay={100}>
@@ -632,6 +643,14 @@
 	}
 	.pac-block {
 		margin: 0;
+	}
+	/* The film and the game it launched with, side by side under the copy. */
+	.plays {
+		--play-film-offset: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+		margin-top: 1.25rem;
 	}
 	.pac-grid {
 		display: grid;

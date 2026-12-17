@@ -26,9 +26,13 @@
 		 * Which transport control this is. `play` opens a film; `forward` skips
 		 * ahead, and gets the deck's double-triangle instead of the single one.
 		 * `arrow` and `down` are for links that go somewhere rather than play
-		 * something — a site, or another section of this page.
+		 * something — a site, or another section of this page. `none` leaves the
+		 * disc out, for a quiet text-only button.
 		 */
 		icon = 'play',
+		/** The secondary style: no fill, a neutral outline, the accent only on
+		 * hover. For the lesser action beside a primary one. */
+		muted = false,
 		/**
 		 * Render as a link rather than a button. A control that navigates *is* a
 		 * link — it should be middle-clickable, copyable and focus-ordered like
@@ -43,7 +47,8 @@
 		meta?: string;
 		title?: string;
 		color?: string;
-		icon?: 'play' | 'forward' | 'arrow' | 'down';
+		icon?: 'play' | 'forward' | 'arrow' | 'down' | 'none';
+		muted?: boolean;
 		href?: string;
 		target?: string;
 		rel?: string;
@@ -92,7 +97,7 @@
 {/snippet}
 
 {#snippet face()}
-	{#if !trailing}{@render disc()}{/if}
+	{#if !trailing && icon !== 'none'}{@render disc()}{/if}
 	<span class="label">{label}</span>
 	{#if meta}
 		<span class="meta">{meta}</span>
@@ -111,6 +116,8 @@
 			rel={rel || undefined}
 			class="play-film"
 			class:trailing
+			class:bare={icon === 'none'}
+			class:muted
 			aria-label={title ? `${label} — ${title}` : label}
 			{@attach ripple({ zIndex: 1 })}
 			{onclick}>
@@ -121,6 +128,8 @@
 			type="button"
 			class="play-film"
 			class:trailing
+			class:bare={icon === 'none'}
+			class:muted
 			aria-label={title ? `${label} — ${title}` : label}
 			{@attach ripple({ zIndex: 1 })}
 			{onclick}>
@@ -195,6 +204,24 @@
 		}
 		&:active {
 			translate: 0px 1px clamp(-10px, calc(0.2em - 12px), -2px);
+		}
+
+		/* No disc: even padding, and the disc's height kept so the button lines
+		   up with a disc-carrying one beside it. */
+		&.bare {
+			min-height: calc(1.9rem + 0.9rem + 2px);
+			padding-inline: 1.1rem;
+		}
+		&.muted {
+			border-color: oklch(1 0 0 / 0.16);
+			background: transparent;
+			color: oklch(from var(--tone) l calc(c * 0.35) h / 0.75);
+		}
+		&.muted:hover {
+			transition: translate 200ms ease; /* colors snap in; the press still animates */
+			border-color: oklch(from var(--accent) l c h / 0.5);
+			background: oklch(from var(--accent) l c h / 0.06);
+			color: var(--tone);
 		}
 		&:focus-visible {
 			outline: 2px solid var(--tone);

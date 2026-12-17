@@ -12,6 +12,7 @@
 	import EmptyYearMark from '#lib/components/about/primitives/EmptyYearMark.svelte';
 	import YearCycler from '#lib/components/about/primitives/YearCycler.svelte';
 	import RootNavDropdown from '#lib/components/layout/RootNavDropdown.svelte';
+	import GameModalHost from '#lib/components/games/GameModalHost.svelte';
 	import { governClips } from '#lib/components/about/clip-governor.ts';
 	import Seo from '#lib/components/Seo.svelte';
 	import { SITE_URL, SITE_NAME, AUTHOR_NAME, SAME_AS, absoluteUrl } from '#lib/seo.ts';
@@ -241,6 +242,9 @@
 {/snippet}
 
 <RootNavDropdown />
+<!-- The chapters' game links open here (`?game=<slug>`); the dialog itself
+     loads on the first open. -->
+<GameModalHost />
 
 <!-- governClips: clips away from the screen are held (paused, or a frozen
      frame) on every device. On phones, only the couple of animated clips
