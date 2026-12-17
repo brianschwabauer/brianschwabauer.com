@@ -25,10 +25,10 @@
 		"@auth/core": "^0.41.3",
 		"@auth/sveltekit": "^1.11.3",
 		"@cloudflare/containers": "^0.3.7",
-		"@delightstack/components": "^2.6.1",
+		"@delightstack/components": "^2.8.0",
 		"@delightstack/images": "^1.1.15",
 		"@delightstack/styles": "^1.4.1",
-		"@delightstack/utilities": "^1.4.1",
+		"@delightstack/utilities": "^1.5.0",
 		"@orama/orama": "^3.1.18",
 		"@resvg/resvg-wasm": "^2.6.2",
 		"@tiptap/core": "^3.33.0",
@@ -39,6 +39,7 @@
 		"hls.js": "^1.7.4",
 		"mediabunny": "^1.65.2",
 		"satori": "0.32.0",
+		"three": "^0.187.0",
 		"thumbhash": "^0.1.1"
 	},
 	"devDependencies": {
