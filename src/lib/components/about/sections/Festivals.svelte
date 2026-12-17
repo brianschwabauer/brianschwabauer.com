@@ -318,6 +318,15 @@
 	let firing = $state(false);
 	let armed = $state(false);
 	let on_air = $state(false);
+	/*
+	 * The home page keeps the monitor folded away until GO LIVE: the rack is the
+	 * story and the picture is the payoff, so it only takes up room once someone
+	 * asks for it. It opens as the pulse arrives. The Extended Cut shows it
+	 * from the start.
+	 */
+	let monitor_open = $state(extended);
+	/** Set once the monitor has finished opening, so its shadow is no longer clipped. */
+	let monitor_settled = $state(extended);
 
 	/** 4 cables × 150ms apart, each 380ms long. */
 	const TRAVEL = 4 * 150 + 380;
@@ -326,12 +335,15 @@
 		if (armed) return;
 		armed = true;
 		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			monitor_open = true;
+			monitor_settled = true;
 			rig_player?.play();
 			return;
 		}
 		firing = true;
 		setTimeout(() => {
 			firing = false;
+			monitor_open = true;
 			rig_player?.play();
 		}, TRAVEL);
 	}
@@ -656,20 +668,35 @@
 									</button>
 								{/if}
 							</div>
-							<div class="screen">
-								<Video
-									bind:player={rig_player}
-									src="https://cdn.brianschwabauer.com/media/2011-01-14_ksms_live_broadcast-boys_basketball_vs_smnw-broadcast_beginning_clip/master.m3u8"
-									poster="https://cdn.brianschwabauer.com/media/2011-01-14_ksms_live_broadcast-boys_basketball_vs_smnw-broadcast_beginning_clip/poster.jpg"
-									title="KSMS live broadcast · basketball vs SM-NW (2011)"
-									aspect_ratio="16 / 9"
-									preload="none"
-									onplay={() => {
-										armed = true;
-										on_air = true;
-									}}
-									onpause={() => (on_air = false)}
-									onended={() => (on_air = false)} />
+							<div
+								class="monitor"
+								class:open={monitor_open}
+								class:settled={monitor_settled}
+								inert={!monitor_open}
+								ontransitionend={(e) => {
+									if (
+										e.target === e.currentTarget &&
+										e.propertyName === 'grid-template-rows'
+									)
+										monitor_settled = true;
+								}}>
+								<div class="monitor-inner">
+									<div class="screen">
+										<Video
+											bind:player={rig_player}
+											src="https://cdn.brianschwabauer.com/media/2011-01-14_ksms_live_broadcast-boys_basketball_vs_smnw-broadcast_beginning_clip/master.m3u8"
+											poster="https://cdn.brianschwabauer.com/media/2011-01-14_ksms_live_broadcast-boys_basketball_vs_smnw-broadcast_beginning_clip/poster.jpg"
+											title="KSMS live broadcast · basketball vs SM-NW (2011)"
+											aspect_ratio="16 / 9"
+											preload="none"
+											onplay={() => {
+												armed = true;
+												on_air = true;
+											}}
+											onpause={() => (on_air = false)}
+											onended={() => (on_air = false)} />
+									</div>
+								</div>
 							</div>
 						</div>
 					</div>
@@ -1274,18 +1301,25 @@
 		   hop up the instant you press the thing above it. */
 		min-height: 2.2rem;
 	}
+	/* On a phone the row is tight: the label and the button keep their one
+	   line, and only the source text wraps. */
 	.program-label {
+		flex: none;
+		white-space: nowrap;
 		font-size: 0.72rem;
 		letter-spacing: 0.28em;
 		text-transform: uppercase;
 		font-weight: 700;
 	}
 	.program-src {
+		min-width: 0;
 		font-size: 0.68rem;
 		letter-spacing: 0.06em;
 		opacity: 0.5;
 	}
 	.golive {
+		flex: none;
+		white-space: nowrap;
 		margin-left: auto;
 		position: relative;
 		overflow: hidden;
@@ -1318,6 +1352,36 @@
 	.golive:focus-visible {
 		outline: 2px solid var(--gold);
 		outline-offset: 3px;
+	}
+
+	/* Folded to nothing until GO LIVE on the home page, then it rolls open. The
+	   inner box clips the picture while the row grows; once it is open the
+	   clip comes off so the screen's shadow shows. */
+	.monitor {
+		display: grid;
+		grid-template-rows: 0fr;
+		opacity: 0;
+		transition:
+			grid-template-rows 650ms cubic-bezier(0.25, 1, 0.5, 1),
+			opacity 300ms ease;
+
+		&.open {
+			grid-template-rows: 1fr;
+			opacity: 1;
+		}
+	}
+	.monitor-inner {
+		min-height: 0;
+		overflow: clip;
+
+		.monitor.settled & {
+			overflow: visible;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.monitor {
+			transition: none;
+		}
 	}
 
 	/* Every player in the section carries the same corners and lift, so a film
