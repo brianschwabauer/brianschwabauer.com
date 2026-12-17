@@ -177,7 +177,9 @@
 
 	async function navigate(hit: Hit) {
 		close();
-		if (hit.type === 'home') {
+		// Home chapters scroll to their section; the game and film pages are 'home'
+		// entries too, but pages of their own, so they navigate like any other link.
+		if (hit.type === 'home' && hit.url.startsWith('/#')) {
 			const hashIndex = hit.url.indexOf('#');
 			const id = hashIndex >= 0 ? hit.url.slice(hashIndex + 1) : '';
 			if (page.url.pathname !== '/') {

@@ -1,6 +1,8 @@
 import type { RequestHandler } from './$types';
 import { listLatest } from '#lib/server/blog.ts';
 import { env } from 'cloudflare:workers';
+import { GAMES } from '#lib/games/catalog.ts';
+import { PAGE_FILMS } from '#lib/server/films.ts';
 
 // Dynamic sitemap — static pages plus every published blog post. Post slugs
 // are slugified (safe characters only), so no XML escaping is required here.
@@ -12,6 +14,15 @@ export const GET: RequestHandler = async ({ url }) => {
 		`\t<url>\n\t\t<loc>${siteUrl}/</loc>\n\t\t<priority>1.0</priority>\n\t</url>`,
 		`\t<url>\n\t\t<loc>${siteUrl}/blog</loc>\n\t\t<priority>0.8</priority>\n\t</url>`,
 		`\t<url>\n\t\t<loc>${siteUrl}/contact</loc>\n\t\t<priority>0.7</priority>\n\t</url>`,
+		...GAMES.map(
+			(game) =>
+				`\t<url>\n\t\t<loc>${siteUrl}/games/${game.slug}</loc>\n\t\t<priority>0.5</priority>\n\t</url>`,
+		),
+		`\t<url>\n\t\t<loc>${siteUrl}/hall-view</loc>\n\t\t<priority>0.5</priority>\n\t</url>`,
+		...PAGE_FILMS.map(
+			(film) =>
+				`\t<url>\n\t\t<loc>${siteUrl}/films/${film.slug}</loc>\n\t\t<priority>0.6</priority>\n\t</url>`,
+		),
 		...posts.map((post) => {
 			const lastmod = new Date(
 				post.updatedAt || post.publishedAt || post.createdAt,

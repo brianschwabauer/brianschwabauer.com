@@ -1,7 +1,7 @@
 import { create, load, search, type AnyOrama, type Results } from '@orama/orama';
 import type { KVNamespace } from '@cloudflare/workers-types';
 import { indexSchema, type SearchEntry } from '#lib/search.ts';
-import { readPersistedIndex, rebuildIndex } from './searchIndex';
+import { readPersistedIndex } from './searchIndex';
 
 /**
  * Smart 404 fallback: take the unmatched pathname, treat its slug as a search
@@ -37,12 +37,7 @@ export function invalidateFuzzyCache(): void {
 async function getIndex(kv: KVNamespace): Promise<AnyOrama | null> {
 	const now = Date.now();
 	if (cachedDb && now - cachedAt < CACHE_TTL_MS) return cachedDb;
-	let persisted = await readPersistedIndex(kv);
-	if (!persisted) {
-		await rebuildIndex(kv);
-		persisted = await readPersistedIndex(kv);
-	}
-	if (!persisted) return null;
+	const persisted = await readPersistedIndex(kv);
 	const db = create({ schema: indexSchema });
 	load(db, JSON.parse(persisted));
 	cachedDb = db;
