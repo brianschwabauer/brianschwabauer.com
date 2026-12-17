@@ -14,6 +14,11 @@
 	"compatibility_flags": ["nodejs_compat"],
 	"account_id": "92cb4bb9b2a55d24f5688f2f61864079",
 
+	// Reachable only through the main worker's IMAGE_PROCESSOR service binding.
+	// The routes trust their caller, so no public workers.dev or preview URL.
+	"workers_dev": false,
+	"preview_urls": false,
+
 	// The project's 5210–5219 block (`system dev ports`). Wrangler's defaults
 	// (8787 / inspector 9229) collide with every other wrangler project.
 	// `pnpm dev:images` passes both from DEV_PORT (+1, +2), which overrides
