@@ -29,6 +29,14 @@
 	});
 
 	const isRootPage = $derived(page.url.pathname === '/');
+	// The rebuilt games (/games/*), the film pages (/films/*) and Hall View
+	// play in the home page's dark world.
+	const isDarkPage = $derived(
+		isRootPage ||
+			page.url.pathname.startsWith('/games/') ||
+			page.url.pathname.startsWith('/films/') ||
+			page.url.pathname === '/hall-view',
+	);
 	const isAdminPage = $derived(page.url.pathname.startsWith('/admin'));
 
 	// Routes that must never reach a search index: the admin surface, the
@@ -51,7 +59,12 @@
 		const path = page.url.pathname;
 		if (path === '/admin' || path.startsWith('/admin/')) {
 			theme.forceTheme(null);
-		} else if (path === '/') {
+		} else if (
+			path === '/' ||
+			path.startsWith('/games/') ||
+			path.startsWith('/films/') ||
+			path === '/hall-view'
+		) {
 			theme.forceTheme('dark');
 		} else {
 			theme.forceTheme('light');
@@ -111,13 +124,13 @@
 
 <div class="app">
 	{#if !isAdminPage}
-		<Header invertLogo={isRootPage} />
+		<Header invertLogo={isDarkPage} />
 	{/if}
 	<main class:flush={isRootPage} class:admin={isAdminPage}>
 		{@render children()}
 	</main>
 	{#if !isAdminPage}
-		<Footer invertLogo={isRootPage} />
+		<Footer invertLogo={isDarkPage} />
 	{/if}
 </div>
 
