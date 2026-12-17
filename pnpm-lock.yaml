@@ -24,17 +24,17 @@ importers:
         specifier: ^0.3.7
         version: 0.3.7
       '@delightstack/components':
-        specifier: ^2.1.2
-        version: 2.1.2(@delightstack/styles@1.3.1)(hls.js@1.7.4)(svelte@5.57.3)
+        specifier: ^2.6.1
+        version: 2.6.1(@delightstack/styles@1.4.1)(hls.js@1.7.4)(svelte@5.57.3)
       '@delightstack/images':
         specifier: ^1.1.15
         version: 1.1.15(svelte@5.57.3)
       '@delightstack/styles':
-        specifier: ^1.3.1
-        version: 1.3.1
+        specifier: ^1.4.1
+        version: 1.4.1
       '@delightstack/utilities':
-        specifier: ^1.3.0
-        version: 1.3.0(svelte@5.57.3)
+        specifier: ^1.4.1
+        version: 1.4.1(svelte@5.57.3)
       '@orama/orama':
         specifier: ^3.1.18
         version: 3.1.18
@@ -216,11 +216,11 @@ packages:
   '@daybrush/utils@1.13.0':
     resolution: {integrity: sha512-ALK12C6SQNNHw1enXK+UO8bdyQ+jaWNQ1Af7Z3FNxeAwjYhQT7do+TRE4RASAJ3ObaS2+TJ7TXR3oz2Gzbw0PQ==}
 
-  '@delightstack/components@2.1.2':
-    resolution: {integrity: sha512-sf6ZW+EApNXJrGslyew6qLFZUEq3raDP5VIOqcR/Nie/sUQLeuvbcXBtDM+zirR5JGk8BwsNFFVhv4XJlJxHWA==}
+  '@delightstack/components@2.6.1':
+    resolution: {integrity: sha512-a3mpkuDjdvrA5P+sBReapmDjfdbduuo7h3Zug197qbzLGKhXLClLHg7slWhtMvX7IoHxfpaPeSr9qOLhEcwKEg==}
     hasBin: true
     peerDependencies:
-      '@delightstack/styles': ^1.3.1
+      '@delightstack/styles': ^1.4.1
       hls.js: '>=1.4.0'
       pdfjs-dist: '>=4.0.0'
       svelte: ^5.36.0
@@ -241,17 +241,22 @@ packages:
       svelte:
         optional: true
 
-  '@delightstack/diff@1.1.1':
-    resolution: {integrity: sha512-AtTyEAfmwaawHgTjGuZf60aeYH2WfpOmr9nR2dZLpvd7FgxQGUjeokbc0sv5+8PvOCWKJb9nezRoV+n3gXxrUA==}
+  '@delightstack/diff@1.1.2':
+    resolution: {integrity: sha512-p1ct17VEA2LdEYrMt9y7TRm4TZdMFGfDB8IjJ+HBIGn8RX1mD8T0BjBH8r6qKtloa9gGgE5N1XUwDy5V87Odmg==}
 
   '@delightstack/images@1.1.15':
     resolution: {integrity: sha512-fdW9cYffkdWPfY4spnt0qheRfpt0jxdxriF0wbhDC6s0GQsbnc07AirpXOG2Ls8IWLsPYw6Af9SK4ZLGzTnEWQ==}
 
-  '@delightstack/styles@1.3.1':
-    resolution: {integrity: sha512-CfC9pYO8mXicfLm/N3JXqBAwkssYE0v0bNbBmXCkr4ELTsEc+Q6qzT4pOAxvSq48iTzQrz98+kOGkwS+20+2+A==}
+  '@delightstack/styles@1.4.1':
+    resolution: {integrity: sha512-i0Jpkjg9i2W8vcD+ZsEnvNM1Tde+Hqqs+sPGzyTtLsCDZUO3lWQI7lVCrBoXzdFTswxeIpzpEcJVXao6keY01g==}
 
   '@delightstack/utilities@1.3.0':
     resolution: {integrity: sha512-7Xbh9IIWCGomEvPzTb3MLZqEcVDWgKWmn0Me2orEQrI2A12wyHoeBw1TuOyhkJrMskNkYVY038Hx+aUwaOWkrQ==}
+    peerDependencies:
+      svelte: ^5.36.0
+
+  '@delightstack/utilities@1.4.1':
+    resolution: {integrity: sha512-jjR0Tvvn13oOOBSviCsQtp9uqy+lHNtbDOhyehDjxI2Our0POdd0qfGXeQv1bhYLEate9Px4xOWPdx3lLlDdkQ==}
     peerDependencies:
       svelte: ^5.36.0
 
@@ -2049,11 +2054,11 @@ snapshots:
 
   '@daybrush/utils@1.13.0': {}
 
-  '@delightstack/components@2.1.2(@delightstack/styles@1.3.1)(hls.js@1.7.4)(svelte@5.57.3)':
+  '@delightstack/components@2.6.1(@delightstack/styles@1.4.1)(hls.js@1.7.4)(svelte@5.57.3)':
     dependencies:
-      '@delightstack/diff': 1.1.1
-      '@delightstack/styles': 1.3.1
-      '@delightstack/utilities': 1.3.0(svelte@5.57.3)
+      '@delightstack/diff': 1.1.2
+      '@delightstack/styles': 1.4.1
+      '@delightstack/utilities': 1.4.1(svelte@5.57.3)
       svelte: 5.57.3
       thumbhash: 0.1.1
     optionalDependencies:
@@ -2067,7 +2072,7 @@ snapshots:
     optionalDependencies:
       svelte: 5.57.3
 
-  '@delightstack/diff@1.1.1': {}
+  '@delightstack/diff@1.1.2': {}
 
   '@delightstack/images@1.1.15(svelte@5.57.3)':
     dependencies:
@@ -2079,7 +2084,7 @@ snapshots:
     transitivePeerDependencies:
       - svelte
 
-  '@delightstack/styles@1.3.1': {}
+  '@delightstack/styles@1.4.1': {}
 
   '@delightstack/utilities@1.3.0(svelte@5.57.3)':
     dependencies:
@@ -2089,6 +2094,14 @@ snapshots:
       selecto: 1.26.3
       svelte: 5.57.3
       zod: 4.6.7
+
+  '@delightstack/utilities@1.4.1(svelte@5.57.3)':
+    dependencies:
+      '@shopify/draggable': 1.2.1
+      dequal: 2.0.3
+      focus-trap: 7.8.0
+      selecto: 1.26.3
+      svelte: 5.57.3
 
   '@egjs/children-differ@1.0.1':
     dependencies:
