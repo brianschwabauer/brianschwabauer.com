@@ -1505,9 +1505,39 @@
 		gap: 1rem;
 		margin: 2.5rem 0;
 	}
+	/* Too narrow for three across: a swipeable row instead of three stacked
+	   cards, edge to edge, with the next card peeking in from the right. The
+	   block padding leaves room for the hover lift. */
 	@media (max-width: 900px) {
 		.control-room {
-			grid-template-columns: 1fr;
+			grid-template-columns: none;
+			grid-auto-flow: column;
+			grid-auto-columns: min(82%, 22rem);
+			width: 100vw;
+			margin-inline: calc(50% - 50vw);
+			padding: 4px var(--cr-edge) 1rem;
+			box-sizing: border-box;
+			overflow-x: auto;
+			overscroll-behavior-x: contain;
+			scroll-snap-type: x mandatory;
+			scroll-padding-inline: var(--cr-edge);
+			scrollbar-width: none;
+			--cr-edge: clamp(1rem, 5vw, 2rem);
+			> :global(*) {
+				scroll-snap-align: start;
+			}
+			/* Cards that start off to the side would otherwise rise into place
+			   mid-swipe; in a row they're simply there. */
+			> :global(.reveal:not(.visible)) {
+				opacity: 1;
+				transform: none;
+			}
+			/* Every card the row's height, so the short ones don't leave a gap
+			   under themselves. */
+			.cr-card {
+				height: 100%;
+				box-sizing: border-box;
+			}
 		}
 	}
 	.cr-card {
