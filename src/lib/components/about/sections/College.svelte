@@ -5,10 +5,11 @@
 	import FilmPageLink from '../primitives/FilmPageLink.svelte';
 	import ArchiveFrame from '../primitives/ArchiveFrame.svelte';
 	import PeekGallery from '../primitives/PeekGallery.svelte';
-	import { Gallery, Video, type GalleryItem } from '@delightstack/components/media';
+	import { Carousel, Video, type GalleryItem } from '@delightstack/components/media';
+	import { fade } from 'svelte/transition';
 	import { Modal, Portal } from '@delightstack/components';
 	import { ripple } from '@delightstack/utilities';
-	import { upgradeGalleryItems } from '../media-variants';
+	import { imgSrcset, upgradeGalleryItems } from '../media-variants';
 	import LightboxGallery from '../primitives/LightboxGallery.svelte';
 	import Shelf, { type ShelfItem } from '../primitives/Shelf.svelte';
 	import ExtendedCutLink from '../primitives/ExtendedCutLink.svelte';
@@ -370,14 +371,17 @@
 
 	// The finished frame first, then the rig that made it — the whole NODE
 	// production in one slider, sitting where the still frame used to.
+	const PANORAMA_SRC =
+		'https://cdn.brianschwabauer.com/media/2014-03-18_art_300_project-node-360_short_film_panorama_equirectangular.avif';
 	const nodeImages: GalleryItem[] = [
 		{
 			type: 'image',
-			src: 'https://cdn.brianschwabauer.com/media/2014-03-18_art_300_project-node-360_short_film_panorama_equirectangular.avif',
+			src: PANORAMA_SRC,
 			width: 2048,
 			height: 1024,
-			caption: 'The stitched equirectangular panorama',
+			caption: 'The stitched 360° panorama',
 			alt: 'NODE — equirectangular panorama still',
+			panorama: true,
 		},
 		{
 			type: 'image',
@@ -412,6 +416,73 @@
 			alt: 'NODE behind the scenes — the whole cast',
 		},
 	];
+
+	/*
+	 * NODE's slider: the panorama first, as a 360 you drag to look around, then
+	 * the behind-the-scenes photos. The Carousel leaves the panorama slide to its
+	 * own drag, so that slide doesn't swipe; the thumbnails and arrows underneath
+	 * are the way off it.
+	 */
+	const node_slides = upgradeGalleryItems(nodeImages, false);
+	let node_carousel = $state<ReturnType<typeof Carousel>>();
+	let node_index = $state(0);
+	let node_gallery = $state<ReturnType<typeof LightboxGallery>>();
+	/** Shows until the reader first drags the panorama. */
+	let node_hint = $state(true);
+	/*
+	 * The panorama brings three.js and a 2048px texture with it, and every
+	 * section mounts once the page is idle. So the slider only mounts once the
+	 * stage comes near the screen; until then it holds a still of the panorama.
+	 */
+	let node_near = $state(false);
+
+	function goNode(i: number) {
+		const next = (i + nodeImages.length) % nodeImages.length;
+		if (next === node_index) return;
+		node_carousel?.goToSlide(
+			next,
+			next > node_index ? 'forwards' : 'backwards',
+			'button',
+		);
+	}
+
+	/*
+	 * Pressing the panorama retires the hint. A tap on a photo opens it
+	 * fullscreen, but a press that moved was a swipe, and the panorama only
+	 * opens from the fullscreen button so a drag never throws it open.
+	 */
+	function nodeStage(el: HTMLElement) {
+		let x = 0;
+		let y = 0;
+		const onControl = (e: Event) =>
+			e.target instanceof Element && !!e.target.closest('button');
+		const down = (e: PointerEvent) => {
+			x = e.clientX;
+			y = e.clientY;
+			if (node_index === 0 && !onControl(e)) node_hint = false;
+		};
+		const click = (e: MouseEvent) => {
+			if (node_index === 0 || onControl(e)) return;
+			if (Math.hypot(e.clientX - x, e.clientY - y) > 6) return;
+			node_gallery?.open(node_index, el);
+		};
+		el.addEventListener('pointerdown', down, { capture: true });
+		el.addEventListener('click', click);
+		const near = new IntersectionObserver(
+			(entries) => {
+				if (!entries.some((entry) => entry.isIntersecting)) return;
+				node_near = true;
+				near.disconnect();
+			},
+			{ rootMargin: '600px 0px' },
+		);
+		near.observe(el);
+		return () => {
+			el.removeEventListener('pointerdown', down, { capture: true });
+			el.removeEventListener('click', click);
+			near.disconnect();
+		};
+	}
 
 	const sectionExtras: GalleryItem[] = [
 		{
@@ -577,33 +648,26 @@
 				<div class="node-head">
 					<span class="lab-tag">EXPERIMENTAL</span>
 					<h3 class="sub">NODE — a 360° short film, in 2014</h3>
-					<p>
-						"Make something cool and impressive," our ART 300 professor said. So my group
-						made a
-						<strong>360-degree panoramic short film.</strong>
-						In 2014. When you couldn't buy a 360 camera, when YouTube didn't support 360 video,
-						when "360 rig" wasn't a thing you could rent.
-					</p>
 				</div>
 			</Reveal>
 
 			<Reveal variant="up" delay={100}>
+				<!-- The story and the steps share the left column, so the text reads
+				     top to bottom beside the slider instead of running wide above it. -->
 				<div class="node-rig">
 					<div class="rig-info">
-						<div class="rig-eyebrow">THE RIG</div>
+						<p class="node-intro">
+							"Make something cool and impressive," our ART 300 professor said. So my
+							group made a
+							<strong>360-degree panoramic short film.</strong>
+							In 2014. When you couldn't buy a 360 camera, when YouTube didn't support 360 video,
+							when "360 rig" wasn't a thing you could rent.
+						</p>
 						<ol class="rig-steps">
 							<li>Strap four GoPros to a square toothpaste box on a light stand.</li>
 							<li>
-								Box happens to be the perfect dimensions for 90° horizontal FOV per
-								camera.
-							</li>
-							<li>
 								Start all four cameras. Clap loudly. Use the audio waveform to sync them
 								all.
-							</li>
-							<li>
-								Act it out. The character moves through the space; the audience can look
-								anywhere.
 							</li>
 							<li>
 								Export each angle to PNG sequences. Photoshop's batch panorama-stitch each
@@ -627,12 +691,86 @@
 						</button>
 					</div>
 					<div class="node-gallery">
-						<Gallery
-							items={upgradeGalleryItems(nodeImages, false)}
-							display="slider"
-							aspect_ratio="16 / 10"
-							radius="2"
-							meta_display_fullscreen="always" />
+						<div class="node-stage" {@attach nodeStage}>
+							{#if node_near}
+								<Carousel
+									bind:this={node_carousel}
+									bind:slide={node_index}
+									inline
+									dismissable={false}
+									fit="cover"
+									items={node_slides}
+									style="touch-action: pan-y" />
+							{:else}
+								<img
+									class="stage-still"
+									src={PANORAMA_SRC}
+									srcset={imgSrcset(PANORAMA_SRC)}
+									sizes="(min-width: 769px) 50vw, 100vw"
+									alt="" />
+							{/if}
+							{#if node_index === 0 && node_hint}
+								<div
+									class="drag-hint"
+									aria-hidden="true"
+									transition:fade={{ duration: 200 }}>
+									<span class="drag-track"><span class="drag-dot"></span></span>
+									Drag to look around
+								</div>
+							{/if}
+							<button
+								type="button"
+								class="stage-expand"
+								aria-label="View fullscreen"
+								onclick={(e) => node_gallery?.open(node_index, e.currentTarget)}
+								{@attach ripple()}>
+								<svg viewBox="0 0 24 24" aria-hidden="true">
+									<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" />
+								</svg>
+							</button>
+						</div>
+						<div class="node-thumbs">
+							<button
+								type="button"
+								class="node-step"
+								aria-label="Previous picture"
+								onclick={() => goNode(node_index - 1)}
+								{@attach ripple()}>
+								<svg viewBox="0 0 24 24" aria-hidden="true">
+									<path d="M15 5l-7 7 7 7" />
+								</svg>
+							</button>
+							{#each nodeImages as item, i (i)}
+								{#if typeof item === 'object' && item.src}
+									<button
+										type="button"
+										class="node-thumb"
+										class:active={i === node_index}
+										aria-label={item.caption}
+										aria-current={i === node_index ? 'true' : undefined}
+										onclick={() => goNode(i)}
+										{@attach ripple()}>
+										<img
+											src={item.src}
+											srcset={imgSrcset(item.src)}
+											sizes="96px"
+											alt=""
+											loading="lazy" />
+										{#if item.panorama}<span class="badge">360°</span>{/if}
+									</button>
+								{/if}
+							{/each}
+							<button
+								type="button"
+								class="node-step"
+								aria-label="Next picture"
+								onclick={() => goNode(node_index + 1)}
+								{@attach ripple()}>
+								<svg viewBox="0 0 24 24" aria-hidden="true">
+									<path d="M9 5l7 7-7 7" />
+								</svg>
+							</button>
+						</div>
 					</div>
 				</div>
 			</Reveal>
@@ -786,6 +924,7 @@
 	</div>
 
 	<LightboxGallery key="college" items={sectionExtras} autoplay_video />
+	<LightboxGallery bind:this={node_gallery} key="college-node" items={nodeImages} />
 </SectionShell>
 
 <!-- Portaled to <body>: in place, the fixed-position modal would be captured
@@ -971,31 +1110,25 @@
 	.node-head {
 		max-width: 56rem;
 	}
-	.node-head p {
+	.node-intro {
 		line-height: 1.6;
-		margin-bottom: 1rem;
-	}
-	.node-head strong {
-		color: var(--violet-strong);
+		margin: 0 0 1rem;
+
+		strong {
+			color: var(--violet-strong);
+		}
 	}
 	.node-rig {
 		display: grid;
 		grid-template-columns: 1fr 1.4fr;
 		gap: clamp(1.5rem, 4vw, 3rem);
-		align-items: center;
-		margin: 2rem 0;
+		align-items: start;
+		margin: 1rem 0 2rem;
 	}
 	@media (max-width: 768px) {
 		.node-rig {
 			grid-template-columns: 1fr;
 		}
-	}
-	.rig-eyebrow {
-		font-family: var(--font-mono);
-		font-size: 0.72rem;
-		letter-spacing: 0.32em;
-		color: var(--violet-label);
-		margin-bottom: 0.6rem;
 	}
 	.rig-steps {
 		padding-left: 1.2rem;
@@ -1008,11 +1141,207 @@
 	   set the column's floor and push the layout wider than its track. */
 	.node-gallery {
 		min-width: 0;
-		/* The slider's inline controls are absolutely positioned at `top: 100%`,
-		   so they hang below the gallery box without adding to its height and
-		   would otherwise land on top of whatever follows. Reserve their row —
-		   3.5rem is the height the component gives them. */
-		padding-bottom: 3.5rem;
+		display: grid;
+		gap: 0.7rem;
+	}
+	/* 2:1, the panorama's own shape. The photos are 4:3 and crop to their
+	   middle, which keeps every subject in frame. */
+	.node-stage {
+		position: relative;
+		aspect-ratio: 2 / 1;
+		overflow: hidden;
+		border-radius: 12px;
+		background: #000;
+		box-shadow:
+			0 10px 30px rgba(0, 0, 0, 0.35),
+			0 2px 6px rgba(0, 0, 0, 0.25);
+
+		@supports (corner-shape: squircle) {
+			corner-shape: squircle;
+			border-radius: 24px;
+		}
+	}
+	.stage-still {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	/* Until the first drag: a dot swaying along a short track, the gesture
+	   itself, over the bottom of the panorama. */
+	.drag-hint {
+		position: absolute;
+		left: 50%;
+		bottom: 0.8rem;
+		z-index: 2;
+		display: flex;
+		align-items: center;
+		gap: 0.65rem;
+		translate: -50% 0;
+		padding: 0.45rem 0.85rem;
+		border-radius: 999px;
+		background: rgba(10, 6, 24, 0.6);
+		backdrop-filter: blur(6px);
+		color: #fff;
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
+		letter-spacing: 0.06em;
+		white-space: nowrap;
+		pointer-events: none;
+	}
+	.drag-track {
+		position: relative;
+		width: 2.4rem;
+		height: 2px;
+		border-radius: 1px;
+		background: rgba(255, 255, 255, 0.35);
+	}
+	.drag-dot {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		width: 10px;
+		height: 10px;
+		margin: -5px 0 0 -5px;
+		border-radius: 50%;
+		background: #fff;
+		animation: drag-sway 1.4s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+	}
+	@keyframes drag-sway {
+		from {
+			transform: translateX(-1rem);
+		}
+		to {
+			transform: translateX(1rem);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.drag-dot {
+			animation: none;
+		}
+	}
+	.stage-expand,
+	.node-step {
+		position: relative;
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 32px;
+		height: 32px;
+		margin: 0;
+		padding: 0;
+		overflow: hidden;
+		border: 1px solid rgba(255, 255, 255, 0.16);
+		border-radius: 50%;
+		background: rgba(10, 6, 24, 0.55);
+		color: rgba(255, 255, 255, 0.85);
+		cursor: pointer;
+		transition:
+			background-color 300ms ease,
+			border-color 300ms ease,
+			color 300ms ease,
+			scale 160ms ease;
+
+		svg {
+			width: 16px;
+			height: 16px;
+			fill: none;
+			stroke: currentColor;
+			stroke-width: 2;
+			stroke-linecap: round;
+			stroke-linejoin: round;
+		}
+		&:hover {
+			transition-duration: 0s;
+			background: oklch(from #7a4dff l c h / 0.75);
+			border-color: rgba(255, 255, 255, 0.32);
+			color: #fff;
+		}
+		&:active {
+			transition: scale 0s;
+			scale: 0.92;
+		}
+		&:focus-visible {
+			outline: 2px solid var(--violet-label);
+			outline-offset: 2px;
+		}
+	}
+	.stage-expand {
+		position: absolute;
+		top: 0.6rem;
+		right: 0.6rem;
+		z-index: 2;
+		backdrop-filter: blur(6px);
+
+		svg {
+			width: 14px;
+			height: 14px;
+		}
+	}
+	.node-thumbs {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.4rem;
+	}
+	.node-thumb {
+		position: relative;
+		flex: 1 1 0;
+		min-width: 0;
+		max-width: 5.5rem;
+		aspect-ratio: 4 / 3;
+		margin: 0;
+		padding: 0;
+		overflow: hidden;
+		border: 0;
+		border-radius: 6px;
+		background: #000;
+		opacity: 0.5;
+		outline: 2px solid transparent;
+		outline-offset: 2px;
+		cursor: pointer;
+		transition:
+			opacity 250ms ease,
+			outline-color 250ms ease,
+			scale 160ms ease;
+
+		@supports (corner-shape: squircle) {
+			corner-shape: squircle;
+			border-radius: 12px;
+		}
+		img {
+			display: block;
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+		}
+		&:hover {
+			transition-duration: 0s;
+			opacity: 0.85;
+		}
+		&:active {
+			transition: scale 0s;
+			scale: 0.95;
+		}
+		&.active {
+			opacity: 1;
+			outline-color: var(--violet-label);
+		}
+		&:focus-visible {
+			outline-color: #fff;
+		}
+	}
+	.badge {
+		position: absolute;
+		left: 3px;
+		bottom: 3px;
+		padding: 0.05rem 0.3rem;
+		border-radius: 4px;
+		background: rgba(0, 0, 0, 0.65);
+		color: #fff;
+		font-family: var(--font-mono);
+		font-size: 0.55rem;
+		letter-spacing: 0.04em;
 	}
 	/* Opens the archived viewer in a dialog: a compact outlined button in the
 	   section's violet, under the steps it caps off. */
