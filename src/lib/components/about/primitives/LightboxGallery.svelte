@@ -75,7 +75,9 @@
 
 	/** Slide index the URL says this gallery should show, or -1 when closed. */
 	const urlIndex = $derived.by(() => {
-		const params = page.url.searchParams;
+		// A shallow `goto` (ours, and Back/Forward through its entries) moves
+		// `page.shallow.url` and leaves `page.url` on the last real navigation.
+		const params = (page.shallow?.url ?? page.url).searchParams;
 		if (params.get('media') !== key || !items.length) return -1;
 		const i = Number.parseInt(params.get('i') ?? '0', 10);
 		if (!Number.isInteger(i) || i < 0) return 0;
