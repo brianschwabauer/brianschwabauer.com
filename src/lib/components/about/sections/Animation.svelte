@@ -8,8 +8,17 @@
 	import PinScrub from '../primitives/PinScrub.svelte';
 	import PinDrift from '../primitives/PinDrift.svelte';
 	import ScrubVideo from '../primitives/ScrubVideo.svelte';
-	import { type GalleryItem } from '@delightstack/components/media';
+	import {
+		Carousel,
+		type CarouselItem,
+		type GalleryItem,
+	} from '@delightstack/components/media';
+	import { ripple } from '@delightstack/utilities';
 	import LightboxGallery from '../primitives/LightboxGallery.svelte';
+	import { isExtendedCut } from '../extendedCut.ts';
+
+	// The Extended Cut shows every scene; the home page runs the shorter cut.
+	const extended = isExtendedCut();
 
 	// The whole Calamity shot list — the VFX frames first, then the behind-the-
 	// scenes shots of how the city was built and lit. They used to sit outside the
@@ -236,7 +245,95 @@
 		},
 	];
 	let gallery = $state<ReturnType<typeof LightboxGallery>>();
+	let calamity_gallery = $state<ReturnType<typeof LightboxGallery>>();
+
+	/*
+	 * The home page has no room for the Calamity grid, so the lead picture
+	 * becomes a reel of every shot: the walk cycle, then the grid's pictures.
+	 * Swipe it or use the arrows; a click opens the fullscreen viewer on the
+	 * picture's own set. Only the current slide and its neighbors are mounted,
+	 * so at most three pictures (most are animated clips) load or play.
+	 */
+	const REEL: GalleryItem[] = [sectionExtras[0], ...calamityImages];
+	const reel_slides: Partial<CarouselItem>[] = REEL.map((_, n) => ({
+		id: String(n),
+		// The Carousel skips items without a src; a custom slide never reads it.
+		src: String(n),
+		type: 'custom',
+		disable_zoom: true,
+	}));
+	let reel = $state<ReturnType<typeof Carousel>>();
+	let reel_index = $state(0);
+	let reel_el = $state<HTMLElement>();
+	/** Set once the reel comes near the screen; until then only slide one mounts. */
+	let reel_near = $state(false);
+
+	$effect(() => {
+		const el = reel_el;
+		if (!el || reel_near) return;
+		const obs = new IntersectionObserver(
+			(entries) => {
+				if (entries.some((entry) => entry.isIntersecting)) reel_near = true;
+			},
+			{ rootMargin: '600px 0px' },
+		);
+		obs.observe(el);
+		return () => obs.disconnect();
+	});
+
+	/** How many slides `n` sits from the current one, going round the loop. */
+	function reelDistance(n: number) {
+		const d = Math.abs(n - reel_index);
+		return Math.min(d, REEL.length - d);
+	}
+
+	function openReel(n: number, from: HTMLElement) {
+		if (n === 0) gallery?.open(0, from);
+		else calamity_gallery?.open(n - 1, from);
+	}
+
+	/*
+	 * A tap on the picture opens it fullscreen. The slide can't be a button:
+	 * the Carousel lets a press on a button through untouched, so it could
+	 * never be swiped. A press that moved is a swipe, not a tap.
+	 */
+	function tapToOpen(n: number) {
+		return (el: HTMLElement) => {
+			let x = 0;
+			let y = 0;
+			const down = (e: PointerEvent) => {
+				x = e.clientX;
+				y = e.clientY;
+			};
+			const click = (e: MouseEvent) => {
+				if (Math.hypot(e.clientX - x, e.clientY - y) > 6) return;
+				openReel(n, el);
+			};
+			el.addEventListener('pointerdown', down);
+			el.addEventListener('click', click);
+			return () => {
+				el.removeEventListener('pointerdown', down);
+				el.removeEventListener('click', click);
+			};
+		};
+	}
 </script>
+
+{#snippet reelSlide({ item }: { item: CarouselItem })}
+	{@const n = Number(item.id)}
+	{@const media = REEL[n]}
+	{#if typeof media === 'object' && media.src && (reelDistance(n) === 0 || (reel_near && reelDistance(n) === 1))}
+		<div class="reel-slide" {@attach tapToOpen(n)}>
+			<LazyMedia
+				src={media.src}
+				alt={media.alt}
+				caption={media.caption}
+				rounded={false}
+				shadow={false}
+				eager={reel_near} />
+		</div>
+	{/if}
+{/snippet}
 
 <SectionShell id="animation" year="2010" label="Animation & VFX" theme="vfx">
 	<div class="container">
@@ -293,26 +390,82 @@
 						onclick={(e) => gallery?.open(1, e.currentTarget)} />
 				</Reveal>
 				<Reveal variant="right" delay={120}>
-					<LazyMedia
-						src="https://cdn.brianschwabauer.com/media/2009-12-25_calamity-main_character_stop_motion_walk_cycle.avif"
-						alt="The main character’s stop-motion walk cycle"
-						ratio="16 / 9"
-						caption="Our lead, walking — one frame at a time"
-						onclick={(e) => gallery?.open(0, e.currentTarget)} />
+					{#if extended}
+						<LazyMedia
+							src="https://cdn.brianschwabauer.com/media/2009-12-25_calamity-main_character_stop_motion_walk_cycle.avif"
+							alt="The main character’s stop-motion walk cycle"
+							ratio="16 / 9"
+							caption="Our lead, walking — one frame at a time"
+							onclick={(e) => gallery?.open(0, e.currentTarget)} />
+					{:else}
+						<div class="reel" bind:this={reel_el}>
+							<Carousel
+								bind:this={reel}
+								bind:slide={reel_index}
+								inline
+								dismissable={false}
+								items={reel_slides}
+								custom={reelSlide}
+								style="touch-action: pan-y" />
+							<button
+								type="button"
+								class="reel-step prev"
+								aria-label="Previous picture"
+								onclick={() => reel?.prevSlide()}
+								{@attach ripple()}>
+								<svg viewBox="0 0 24 24" aria-hidden="true">
+									<path d="M15 5l-7 7 7 7" />
+								</svg>
+							</button>
+							<button
+								type="button"
+								class="reel-step next"
+								aria-label="Next picture"
+								onclick={() => reel?.nextSlide()}
+								{@attach ripple()}>
+								<svg viewBox="0 0 24 24" aria-hidden="true">
+									<path d="M9 5l7 7-7 7" />
+								</svg>
+							</button>
+							<span class="reel-count" aria-live="polite">
+								{reel_index + 1} / {REEL.length}
+							</span>
+							<button
+								type="button"
+								class="reel-step expand"
+								aria-label="View fullscreen"
+								onclick={(e) => openReel(reel_index, e.currentTarget)}
+								{@attach ripple()}>
+								<svg viewBox="0 0 24 24" aria-hidden="true">
+									<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" />
+								</svg>
+							</button>
+						</div>
+					{/if}
 				</Reveal>
 			</div>
 
-			<Reveal variant="up" delay={100}>
-				<div class="storyboard">
-					<div class="gallery-bleed">
-						<LightboxGallery
-							key="animation-calamity"
-							items={calamityImages}
-							display="masonry"
-							size="1" />
+			<!-- The home page shows these through the reel above; the grid is the
+			     Extended Cut's. The lightbox stays mounted on both, so `?media=`
+			     links resolve either way. -->
+			{#if extended}
+				<Reveal variant="up" delay={100}>
+					<div class="storyboard">
+						<div class="gallery-bleed">
+							<LightboxGallery
+								key="animation-calamity"
+								items={calamityImages}
+								display="masonry"
+								size="1" />
+						</div>
 					</div>
-				</div>
-			</Reveal>
+				</Reveal>
+			{:else}
+				<LightboxGallery
+					bind:this={calamity_gallery}
+					key="animation-calamity"
+					items={calamityImages} />
+			{/if}
 		</div>
 
 		<div class="exposure">
@@ -548,6 +701,118 @@
 	}
 	.storyboard {
 		margin: 2rem 0;
+	}
+
+	/* The home page's Calamity reel: one 3:2 frame, the arrows on its edges and
+	   the count in a corner, all floating over the picture. */
+	.reel {
+		position: relative;
+		aspect-ratio: 3 / 2;
+		border-radius: 12px;
+		overflow: hidden;
+		background: rgba(255, 255, 255, 0.04);
+		box-shadow:
+			0 10px 30px rgba(0, 0, 0, 0.35),
+			0 2px 6px rgba(0, 0, 0, 0.25);
+
+		@supports (corner-shape: squircle) {
+			corner-shape: squircle;
+			border-radius: 24px;
+		}
+	}
+	/* The slide's picture fills the frame. */
+	.reel-slide {
+		width: 100%;
+		height: 100%;
+
+		:global(.lazy-media) {
+			width: 100%;
+			height: 100%;
+		}
+	}
+	.reel-step {
+		position: absolute;
+		top: 50%;
+		z-index: 2;
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		margin: 0;
+		padding: 0;
+		overflow: hidden;
+		translate: 0 -50%;
+		border: 1px solid rgba(255, 255, 255, 0.16);
+		border-radius: 50%;
+		background: rgba(5, 5, 20, 0.55);
+		backdrop-filter: blur(6px);
+		color: rgba(255, 255, 255, 0.85);
+		cursor: pointer;
+		transition:
+			background-color 300ms ease,
+			border-color 300ms ease,
+			color 300ms ease,
+			scale 160ms ease;
+
+		&.prev {
+			left: 0.6rem;
+		}
+		&.next {
+			right: 0.6rem;
+		}
+		/* Fullscreen sits in the corner opposite the count, clear of the
+		   caption along the bottom. */
+		&.expand {
+			top: 0.6rem;
+			left: 0.6rem;
+			width: 32px;
+			height: 32px;
+			translate: none;
+
+			svg {
+				width: 15px;
+				height: 15px;
+			}
+		}
+		svg {
+			width: 20px;
+			height: 20px;
+			fill: none;
+			stroke: currentColor;
+			stroke-width: 2;
+			stroke-linecap: round;
+			stroke-linejoin: round;
+		}
+		&:hover {
+			transition-duration: 0s;
+			background: rgba(108, 99, 255, 0.75);
+			border-color: rgba(255, 255, 255, 0.32);
+			color: #fff;
+		}
+		&:active {
+			transition: scale 0s;
+			scale: 0.92;
+		}
+		&:focus-visible {
+			outline: 2px solid #00d6ff;
+			outline-offset: 2px;
+		}
+	}
+	.reel-count {
+		position: absolute;
+		top: 0.6rem;
+		right: 0.6rem;
+		z-index: 2;
+		padding: 0.25rem 0.55rem;
+		border-radius: 999px;
+		background: rgba(5, 5, 20, 0.55);
+		backdrop-filter: blur(6px);
+		color: rgba(255, 255, 255, 0.85);
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
+		letter-spacing: 0.08em;
+		font-variant-numeric: tabular-nums;
+		pointer-events: none;
 	}
 	/* Copy on the left, robot on the right. Above 1024px the stage goes full
 	   bleed and the two are layered into the same grid cell rather than given a
