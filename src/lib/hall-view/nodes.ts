@@ -1,0 +1,1366 @@
+/**
+ * Hall View (2010): every panorama Brian shot in the empty school, where its
+ * dot sat on the Flash minimap, and the hot spots QuickTime VR drew in it.
+ *
+ * Recovered from the original files: dot positions and targets from the
+ * minimap's ActionScript (Main.swf), hot spots from each panorama's QTVR
+ * track. Where the original was broken, the fix is noted on the node.
+ */
+
+export type HallFloor = 1 | 2 | 3;
+
+export interface HallHotspot {
+	/** The node this hot spot walks to. */
+	to: string;
+	/** Center of the hot spot, as a fraction of the panorama's width. */
+	yaw: number;
+	/** Its width, as a fraction of the panorama's width. */
+	span: number;
+	/** Its top and bottom edges, as fractions of the panorama's height. */
+	top: number;
+	bottom: number;
+	/** The hot spot's own name, when it names a place rather than "hallway2". */
+	label?: string;
+}
+
+export interface HallNode {
+	/** floor.section.stop, as the original files are named. */
+	id: string;
+	floor: HallFloor;
+	/** Dot position on the floor plan, in PLAN pixels. */
+	x: number;
+	y: number;
+	/**
+	 * Which way the panorama's left edge faces, in degrees clockwise from the
+	 * top of the floor plan. Estimated from where each hot spot sits in the
+	 * panorama against where its target sits on the plan.
+	 */
+	heading: number;
+	hotspots: HallHotspot[];
+}
+
+/** The floor plans share one frame, so the floors stack where they really are. */
+export const PLAN = { width: 830, height: 400 };
+
+export const FLOORS: HallFloor[] = [1, 2, 3];
+
+/** Outside the front doors, facing in. */
+export const START = { node: '02.02.03', heading: 0 };
+
+export const panoramaSrc = (id: string) => `/hall-view/pano/${id}.avif`;
+export const planSrc = (floor: HallFloor) => `/hall-view/floor-${floor}.webp`;
+
+/*
+ * Fixes to the original:
+ * - 01.01.06's dot opened 01.01.03 (a copy-paste slip), so 01.01.06 was unreachable.
+ * - 01.01.13 and 02.01.01's dots linked "/.01.01.13.html" and "02.01..01.html".
+ * - 02.02.23's dot was drawn but never wired to anything.
+ * - 02.02.22 never got a dot; it sits between 02.02.21 and 02.02.13, the two
+ *   junctions its hot spots lead to.
+ * - Dots and hot spots that led to a page with no panorama (01.01.01, 01.02.06,
+ *   01.03.09, 02.02.11, 02.02.12, 02.02.16–18, 02.03.05) are left out, as is
+ *   02.02.13's hot spot that led back to itself.
+ */
+export const NODES: HallNode[] = [
+	{
+		id: '01.01.02',
+		floor: 1,
+		x: 608,
+		y: 230,
+		heading: 359.9,
+		hotspots: [{ to: '01.01.03', yaw: 0.5004, span: 0.0376, top: 0.243, bottom: 0.582 }],
+	},
+	{
+		id: '01.01.03',
+		floor: 1,
+		x: 608,
+		y: 267,
+		heading: 354.9,
+		hotspots: [
+			{ to: '01.01.02', yaw: 0.0172, span: 0.0344, top: 0.137, bottom: 0.68 },
+			{ to: '01.01.04', yaw: 0.2609, span: 0.0706, top: 0.106, bottom: 0.727 },
+			{
+				to: '02.01.03',
+				yaw: 0.6271,
+				span: 0.0839,
+				top: 0.0,
+				bottom: 0.999,
+				label: 'Floor 2',
+			},
+		],
+	},
+	{
+		id: '01.01.04',
+		floor: 1,
+		x: 640,
+		y: 267,
+		heading: 259.6,
+		hotspots: [
+			{ to: '01.01.03', yaw: 0.0205, span: 0.041, top: 0.093, bottom: 0.727 },
+			{ to: '01.01.05', yaw: 0.5373, span: 0.0668, top: 0.222, bottom: 0.844 },
+		],
+	},
+	{
+		id: '01.01.05',
+		floor: 1,
+		x: 665,
+		y: 267,
+		heading: 8.0,
+		hotspots: [
+			{
+				to: '02.01.05',
+				yaw: 0.5331,
+				span: 0.1185,
+				top: 0.0,
+				bottom: 0.999,
+				label: 'Floor 2',
+			},
+			{ to: '01.01.04', yaw: 0.7263, span: 0.0787, top: 0.052, bottom: 0.782 },
+			{ to: '01.01.06', yaw: 0.9793, span: 0.0414, top: 0.275, bottom: 0.649 },
+		],
+	},
+	{
+		id: '01.01.06',
+		floor: 1,
+		x: 665,
+		y: 232,
+		heading: 171.8,
+		hotspots: [
+			{ to: '01.01.05', yaw: 0.0268, span: 0.0357, top: 0.269, bottom: 0.572 },
+			{ to: '01.01.07', yaw: 0.519, span: 0.047, top: 0.352, bottom: 0.758 },
+			{
+				to: '02.01.07',
+				yaw: 0.561,
+				span: 0.0192,
+				top: 0.304,
+				bottom: 0.999,
+				label: 'Floor 2',
+			},
+		],
+	},
+	{
+		id: '01.01.07',
+		floor: 1,
+		x: 665,
+		y: 199,
+		heading: 178.7,
+		hotspots: [
+			{ to: '01.01.06', yaw: 0.0129, span: 0.0257, top: 0.253, bottom: 0.687 },
+			{ to: '01.01.08', yaw: 0.4944, span: 0.0463, top: 0.326, bottom: 0.711 },
+			{
+				to: '02.01.07',
+				yaw: 0.92,
+				span: 0.0609,
+				top: 0.0,
+				bottom: 0.999,
+				label: 'Floor 2',
+			},
+		],
+	},
+	{
+		id: '01.01.08',
+		floor: 1,
+		x: 665,
+		y: 163,
+		heading: 178.0,
+		hotspots: [
+			{ to: '01.01.07', yaw: 0.0116, span: 0.0232, top: 0.283, bottom: 0.686 },
+			{ to: '01.01.09', yaw: 0.4941, span: 0.0737, top: 0.124, bottom: 0.783 },
+		],
+	},
+	{
+		id: '01.01.09',
+		floor: 1,
+		x: 664,
+		y: 135,
+		heading: 176.3,
+		hotspots: [
+			{ to: '01.01.08', yaw: 0.0156, span: 0.0312, top: 0.211, bottom: 0.723 },
+			{ to: '01.01.10', yaw: 0.2493, span: 0.0596, top: 0.244, bottom: 0.779 },
+			{
+				to: '02.01.09',
+				yaw: 0.7688,
+				span: 0.2394,
+				top: 0.0,
+				bottom: 0.999,
+				label: 'Floor 2',
+			},
+		],
+	},
+	{
+		id: '01.01.10',
+		floor: 1,
+		x: 636,
+		y: 135,
+		heading: 84.1,
+		hotspots: [
+			{ to: '01.01.09', yaw: 0.0157, span: 0.0315, top: 0.249, bottom: 0.721 },
+			{ to: '01.01.11', yaw: 0.5173, span: 0.1025, top: 0.0, bottom: 0.874 },
+		],
+	},
+	{
+		id: '01.01.11',
+		floor: 1,
+		x: 610,
+		y: 135,
+		heading: 86.0,
+		hotspots: [
+			{ to: '01.01.10', yaw: 0.0161, span: 0.0322, top: 0.132, bottom: 0.658 },
+			{ to: '01.01.12', yaw: 0.2563, span: 0.0674, top: 0.196, bottom: 0.799 },
+		],
+	},
+	{
+		id: '01.01.12',
+		floor: 1,
+		x: 610,
+		y: 162,
+		heading: 357.8,
+		hotspots: [
+			{ to: '01.01.11', yaw: 0.0208, span: 0.0417, top: 0.092, bottom: 0.736 },
+			{ to: '01.01.07', yaw: 0.4661, span: 0.0134, top: 0.171, bottom: 0.791 },
+			{ to: '01.01.02', yaw: 0.496, span: 0.0497, top: 0.269, bottom: 0.729 },
+			{ to: '01.02.01', yaw: 0.5226, span: 0.0072, top: 0.195, bottom: 0.815 },
+			{
+				to: '02.01.01',
+				yaw: 0.5393,
+				span: 0.0104,
+				top: 0.222,
+				bottom: 0.999,
+				label: 'Floor 2',
+			},
+		],
+	},
+	{
+		id: '01.01.13',
+		floor: 1,
+		x: 719,
+		y: 199,
+		heading: 267.3,
+		hotspots: [
+			{ to: '01.01.07', yaw: 0.0244, span: 0.0349, top: 0.172, bottom: 0.739 },
+			{ to: '01.01.14', yaw: 0.5062, span: 0.0443, top: 0.158, bottom: 0.826 },
+		],
+	},
+	{
+		id: '01.01.14',
+		floor: 1,
+		x: 759,
+		y: 203,
+		heading: 266.6,
+		hotspots: [
+			{ to: '01.01.13', yaw: 0.0117, span: 0.0233, top: 0.204, bottom: 0.754 },
+			{ to: '01.01.15', yaw: 0.5838, span: 0.059, top: 0.009, bottom: 0.999 },
+		],
+	},
+	{
+		id: '01.01.15',
+		floor: 1,
+		x: 784,
+		y: 213,
+		heading: 284.3,
+		hotspots: [{ to: '01.01.14', yaw: 0.0208, span: 0.0073, top: 0.24, bottom: 0.866 }],
+	},
+	{
+		id: '01.02.01',
+		floor: 1,
+		x: 574,
+		y: 190,
+		heading: 81.8,
+		hotspots: [{ to: '01.02.02', yaw: 0.5229, span: 0.0396, top: 0.298, bottom: 0.643 }],
+	},
+	{
+		id: '01.02.02',
+		floor: 1,
+		x: 527,
+		y: 190,
+		heading: 89.1,
+		hotspots: [
+			{ to: '01.02.03', yaw: 0.5161, span: 0.0106, top: 0.644, bottom: 0.808 },
+			{ to: '01.02.01', yaw: 0.9891, span: 0.0218, top: 0.414, bottom: 0.766 },
+		],
+	},
+	{
+		id: '01.02.03',
+		floor: 1,
+		x: 486,
+		y: 190,
+		heading: 80.8,
+		hotspots: [
+			{ to: '01.02.02', yaw: 0.0429, span: 0.016, top: 0.162, bottom: 0.612 },
+			{
+				to: '02.02.06',
+				yaw: 0.2615,
+				span: 0.1045,
+				top: 0.0,
+				bottom: 0.999,
+				label: 'Floor 2',
+			},
+			{ to: '01.02.04', yaw: 0.508, span: 0.0607, top: 0.0, bottom: 0.999 },
+		],
+	},
+	{
+		id: '01.02.04',
+		floor: 1,
+		x: 440,
+		y: 190,
+		heading: 81.2,
+		hotspots: [
+			{ to: '01.02.03', yaw: 0.0157, span: 0.0253, top: 0.179, bottom: 0.894 },
+			{ to: '01.02.05', yaw: 0.5332, span: 0.0277, top: 0.217, bottom: 0.63 },
+		],
+	},
+	{
+		id: '01.02.05',
+		floor: 1,
+		x: 375,
+		y: 190,
+		heading: 359.7,
+		hotspots: [{ to: '01.02.04', yaw: 0.2508, span: 0.0287, top: 0.226, bottom: 0.658 }],
+	},
+	{
+		id: '01.03.01',
+		floor: 1,
+		x: 205,
+		y: 209,
+		heading: 267.2,
+		hotspots: [
+			{ to: '01.03.02', yaw: 0.0077, span: 0.0154, top: 0.266, bottom: 0.614 },
+			{
+				to: '02.03.01',
+				yaw: 0.7493,
+				span: 0.1792,
+				top: 0.0,
+				bottom: 0.999,
+				label: 'Floor 2',
+			},
+		],
+	},
+	{
+		id: '01.03.02',
+		floor: 1,
+		x: 149,
+		y: 209,
+		heading: 264.3,
+		hotspots: [
+			{ to: '01.03.03', yaw: 0.0096, span: 0.0191, top: 0.2, bottom: 0.678 },
+			{ to: '01.03.01', yaw: 0.5222, span: 0.018, top: 0.196, bottom: 0.423 },
+		],
+	},
+	{
+		id: '01.03.03',
+		floor: 1,
+		x: 116,
+		y: 209,
+		heading: 355.7,
+		hotspots: [
+			{ to: '01.03.02', yaw: 0.2359, span: 0.0256, top: 0.271, bottom: 0.609 },
+			{ to: '01.03.07', yaw: 0.7433, span: 0.0428, top: 0.065, bottom: 0.663 },
+			{ to: '01.03.04', yaw: 0.9886, span: 0.0225, top: 0.192, bottom: 0.58 },
+		],
+	},
+	{
+		id: '01.03.04',
+		floor: 1,
+		x: 116,
+		y: 159,
+		heading: 184.6,
+		hotspots: [
+			{ to: '01.03.05', yaw: 0.736, span: 0.0162, top: 0.176, bottom: 0.419 },
+			{ to: '01.03.03', yaw: 0.9883, span: 0.0234, top: 0.212, bottom: 0.532 },
+		],
+	},
+	{
+		id: '01.03.05',
+		floor: 1,
+		x: 192,
+		y: 159,
+		heading: 119.1,
+		hotspots: [
+			{ to: '01.03.04', yaw: 0.4363, span: 0.0125, top: 0.154, bottom: 0.575 },
+			{ to: '01.03.06', yaw: 0.6518, span: 0.0338, top: 0.065, bottom: 0.495 },
+		],
+	},
+	{
+		id: '01.03.06',
+		floor: 1,
+		x: 192,
+		y: 117,
+		heading: 184.1,
+		hotspots: [{ to: '01.03.05', yaw: 0.9886, span: 0.0227, top: 0.179, bottom: 0.606 }],
+	},
+	{
+		id: '01.03.07',
+		floor: 1,
+		x: 92,
+		y: 220,
+		heading: 156.2,
+		hotspots: [
+			{ to: '01.03.08', yaw: 0.526, span: 0.0418, top: 0.013, bottom: 0.567 },
+			{ to: '01.03.03', yaw: 0.7878, span: 0.1632, top: 0.0, bottom: 0.999 },
+		],
+	},
+	{
+		id: '01.03.08',
+		floor: 1,
+		x: 92,
+		y: 183,
+		heading: 346.4,
+		hotspots: [
+			{ to: '01.03.03', yaw: 0.4655, span: 0.0073, top: 0.199, bottom: 0.769 },
+			{ to: '01.03.07', yaw: 0.4916, span: 0.0365, top: 0.136, bottom: 0.697 },
+		],
+	},
+	{
+		id: '02.01.01',
+		floor: 2,
+		x: 607,
+		y: 198,
+		heading: 279.1,
+		hotspots: [
+			{ to: '02.01.12', yaw: 0.2316, span: 0.0422, top: 0.327, bottom: 0.718 },
+			{ to: '02.01.07', yaw: 0.4795, span: 0.0313, top: 0.416, bottom: 0.695 },
+			{ to: '02.01.02', yaw: 0.7156, span: 0.052, top: 0.253, bottom: 0.731 },
+			{ to: '02.02.04', yaw: 0.9707, span: 0.0586, top: 0.203, bottom: 0.708 },
+		],
+	},
+	{
+		id: '02.01.02',
+		floor: 2,
+		x: 607,
+		y: 236,
+		heading: 175.5,
+		hotspots: [
+			{ to: '02.01.03', yaw: 0.0212, span: 0.0424, top: 0.195, bottom: 0.747 },
+			{ to: '02.01.01', yaw: 0.5038, span: 0.0475, top: 0.398, bottom: 0.853 },
+		],
+	},
+	{
+		id: '02.01.03',
+		floor: 2,
+		x: 607,
+		y: 268,
+		heading: 2.8,
+		hotspots: [
+			{ to: '02.01.04', yaw: 0.2513, span: 0.0572, top: 0.257, bottom: 0.763 },
+			{
+				to: '03.01.03',
+				yaw: 0.6858,
+				span: 0.0655,
+				top: 0.0,
+				bottom: 0.999,
+				label: 'Floor 3',
+			},
+			{
+				to: '01.01.03',
+				yaw: 0.7447,
+				span: 0.0307,
+				top: 0.299,
+				bottom: 0.845,
+				label: 'Floor 1',
+			},
+			{ to: '02.01.02', yaw: 0.9832, span: 0.0335, top: 0.242, bottom: 0.708 },
+		],
+	},
+	{
+		id: '02.01.04',
+		floor: 2,
+		x: 636,
+		y: 268,
+		heading: 259.9,
+		hotspots: [
+			{ to: '02.01.03', yaw: 0.021, span: 0.042, top: 0.156, bottom: 0.794 },
+			{ to: '02.01.05', yaw: 0.535, span: 0.0677, top: 0.186, bottom: 0.802 },
+		],
+	},
+	{
+		id: '02.01.05',
+		floor: 2,
+		x: 665,
+		y: 268,
+		heading: 267.9,
+		hotspots: [
+			{ to: '02.01.04', yaw: 0.0141, span: 0.0283, top: 0.218, bottom: 0.717 },
+			{ to: '02.01.06', yaw: 0.2477, span: 0.0574, top: 0.272, bottom: 0.794 },
+			{
+				to: '01.01.05',
+				yaw: 0.688,
+				span: 0.1036,
+				top: 0.0,
+				bottom: 0.999,
+				label: 'Floor 1',
+			},
+			{
+				to: '03.01.05',
+				yaw: 0.8334,
+				span: 0.0951,
+				top: 0.0,
+				bottom: 0.999,
+				label: 'Floor 3',
+			},
+		],
+	},
+	{
+		id: '02.01.06',
+		floor: 2,
+		x: 665,
+		y: 238,
+		heading: 178.0,
+		hotspots: [
+			{ to: '02.01.05', yaw: 0.0179, span: 0.0358, top: 0.203, bottom: 0.754 },
+			{ to: '02.01.07', yaw: 0.4934, span: 0.0483, top: 0.344, bottom: 0.778 },
+		],
+	},
+	{
+		id: '02.01.07',
+		floor: 2,
+		x: 665,
+		y: 201,
+		heading: 181.0,
+		hotspots: [
+			{ to: '02.01.06', yaw: 0.0101, span: 0.0202, top: 0.346, bottom: 0.715 },
+			{ to: '02.01.01', yaw: 0.2465, span: 0.0321, top: 0.417, bottom: 0.708 },
+			{ to: '02.01.08', yaw: 0.4966, span: 0.0579, top: 0.244, bottom: 0.766 },
+			{ to: '02.01.13', yaw: 0.7437, span: 0.0125, top: 0.404, bottom: 0.702 },
+			{
+				to: '03.01.07',
+				yaw: 0.8164,
+				span: 0.0994,
+				top: 0.0,
+				bottom: 0.999,
+				label: 'Floor 3',
+			},
+		],
+	},
+	{
+		id: '02.01.08',
+		floor: 2,
+		x: 665,
+		y: 166,
+		heading: 179.7,
+		hotspots: [
+			{ to: '02.01.07', yaw: 0.0118, span: 0.0236, top: 0.262, bottom: 0.664 },
+			{ to: '02.01.09', yaw: 0.4896, span: 0.0698, top: 0.25, bottom: 0.893 },
+		],
+	},
+	{
+		id: '02.01.09',
+		floor: 2,
+		x: 665,
+		y: 134,
+		heading: 179.8,
+		hotspots: [
+			{ to: '02.01.08', yaw: 0.01, span: 0.02, top: 0.383, bottom: 0.771 },
+			{ to: '02.01.10', yaw: 0.2413, span: 0.0653, top: 0.22, bottom: 0.813 },
+			{
+				to: '03.01.09',
+				yaw: 0.6974,
+				span: 0.1088,
+				top: 0.0,
+				bottom: 0.999,
+				label: 'Floor 3',
+			},
+		],
+	},
+	{
+		id: '02.01.10',
+		floor: 2,
+		x: 635,
+		y: 134,
+		heading: 82.2,
+		hotspots: [
+			{ to: '02.01.09', yaw: 0.0242, span: 0.0485, top: 0.105, bottom: 0.811 },
+			{ to: '02.01.11', yaw: 0.5192, span: 0.0616, top: 0.227, bottom: 0.779 },
+		],
+	},
+	{
+		id: '02.01.11',
+		floor: 2,
+		x: 607,
+		y: 134,
+		heading: 88.3,
+		hotspots: [
+			{ to: '02.01.10', yaw: 0.0128, span: 0.0257, top: 0.281, bottom: 0.801 },
+			{ to: '02.01.12', yaw: 0.2467, span: 0.0563, top: 0.27, bottom: 0.788 },
+		],
+	},
+	{
+		id: '02.01.12',
+		floor: 2,
+		x: 607,
+		y: 168,
+		heading: 0.1,
+		hotspots: [
+			{ to: '02.01.11', yaw: 0.0173, span: 0.0347, top: 0.139, bottom: 0.729 },
+			{ to: '02.01.01', yaw: 0.4824, span: 0.073, top: 0.213, bottom: 0.879 },
+			{
+				to: '03.01.01',
+				yaw: 0.5379,
+				span: 0.0144,
+				top: 0.197,
+				bottom: 0.999,
+				label: 'Floor 3',
+			},
+		],
+	},
+	{
+		id: '02.01.13',
+		floor: 2,
+		x: 718,
+		y: 201,
+		heading: 274.1,
+		hotspots: [
+			{ to: '02.01.07', yaw: 0.0093, span: 0.0135, top: 0.468, bottom: 0.699 },
+			{
+				to: '02.01.14',
+				yaw: 0.4851,
+				span: 0.0282,
+				top: 0.214,
+				bottom: 0.665,
+				label: 'Library',
+			},
+			{
+				to: '01.01.07',
+				yaw: 0.9903,
+				span: 0.0194,
+				top: 0.206,
+				bottom: 0.862,
+				label: 'Floor 1',
+			},
+		],
+	},
+	{
+		id: '02.01.14',
+		floor: 2,
+		x: 774,
+		y: 207,
+		heading: 273.9,
+		hotspots: [{ to: '02.01.13', yaw: 0.0062, span: 0.0124, top: 0.373, bottom: 0.724 }],
+	},
+	{
+		id: '02.02.01',
+		floor: 2,
+		x: 558,
+		y: 387,
+		heading: 353.1,
+		hotspots: [
+			{
+				to: '02.02.03',
+				yaw: 0.0131,
+				span: 0.0125,
+				top: 0.37,
+				bottom: 0.478,
+				label: 'Building Front',
+			},
+			{
+				to: '02.02.20',
+				yaw: 0.7661,
+				span: 0.0182,
+				top: 0.382,
+				bottom: 0.538,
+				label: 'Auditorium Hall',
+			},
+			{ to: '02.02.19', yaw: 0.8494, span: 0.0187, top: 0.394, bottom: 0.522 },
+			{
+				to: '02.02.19.2',
+				yaw: 0.8633,
+				span: 0.0017,
+				top: 0.519,
+				bottom: 0.538,
+				label: 'Courtyard',
+			},
+			{
+				to: '02.02.02',
+				yaw: 0.9165,
+				span: 0.0016,
+				top: 0.577,
+				bottom: 0.596,
+				label: 'Courtyard',
+			},
+		],
+	},
+	{
+		id: '02.02.02',
+		floor: 2,
+		x: 520,
+		y: 341,
+		heading: 217.9,
+		hotspots: [
+			{
+				to: '02.02.20',
+				yaw: 0.0185,
+				span: 0.0154,
+				top: 0.265,
+				bottom: 0.482,
+				label: 'Auditorium Hall',
+			},
+			{
+				to: '02.02.19.2',
+				yaw: 0.1587,
+				span: 0.0017,
+				top: 0.558,
+				bottom: 0.578,
+				label: 'Courtyard',
+			},
+			{ to: '02.02.19', yaw: 0.1588, span: 0.0422, top: 0.316, bottom: 0.53 },
+			{ to: '02.02.21', yaw: 0.264, span: 0.0075, top: 0.377, bottom: 0.526 },
+			{
+				to: '02.02.21.2',
+				yaw: 0.2725,
+				span: 0.0016,
+				top: 0.539,
+				bottom: 0.559,
+				label: 'Courtyard',
+			},
+			{ to: '02.02.23', yaw: 0.3179, span: 0.0037, top: 0.406, bottom: 0.526 },
+			{
+				to: '02.02.04',
+				yaw: 0.4618,
+				span: 0.0265,
+				top: 0.383,
+				bottom: 0.501,
+				label: 'Main Office',
+			},
+			{
+				to: '02.02.03',
+				yaw: 0.487,
+				span: 0.0016,
+				top: 0.498,
+				bottom: 0.518,
+				label: 'Front',
+			},
+			{
+				to: '02.02.01',
+				yaw: 0.7938,
+				span: 0.0191,
+				top: 0.213,
+				bottom: 0.499,
+				label: 'Front',
+			},
+		],
+	},
+	{
+		id: '02.02.03',
+		floor: 2,
+		x: 558,
+		y: 241,
+		heading: 182.0,
+		hotspots: [
+			{
+				to: '02.02.01',
+				yaw: 0.0034,
+				span: 0.0068,
+				top: 0.431,
+				bottom: 0.562,
+				label: 'Courtyard',
+			},
+			{
+				to: '02.02.02',
+				yaw: 0.0674,
+				span: 0.0017,
+				top: 0.594,
+				bottom: 0.614,
+				label: 'Courtyard',
+			},
+			{ to: '02.02.20', yaw: 0.0853, span: 0.0017, top: 0.509, bottom: 0.529 },
+			{
+				to: '02.02.19.2',
+				yaw: 0.1208,
+				span: 0.0017,
+				top: 0.537,
+				bottom: 0.558,
+				label: 'Courtyard',
+			},
+			{ to: '02.02.19', yaw: 0.1308, span: 0.0133, top: 0.447, bottom: 0.525 },
+			{ to: '02.02.23', yaw: 0.2583, span: 0.0077, top: 0.394, bottom: 0.521 },
+			{
+				to: '02.02.04',
+				yaw: 0.4932,
+				span: 0.2111,
+				top: 0.0,
+				bottom: 0.956,
+				label: 'Main Hallway',
+			},
+		],
+	},
+	{
+		id: '02.02.04',
+		floor: 2,
+		x: 558,
+		y: 201,
+		heading: 177.1,
+		hotspots: [
+			{
+				to: '02.02.03',
+				yaw: 0.0235,
+				span: 0.0344,
+				top: 0.151,
+				bottom: 0.674,
+				label: 'Front',
+			},
+			{ to: '02.02.05', yaw: 0.2632, span: 0.0301, top: 0.338, bottom: 0.602 },
+			{ to: '02.01.01', yaw: 0.7559, span: 0.0769, top: 0.235, bottom: 0.63 },
+		],
+	},
+	{
+		id: '02.02.05',
+		floor: 2,
+		x: 503,
+		y: 191,
+		heading: 267.5,
+		hotspots: [
+			{ to: '02.02.06', yaw: 0.0097, span: 0.0195, top: 0.237, bottom: 0.493 },
+			{ to: '02.02.04', yaw: 0.5327, span: 0.0373, top: 0.317, bottom: 0.653 },
+		],
+	},
+	{
+		id: '02.02.06',
+		floor: 2,
+		x: 448,
+		y: 191,
+		heading: 351.8,
+		hotspots: [
+			{ to: '02.02.05', yaw: 0.271, span: 0.0325, top: 0.337, bottom: 0.641 },
+			{
+				to: '01.02.03',
+				yaw: 0.3576,
+				span: 0.0348,
+				top: 0.0,
+				bottom: 0.999,
+				label: 'Floor 1',
+			},
+			{ to: '02.02.23', yaw: 0.5231, span: 0.0553, top: 0.142, bottom: 0.631 },
+			{ to: '02.02.07', yaw: 0.774, span: 0.0431, top: 0.174, bottom: 0.554 },
+		],
+	},
+	{
+		id: '02.02.07',
+		floor: 2,
+		x: 399,
+		y: 191,
+		heading: 86.4,
+		hotspots: [
+			{ to: '02.02.06', yaw: 0.0094, span: 0.0187, top: 0.295, bottom: 0.633 },
+			{ to: '02.02.08', yaw: 0.5105, span: 0.0442, top: 0.284, bottom: 0.692 },
+		],
+	},
+	{
+		id: '02.02.08',
+		floor: 2,
+		x: 356,
+		y: 191,
+		heading: 93.7,
+		hotspots: [
+			{ to: '02.02.09', yaw: 0.4902, span: 0.0248, top: 0.279, bottom: 0.485 },
+			{ to: '02.02.07', yaw: 0.9895, span: 0.021, top: 0.24, bottom: 0.529 },
+		],
+	},
+	{
+		id: '02.02.09',
+		floor: 2,
+		x: 293,
+		y: 191,
+		heading: 84.7,
+		hotspots: [
+			{ to: '02.02.08', yaw: 0.0073, span: 0.0146, top: 0.297, bottom: 0.474 },
+			{ to: '02.03.01', yaw: 0.5223, span: 0.0357, top: 0.398, bottom: 0.725 },
+		],
+	},
+	{
+		id: '02.02.13',
+		floor: 2,
+		x: 356,
+		y: 279,
+		heading: 357.8,
+		hotspots: [{ to: '02.02.08', yaw: 0.006, span: 0.0119, top: 0.435, bottom: 0.888 }],
+	},
+	{
+		id: '02.02.14',
+		floor: 2,
+		x: 329,
+		y: 282,
+		heading: 78.9,
+		hotspots: [
+			{ to: '02.02.13', yaw: 0.0192, span: 0.0383, top: 0.086, bottom: 0.999 },
+			{ to: '02.02.15', yaw: 0.4877, span: 0.1044, top: 0.0, bottom: 0.999 },
+		],
+	},
+	{
+		id: '02.02.15',
+		floor: 2,
+		x: 308,
+		y: 287,
+		heading: 86.1,
+		hotspots: [{ to: '02.02.14', yaw: 0.9735, span: 0.0531, top: 0.017, bottom: 0.999 }],
+	},
+	{
+		id: '02.02.19',
+		floor: 2,
+		x: 448,
+		y: 331,
+		heading: 74.2,
+		hotspots: [
+			{ to: '02.02.19.2', yaw: 0.0695, span: 0.0783, top: 0.023, bottom: 0.999 },
+			{ to: '02.02.20', yaw: 0.2645, span: 0.0463, top: 0.348, bottom: 0.742 },
+			{ to: '02.02.21', yaw: 0.766, span: 0.0348, top: 0.408, bottom: 0.692 },
+		],
+	},
+	{
+		id: '02.02.19.2',
+		floor: 2,
+		x: 472,
+		y: 326,
+		heading: 255.9,
+		hotspots: [
+			{ to: '02.02.19', yaw: 0.0394, span: 0.0438, top: 0.338, bottom: 0.985 },
+			{ to: '02.02.21', yaw: 0.2162, span: 0.0086, top: 0.431, bottom: 0.69 },
+			{ to: '02.02.23', yaw: 0.2532, span: 0.0026, top: 0.459, bottom: 0.599 },
+			{
+				to: '02.02.04',
+				yaw: 0.3897,
+				span: 0.0123,
+				top: 0.342,
+				bottom: 0.445,
+				label: 'Front',
+			},
+			{
+				to: '02.02.02',
+				yaw: 0.5607,
+				span: 0.0017,
+				top: 0.591,
+				bottom: 0.611,
+				label: 'Courtyard',
+			},
+			{
+				to: '02.02.01',
+				yaw: 0.6352,
+				span: 0.0101,
+				top: 0.285,
+				bottom: 0.476,
+				label: 'Courtyard',
+			},
+			{
+				to: '02.02.20',
+				yaw: 0.8368,
+				span: 0.0097,
+				top: 0.416,
+				bottom: 0.645,
+				label: 'Courtyard',
+			},
+		],
+	},
+	{
+		id: '02.02.20',
+		floor: 2,
+		x: 448,
+		y: 387,
+		heading: 5.1,
+		hotspots: [
+			{
+				to: '02.02.19.2',
+				yaw: 0.0506,
+				span: 0.0016,
+				top: 0.612,
+				bottom: 0.631,
+				label: 'Courtyard',
+			},
+			{
+				to: '02.02.02',
+				yaw: 0.134,
+				span: 0.0016,
+				top: 0.634,
+				bottom: 0.654,
+				label: 'Courtyard',
+			},
+			{
+				to: '02.02.01',
+				yaw: 0.2487,
+				span: 0.0162,
+				top: 0.487,
+				bottom: 0.658,
+				label: 'Courtyard',
+			},
+			{ to: '02.02.19', yaw: 0.9793, span: 0.0414, top: 0.312, bottom: 0.8 },
+		],
+	},
+	{
+		id: '02.02.21',
+		floor: 2,
+		x: 448,
+		y: 279,
+		heading: 182.3,
+		hotspots: [
+			{ to: '02.02.22', yaw: 0.2508, span: 0.027, top: 0.207, bottom: 0.621 },
+			{ to: '02.02.23', yaw: 0.496, span: 0.032, top: 0.226, bottom: 0.504 },
+			{
+				to: '02.02.19.2',
+				yaw: 0.7459,
+				span: 0.1318,
+				top: 0.0,
+				bottom: 0.999,
+				label: 'Courtyard',
+			},
+			{ to: '02.02.19', yaw: 0.9844, span: 0.0312, top: 0.245, bottom: 0.754 },
+		],
+	},
+	{
+		id: '02.02.21.2',
+		floor: 2,
+		x: 466,
+		y: 279,
+		heading: 257.1,
+		hotspots: [
+			{ to: '02.02.21', yaw: 0.0142, span: 0.0285, top: 0.099, bottom: 0.631 },
+			{ to: '02.02.23', yaw: 0.2132, span: 0.0068, top: 0.331, bottom: 0.572 },
+			{
+				to: '02.02.01',
+				yaw: 0.6783,
+				span: 0.0105,
+				top: 0.419,
+				bottom: 0.563,
+				label: 'Courtyard',
+			},
+			{
+				to: '02.02.19.2',
+				yaw: 0.8,
+				span: 0.0017,
+				top: 0.569,
+				bottom: 0.589,
+				label: 'Courtyard',
+			},
+			{
+				to: '02.02.20',
+				yaw: 0.8143,
+				span: 0.0034,
+				top: 0.386,
+				bottom: 0.521,
+				label: 'Courtyard',
+			},
+			{ to: '02.02.19', yaw: 0.8406, span: 0.0158, top: 0.308, bottom: 0.54 },
+		],
+	},
+	{
+		id: '02.02.22',
+		floor: 2,
+		x: 402.0,
+		y: 279,
+		heading: 269.6,
+		hotspots: [
+			{ to: '02.02.13', yaw: 0.0066, span: 0.0132, top: 0.362, bottom: 0.732 },
+			{ to: '02.02.21', yaw: 0.4958, span: 0.0248, top: 0.275, bottom: 0.607 },
+		],
+	},
+	{
+		id: '02.02.23',
+		floor: 2,
+		x: 448,
+		y: 226,
+		heading: 186.0,
+		hotspots: [
+			{ to: '02.02.06', yaw: 0.4822, span: 0.046, top: 0.301, bottom: 0.722 },
+			{ to: '02.02.21.2', yaw: 0.6078, span: 0.0772, top: 0.0, bottom: 0.999 },
+			{ to: '02.02.21', yaw: 0.9843, span: 0.0315, top: 0.218, bottom: 0.689 },
+		],
+	},
+	{
+		id: '02.03.01',
+		floor: 2,
+		x: 215,
+		y: 191,
+		heading: 94.1,
+		hotspots: [
+			{ to: '02.03.09', yaw: 0.2467, span: 0.07, top: 0.094, bottom: 0.779 },
+			{ to: '02.03.02', yaw: 0.7337, span: 0.1244, top: 0.0, bottom: 0.999 },
+			{ to: '02.02.09', yaw: 0.9911, span: 0.0178, top: 0.246, bottom: 0.472 },
+		],
+	},
+	{
+		id: '02.03.02',
+		floor: 2,
+		x: 215,
+		y: 158,
+		heading: 174.9,
+		hotspots: [
+			{ to: '02.03.01', yaw: 0.025, span: 0.05, top: 0.031, bottom: 0.999 },
+			{
+				to: '02.03.06',
+				yaw: 0.1812,
+				span: 0.107,
+				top: 0.016,
+				bottom: 0.999,
+				label: 'Gym',
+			},
+			{
+				to: '02.03.03',
+				yaw: 0.4738,
+				span: 0.1006,
+				top: 0.0,
+				bottom: 0.854,
+				label: 'Aux Gym Lobby',
+			},
+		],
+	},
+	{
+		id: '02.03.03',
+		floor: 2,
+		x: 220,
+		y: 112,
+		heading: 192.3,
+		hotspots: [
+			{ to: '02.03.02', yaw: 0.0094, span: 0.0188, top: 0.18, bottom: 0.642 },
+			{
+				to: '02.03.04',
+				yaw: 0.2534,
+				span: 0.105,
+				top: 0.072,
+				bottom: 0.664,
+				label: 'Aux Gym',
+			},
+		],
+	},
+	{
+		id: '02.03.04',
+		floor: 2,
+		x: 147,
+		y: 81,
+		heading: 77.8,
+		hotspots: [
+			{
+				to: '02.03.03',
+				yaw: 0.0977,
+				span: 0.0366,
+				top: 0.364,
+				bottom: 0.563,
+				label: 'Aux Gym Lobby',
+			},
+		],
+	},
+	{
+		id: '02.03.06',
+		floor: 2,
+		x: 153,
+		y: 223,
+		heading: 172.2,
+		hotspots: [
+			{
+				to: '02.03.07',
+				yaw: 0.0291,
+				span: 0.0582,
+				top: 0.365,
+				bottom: 0.567,
+				label: 'Gym Lobby',
+			},
+			{ to: '02.03.02', yaw: 0.6186, span: 0.0095, top: 0.613, bottom: 0.811 },
+			{ to: '02.03.01', yaw: 0.713, span: 0.0155, top: 0.64, bottom: 0.887 },
+		],
+	},
+	{
+		id: '02.03.07',
+		floor: 2,
+		x: 153,
+		y: 311,
+		heading: 348.9,
+		hotspots: [
+			{
+				to: '02.03.06',
+				yaw: 0.0222,
+				span: 0.0283,
+				top: 0.23,
+				bottom: 0.588,
+				label: 'Main Gym',
+			},
+			{ to: '02.03.08', yaw: 0.2557, span: 0.0281, top: 0.206, bottom: 0.582 },
+		],
+	},
+	{
+		id: '02.03.08',
+		floor: 2,
+		x: 213,
+		y: 298,
+		heading: 178.8,
+		hotspots: [
+			{
+				to: '02.03.07',
+				yaw: 0.2044,
+				span: 0.1811,
+				top: 0.0,
+				bottom: 0.999,
+				label: 'Aux Gym Lobby',
+			},
+			{ to: '02.03.09', yaw: 0.5185, span: 0.0408, top: 0.294, bottom: 0.74 },
+		],
+	},
+	{
+		id: '02.03.09',
+		floor: 2,
+		x: 213,
+		y: 245,
+		heading: 172.9,
+		hotspots: [
+			{ to: '02.03.08', yaw: 0.0129, span: 0.0258, top: 0.244, bottom: 0.567 },
+			{ to: '02.03.01', yaw: 0.5326, span: 0.0518, top: 0.149, bottom: 0.729 },
+		],
+	},
+	{
+		id: '03.01.01',
+		floor: 3,
+		x: 609,
+		y: 179,
+		heading: 357.0,
+		hotspots: [
+			{ to: '03.01.11', yaw: 0.0142, span: 0.0284, top: 0.374, bottom: 0.686 },
+			{ to: '03.01.02', yaw: 0.5061, span: 0.0357, top: 0.282, bottom: 0.599 },
+			{
+				to: '02.01.12',
+				yaw: 0.9607,
+				span: 0.0136,
+				top: 0.264,
+				bottom: 0.983,
+				label: 'Floor 2',
+			},
+		],
+	},
+	{
+		id: '03.01.02',
+		floor: 3,
+		x: 609,
+		y: 223,
+		heading: 355.4,
+		hotspots: [
+			{ to: '03.01.01', yaw: 0.0119, span: 0.0237, top: 0.347, bottom: 0.66 },
+			{ to: '03.01.03', yaw: 0.5134, span: 0.0719, top: 0.134, bottom: 0.802 },
+		],
+	},
+	{
+		id: '03.01.03',
+		floor: 3,
+		x: 609,
+		y: 266,
+		heading: 356.3,
+		hotspots: [
+			{ to: '03.01.02', yaw: 0.0124, span: 0.0248, top: 0.35, bottom: 0.74 },
+			{ to: '03.01.04', yaw: 0.2582, span: 0.0586, top: 0.188, bottom: 0.727 },
+			{
+				to: '02.01.03',
+				yaw: 0.7486,
+				span: 0.2206,
+				top: 0.0,
+				bottom: 0.999,
+				label: 'Floor 2',
+			},
+		],
+	},
+	{
+		id: '03.01.04',
+		floor: 3,
+		x: 638,
+		y: 266,
+		heading: 262.1,
+		hotspots: [
+			{ to: '03.01.03', yaw: 0.0228, span: 0.0457, top: 0.114, bottom: 0.763 },
+			{ to: '03.01.05', yaw: 0.5212, span: 0.0691, top: 0.145, bottom: 0.818 },
+		],
+	},
+	{
+		id: '03.01.05',
+		floor: 3,
+		x: 665,
+		y: 266,
+		heading: 276.0,
+		hotspots: [
+			{ to: '03.01.06', yaw: 0.2346, span: 0.0416, top: 0.257, bottom: 0.641 },
+			{
+				to: '02.01.05',
+				yaw: 0.7634,
+				span: 0.2324,
+				top: 0.0,
+				bottom: 0.999,
+				label: 'Floor 2',
+			},
+			{ to: '03.01.04', yaw: 0.9823, span: 0.0354, top: 0.178, bottom: 0.681 },
+		],
+	},
+	{
+		id: '03.01.06',
+		floor: 3,
+		x: 665,
+		y: 237,
+		heading: 174.6,
+		hotspots: [
+			{ to: '03.01.05', yaw: 0.0195, span: 0.0389, top: 0.253, bottom: 0.834 },
+			{ to: '03.01.07', yaw: 0.5104, span: 0.0475, top: 0.229, bottom: 0.646 },
+		],
+	},
+	{
+		id: '03.01.07',
+		floor: 3,
+		x: 665,
+		y: 202,
+		heading: 177.8,
+		hotspots: [
+			{ to: '03.01.06', yaw: 0.0143, span: 0.0286, top: 0.207, bottom: 0.643 },
+			{ to: '03.01.08', yaw: 0.4977, span: 0.037, top: 0.393, bottom: 0.713 },
+			{
+				to: '02.01.07',
+				yaw: 0.8304,
+				span: 0.1902,
+				top: 0.0,
+				bottom: 0.999,
+				label: 'Floor 2',
+			},
+		],
+	},
+	{
+		id: '03.01.08',
+		floor: 3,
+		x: 665,
+		y: 167,
+		heading: 177.9,
+		hotspots: [
+			{ to: '03.01.07', yaw: 0.0121, span: 0.0243, top: 0.352, bottom: 0.709 },
+			{ to: '03.01.09', yaw: 0.4993, span: 0.0721, top: 0.163, bottom: 0.842 },
+		],
+	},
+	{
+		id: '03.01.09',
+		floor: 3,
+		x: 665,
+		y: 134,
+		heading: 184.1,
+		hotspots: [
+			{ to: '03.01.10', yaw: 0.2408, span: 0.0585, top: 0.274, bottom: 0.805 },
+			{
+				to: '02.01.09',
+				yaw: 0.7611,
+				span: 0.2268,
+				top: 0.0,
+				bottom: 0.999,
+				label: 'Floor 2',
+			},
+			{ to: '03.01.08', yaw: 0.9865, span: 0.027, top: 0.264, bottom: 0.64 },
+		],
+	},
+	{
+		id: '03.01.10',
+		floor: 3,
+		x: 640,
+		y: 134,
+		heading: 92.6,
+		hotspots: [
+			{ to: '03.01.09', yaw: 0.0239, span: 0.0478, top: 0.168, bottom: 0.949 },
+			{ to: '03.01.11', yaw: 0.4618, span: 0.0666, top: 0.133, bottom: 0.697 },
+		],
+	},
+	{
+		id: '03.01.11',
+		floor: 3,
+		x: 610,
+		y: 134,
+		heading: 85.7,
+		hotspots: [
+			{ to: '03.01.10', yaw: 0.0155, span: 0.0311, top: 0.302, bottom: 0.804 },
+			{ to: '03.01.01', yaw: 0.2617, span: 0.0504, top: 0.35, bottom: 0.804 },
+		],
+	},
+];
+
+export const NODE_BY_ID = new Map(NODES.map((node) => [node.id, node]));

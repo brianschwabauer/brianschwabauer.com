@@ -595,6 +595,9 @@
 								ratio="4 / 3"
 								onclick={(e) => extrasGallery?.open(4, e.currentTarget)} />
 						</div>
+						<div class="cr-try">
+							<PlayFilm href="/hall-view" label="Try it" color="#ff3a3a" icon="none" muted />
+						</div>
 					</div>
 				</Reveal>
 			</div>
@@ -1529,6 +1532,9 @@
 	}
 	.cr-media {
 		margin-top: 0.5rem;
+	}
+	.cr-try {
+		--play-film-offset: 0.5rem;
 	}
 
 	/* Folded away between the Block Party and the closing film: the strip, and
