@@ -1,11 +1,12 @@
 <script lang="ts">
-	import { onMount, mount, unmount, hydrate, tick } from 'svelte';
+	import { mount, unmount, hydrate, tick, untrack } from 'svelte';
 	import { Button } from '@delightstack/components/actions';
 	import { Video, Gallery, type GalleryItem } from '@delightstack/components/media';
 	import { page } from '$app/state';
 	import { bgStyle } from '#lib/client/images.ts';
 	import { formatPostDate, isoPostDate, postYear } from '#lib/utils/date.ts';
 	import Seo from '#lib/components/Seo.svelte';
+	import PostCard from '#lib/components/blog/PostCard.svelte';
 	import { SITE_URL, AUTHOR_NAME, absoluteUrl } from '#lib/seo.ts';
 
 	let { data } = $props();
@@ -16,7 +17,9 @@
 	// `<figure class="blog-video">` placeholders for embedded HLS videos and
 	// `<div class="blog-gallery">` placeholders for galleries; here we hydrate
 	// both after mount. We also wire every image (body + cover) to open in a
-	// shared headless Carousel lightbox.
+	// shared headless Carousel lightbox. An effect on the rendered HTML rather
+	// than onMount: going from one post to another (Keep reading) reuses this
+	// component, so the wiring has to follow each new body.
 	let contentEl = $state<HTMLElement | undefined>();
 	let lightbox = $state<ReturnType<typeof Gallery>>();
 	let lightboxItems = $state<GalleryItem[]>([]);
@@ -41,9 +44,14 @@
 		lightbox?.open(0, img);
 	}
 
-	onMount(() => {
+	$effect(() => {
+		void data.contentHtml;
 		const root = contentEl;
 		if (!root) return;
+		return untrack(() => wireContent(root));
+	});
+
+	function wireContent(root: HTMLElement) {
 		const players: Array<Record<string, unknown>> = [];
 		const galleries: Array<Record<string, unknown>> = [];
 		const cleanups: Array<() => void> = [];
@@ -131,7 +139,7 @@
 			for (const g of galleries) unmount(g);
 			for (const fn of cleanups) fn();
 		};
-	});
+	}
 
 	const summary = $derived(data.post?.summary ?? data.post?.aiSummary ?? '');
 	const teaser = $derived(data.post?.teaser ?? '');
@@ -291,6 +299,17 @@
 		<div class="post-content prose" bind:this={contentEl}>
 			{@html data.contentHtml}
 		</div>
+
+		{#if data.related.length > 0}
+			<section class="keep-reading" aria-labelledby="keep-reading-title">
+				<h2 id="keep-reading-title">Keep reading</h2>
+				<div class="keep-reading-grid" class:single={data.related.length === 1}>
+					{#each data.related as post (post.slug)}
+						<PostCard {post} morph={false} compact />
+					{/each}
+				</div>
+			</section>
+		{/if}
 
 		<footer class="post-footer">
 			<Button href="/blog" outline>
@@ -504,11 +523,43 @@
 		margin: 0 auto var(--space-8);
 	}
 
+	.keep-reading {
+		max-width: var(--measure);
+		margin: 0 auto var(--space-7);
+		padding-top: var(--space-7);
+		border-top: 1px solid var(--color-border);
+		h2 {
+			font-size: var(--text-2xl);
+			font-weight: 700;
+			color: var(--color-text);
+			margin: 0 0 var(--space-4);
+		}
+	}
+	.keep-reading-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--space-5);
+		&.single {
+			grid-template-columns: minmax(0, 1fr);
+			max-width: calc((100% - var(--space-5)) / 2);
+		}
+		@media (max-width: 640px) {
+			grid-template-columns: minmax(0, 1fr);
+			&.single {
+				max-width: none;
+			}
+		}
+	}
+
 	.post-footer {
 		max-width: var(--measure);
 		margin: 0 auto;
 		padding-top: var(--space-7);
 		border-top: 1px solid var(--color-border);
+	}
+	.keep-reading + .post-footer {
+		padding-top: 0;
+		border-top: none;
 	}
 
 	.not-found {

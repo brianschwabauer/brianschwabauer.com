@@ -12,9 +12,17 @@
 		 *  preload scanner skips lazy images entirely. */
 		eager?: boolean;
 		priority?: boolean;
+		/** Stamp the slug-scoped view-transition names that morph this card
+		 *  into the post page's cover and title. Off for cards that sit on a
+		 *  post page, which would otherwise morph into the /blog list's cards
+		 *  (or out of them) alongside the post you actually clicked. */
+		morph?: boolean;
+		/** Just the cover, date and title: no summary, no tags. For a short
+		 *  list of suggestions rather than the blog itself. */
+		compact?: boolean;
 	}
 
-	let { post, eager = false, priority = false }: Props = $props();
+	let { post, eager = false, priority = false, morph = true, compact = false }: Props = $props();
 
 	const summary = $derived(post.summary ?? post.aiSummary ?? '');
 </script>
@@ -25,8 +33,8 @@
 			<div
 				class="post-image"
 				style={bgStyle(post.featuredImage)}
-				style:view-transition-name="post-image-{post.slug}"
-				style:view-transition-class="blog-cover">
+				style:view-transition-name={morph ? `post-image-${post.slug}` : undefined}
+				style:view-transition-class={morph ? 'blog-cover' : undefined}>
 				<img
 					src={thumbnailURL(post.featuredImage)}
 					alt={post.featuredImage.alt_text ?? ''}
@@ -41,15 +49,17 @@
 				</time>
 			</div>
 
-			<h2 class="post-title" style:view-transition-name="post-title-{post.slug}">
+			<h2
+				class="post-title"
+				style:view-transition-name={morph ? `post-title-${post.slug}` : undefined}>
 				{post.title}
 			</h2>
 
-			{#if summary}
+			{#if !compact && summary}
 				<p class="post-excerpt">{summary}</p>
 			{/if}
 
-			{#if post.tags.length > 0}
+			{#if !compact && post.tags.length > 0}
 				<div class="post-tags">
 					{#each post.tags as tag}
 						<span class="tag">{tag}</span>
