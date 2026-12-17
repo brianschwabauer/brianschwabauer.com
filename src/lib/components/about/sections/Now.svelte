@@ -16,7 +16,8 @@
 	/**
 	 * The side projects, minus SCRMBLD — that one is the breakout above and keeps
 	 * its own treatment. Everything in here renders through one card shape:
-	 * cover, name, tagline, a paragraph, one button. Adding the next project is
+	 * cover, name, tagline, a paragraph, and a button when there is somewhere
+	 * public to send people. Adding the next project is
 	 * adding an entry to this array, which is the point — the shape is fixed so
 	 * the collection stays a shelf rather than a pile of one-offs.
 	 *
@@ -34,9 +35,9 @@
 		name: string;
 		tagline: string;
 		body: string;
-		/** Where the button goes, and its label. */
-		href: string;
-		cta: string;
+		/** Where the button goes, and its label. Left out for a private project. */
+		href?: string;
+		cta?: string;
 		/** Deep-link key for this project's lightbox (`?media=<key>`). */
 		key: string;
 		/** Cover first; the rest only ever appear in the lightbox. */
@@ -107,31 +108,6 @@
 			],
 		},
 		{
-			name: 'Video Curator',
-			tagline: 'Intelligent curation for action-camera footage.',
-			body: 'Works through huge volumes of video on its own: drops the pocket shots, surfaces the clips and stills worth keeping, and finds the moments where the kids are laughing. Mostly aimed at GoPro footage from family trips.',
-			href: 'https://github.com/brianschwabauer/videocurator',
-			cta: 'videocurator on GitHub',
-			key: 'now-video-curator',
-			// Clips page leads: it is the screen the project is actually about.
-			images: [
-				{
-					src: 'https://cdn.brianschwabauer.com/media/2026-01-01_video_curator_screenshot-clips_page.avif',
-					width: 1920,
-					height: 993,
-					caption: 'Video Curator · clips page',
-					alt: 'Video Curator clips page',
-				},
-				{
-					src: 'https://cdn.brianschwabauer.com/media/2026-01-01_video_curator_screenshot-dashboard.avif',
-					width: 1920,
-					height: 993,
-					caption: 'Video Curator · dashboard',
-					alt: 'Video Curator dashboard',
-				},
-			],
-		},
-		{
 			name: 'delightviewer',
 			tagline: 'A quick-look media viewer for Linux.',
 			body: 'Opens basically anything — photos and RAW files, video, PDFs, fonts, 3D models — in a native Wayland window that is up before you notice it. Annotate, crop, grade and trim without ever touching the original, and export a new version when you like the result. The Carousel gesture system from delightstack, ported to native. Written in Rust, GPL-3.',
@@ -167,6 +143,31 @@
 					height: 1000,
 					caption: 'A 3D model, turned by hand',
 					alt: 'delightviewer previewing a 3D model on a grid floor',
+				},
+			],
+		},
+		{
+			name: 'Video Curator',
+			tagline: 'Intelligent curation for action-camera footage.',
+			body: 'Works through huge volumes of video on its own: drops the pocket shots, surfaces the clips and stills worth keeping, and finds the moments where the kids are laughing. Mostly aimed at GoPro footage from family trips.',
+			key: 'now-video-curator',
+			// No button: the repo is private. Last in the list, so on desktop it
+			// sits alone in its row rather than beside a row of aligned buttons.
+			// Clips page leads: it is the screen the project is actually about.
+			images: [
+				{
+					src: 'https://cdn.brianschwabauer.com/media/2026-01-01_video_curator_screenshot-clips_page.avif',
+					width: 1920,
+					height: 993,
+					caption: 'Video Curator · clips page',
+					alt: 'Video Curator clips page',
+				},
+				{
+					src: 'https://cdn.brianschwabauer.com/media/2026-01-01_video_curator_screenshot-dashboard.avif',
+					width: 1920,
+					height: 993,
+					caption: 'Video Curator · dashboard',
+					alt: 'Video Curator dashboard',
 				},
 			],
 		},
@@ -369,15 +370,17 @@
 								<p>{project.body}</p>
 								<!-- Pinned to the bottom of the body, so the buttons sit on one
 								     line across the row however long the paragraphs run. -->
-								<div class="cta">
-									<PlayFilm
-										href={project.href}
-										target="_blank"
-										rel="noopener"
-										icon="arrow"
-										label={project.cta}
-										color="#00f2c3" />
-								</div>
+								{#if project.href && project.cta}
+									<div class="cta">
+										<PlayFilm
+											href={project.href}
+											target="_blank"
+											rel="noopener"
+											icon="arrow"
+											label={project.cta}
+											color="#00f2c3" />
+									</div>
+								{/if}
 							</div>
 						</article>
 					</Reveal>
@@ -406,8 +409,7 @@
 				<p>
 					The rest of the time I'm building them a treehouse, camping, running, or halfway
 					through a renovation. I play guitar and write songs. I 3D-print things we
-					could've just bought. The treehouse is the bedroom green screen all over again:
-					nobody needs it, and I'm learning as I go.
+					could've just bought.
 				</p>
 			</Reveal>
 			{#if bio_photo}
