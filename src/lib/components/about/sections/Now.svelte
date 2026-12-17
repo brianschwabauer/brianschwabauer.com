@@ -8,6 +8,11 @@
 	import { type GalleryItem } from '@delightstack/components/media';
 	import LightboxGallery from '../primitives/LightboxGallery.svelte';
 	import { markOffscreen } from '../primitives/offscreen';
+	import { ripple } from '@delightstack/utilities';
+	import { isExtendedCut } from '../extendedCut.ts';
+
+	// The Extended Cut shows every scene; the home page runs the shorter cut.
+	const extended = isExtendedCut();
 
 	/** Clicking the board spells out a sentence, a word per click, then wraps back
 	 * to SCRMBLD. Only characters in the split-flap alphabet. */
@@ -172,6 +177,29 @@
 			],
 		},
 	];
+
+	/**
+	 * Which project row the pointer (or keyboard focus) is on, for the home
+	 * page's preview card, and where that row's middle sits in the list. `shown`
+	 * outlives the hover, so the card keeps its content while it fades out.
+	 */
+	let peek = $state<number | null>(null);
+	let shown = $state<number | null>(null);
+	let peek_y = $state(0);
+
+	function peekAt(i: number, row: HTMLElement) {
+		peek = i;
+		shown = i;
+		peek_y = row.offsetTop + row.offsetHeight / 2;
+	}
+
+	/** Leaving the list (not just a row) hides the card, so it slides between
+	 * rows instead of blinking out at every border. */
+	function unpeekOnLeave(el: HTMLElement) {
+		const leave = () => (peek = null);
+		el.addEventListener('pointerleave', leave);
+		return () => el.removeEventListener('pointerleave', leave);
+	}
 
 	/** The same shots as gallery items, indexed alongside `PROJECTS`. */
 	const PROJECT_ITEMS: GalleryItem[][] = PROJECTS.map((project) =>
@@ -344,48 +372,113 @@
 				</article>
 			</Reveal>
 
-			<!-- One shape, repeated: cover, name, tagline, paragraph, button. The
-			     cards are deliberately identical — the breakout above is where the
-			     variety lives, and a shelf only reads as a shelf if the things on it
-			     line up. -->
-			<div class="grid">
-				{#each PROJECTS as project, i (project.key)}
-					<Reveal variant="up" delay={80 + i * 60}>
-						<article class="card project">
-							<div class="cover">
-								<LazyMedia
-									src={project.images[0].src}
-									alt={project.images[0].alt}
-									ratio="16 / 9"
-									rounded={false}
-									shadow={false}
-									onclick={(e) => galleries[i]?.open(0, e.currentTarget)} />
-								{#if project.images.length > 1}
-									<span class="count">{project.images.length} shots</span>
-								{/if}
-							</div>
-							<div class="card-body">
-								<h4>{project.name}</h4>
-								<p class="card-tagline">{project.tagline}</p>
-								<p>{project.body}</p>
-								<!-- Pinned to the bottom of the body, so the buttons sit on one
-								     line across the row however long the paragraphs run. -->
-								{#if project.href && project.cta}
-									<div class="cta">
-										<PlayFilm
+			{#if extended}
+				<!-- One shape, repeated: cover, name, tagline, paragraph, button. The
+				     cards are deliberately identical — the breakout above is where the
+				     variety lives, and a shelf only reads as a shelf if the things on it
+				     line up. -->
+				<div class="grid">
+					{#each PROJECTS as project, i (project.key)}
+						<Reveal variant="up" delay={80 + i * 60}>
+							<article class="card project">
+								<div class="cover">
+									<LazyMedia
+										src={project.images[0].src}
+										alt={project.images[0].alt}
+										ratio="16 / 9"
+										rounded={false}
+										shadow={false}
+										onclick={(e) => galleries[i]?.open(0, e.currentTarget)} />
+									{#if project.images.length > 1}
+										<span class="count">{project.images.length} shots</span>
+									{/if}
+								</div>
+								<div class="card-body">
+									<h4>{project.name}</h4>
+									<p class="card-tagline">{project.tagline}</p>
+									<p>{project.body}</p>
+									<!-- Pinned to the bottom of the body, so the buttons sit on one
+									     line across the row however long the paragraphs run. -->
+									{#if project.href && project.cta}
+										<div class="cta">
+											<PlayFilm
+												href={project.href}
+												target="_blank"
+												rel="noopener"
+												icon="arrow"
+												label={project.cta}
+												color="#00f2c3" />
+										</div>
+									{/if}
+								</div>
+							</article>
+						</Reveal>
+					{/each}
+				</div>
+			{:else}
+				<Reveal variant="up" delay={80}>
+					<!-- One row per project. Where there's a mouse and room beside the
+					     taglines, hovering a row slides a preview card next to it: the
+					     cover and the paragraph the Extended Cut's card carries. -->
+					<div class="compact-wrap" {@attach unpeekOnLeave}>
+						<ul class="compact">
+							{#each PROJECTS as project, i (project.key)}
+								<li
+									onpointerenter={(e) => {
+										if (e.pointerType === 'mouse') peekAt(i, e.currentTarget);
+									}}
+									onfocusin={(e) => peekAt(i, e.currentTarget)}
+									onfocusout={() => (peek = null)}>
+									{#if project.href}
+										<a
+											class="row"
 											href={project.href}
 											target="_blank"
 											rel="noopener"
-											icon="arrow"
-											label={project.cta}
-											color="#00f2c3" />
-									</div>
-								{/if}
+											{@attach ripple()}>
+											<span class="row-text">
+												<span class="row-name">{project.name}</span>
+												<span class="row-tagline">{project.tagline}</span>
+											</span>
+											<svg class="row-arrow" viewBox="0 0 24 24" aria-hidden="true">
+												<path
+													d="M5 12h14M13 6l6 6-6 6"
+													fill="none"
+													stroke="currentColor"
+													stroke-width="2"
+													stroke-linecap="round"
+													stroke-linejoin="round" />
+											</svg>
+										</a>
+									{:else}
+										<div class="row">
+											<span class="row-text">
+												<span class="row-name">{project.name}</span>
+												<span class="row-tagline">{project.tagline}</span>
+											</span>
+										</div>
+									{/if}
+								</li>
+							{/each}
+						</ul>
+						{#if shown !== null}
+							{@const project = PROJECTS[shown]}
+							<div
+								class="hover-card"
+								class:open={peek !== null}
+								style:--peek-y="{peek_y}px"
+								aria-hidden="true">
+								<img
+									src={project.images[0].src}
+									alt=""
+									width={project.images[0].width}
+									height={project.images[0].height} />
+								<p>{project.body}</p>
 							</div>
-						</article>
-					</Reveal>
-				{/each}
-			</div>
+						{/if}
+					</div>
+				</Reveal>
+			{/if}
 		</div>
 
 		<!-- The page is the site's de-facto About page and otherwise never says who
@@ -840,5 +933,165 @@
 		color: rgba(255, 255, 255, 0.72);
 		text-wrap: balance;
 		margin: 0 0 2rem;
+	}
+	/* The home page's cut: one row per project, linking out. The wrapper is the
+	   preview card's positioning box, and its width decides whether there is
+	   room for the card beside the taglines. */
+	.compact-wrap {
+		position: relative;
+		container-type: inline-size;
+	}
+	.compact {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		border: 1px solid rgba(0, 242, 195, 0.15);
+		border-radius: 14px;
+		overflow: clip;
+		@supports (corner-shape: squircle) {
+			corner-shape: squircle;
+			border-radius: 28px;
+		}
+	}
+	.compact li + li {
+		border-top: 1px solid rgba(0, 242, 195, 0.1);
+	}
+	/* Text on the left, arrow pinned to the right edge: the arrow never wraps
+	   onto a line of its own, whatever the name and tagline do. */
+	.row {
+		position: relative;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		column-gap: 1rem;
+		padding: 1.05rem clamp(1rem, 3vw, 1.5rem);
+		color: inherit;
+		text-decoration: none;
+		transition:
+			background-color 300ms ease,
+			scale 150ms ease;
+	}
+	.row-text {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		column-gap: 1rem;
+		row-gap: 0.25rem;
+	}
+	.row-name {
+		font-size: clamp(1.1rem, 2vw, 1.3rem);
+		font-weight: 800;
+		transition: color 300ms ease;
+	}
+	.row-tagline {
+		flex: 1 1 16rem;
+		font-family: var(--font-mono);
+		font-size: 0.88rem;
+		color: rgba(255, 255, 255, 0.62);
+	}
+	.row-arrow {
+		width: 16px;
+		height: 16px;
+		flex: none;
+		color: rgba(0, 242, 195, 0.6);
+		transition:
+			color 300ms ease,
+			translate 200ms ease;
+	}
+	a.row {
+		&:hover {
+			transition: scale 150ms ease;
+			background-color: rgba(0, 242, 195, 0.06);
+			.row-name {
+				transition-duration: 0s;
+				color: #00f2c3;
+			}
+			.row-arrow {
+				transition: translate 200ms ease;
+				color: #00f2c3;
+				translate: 3px 0;
+			}
+		}
+		&:active {
+			background-color: rgba(0, 242, 195, 0.1);
+			scale: 0.99;
+		}
+		&:focus-visible {
+			outline: 2px solid #00f2c3;
+			outline-offset: -2px;
+		}
+	}
+
+	/* The preview: one card that slides to whichever row is hovered, centered
+	   on it, in the empty stretch between the tagline and the arrow. It never
+	   takes the pointer, so the rows it overlaps stay hoverable. Only shown
+	   where there's a mouse and the list is wide enough that the card misses
+	   the longest tagline. */
+	.hover-card {
+		display: none;
+		position: absolute;
+		top: 0;
+		right: 3.5rem;
+		z-index: 2;
+		width: 22rem;
+		padding: 0.6rem;
+		box-sizing: border-box;
+		pointer-events: none;
+		background: oklch(from #0b2a2c calc(l + 0.03) c h);
+		border: 1px solid rgba(0, 242, 195, 0.28);
+		border-radius: 16px;
+		box-shadow:
+			0 24px 60px rgba(0, 0, 0, 0.55),
+			0 4px 14px rgba(0, 0, 0, 0.35);
+		translate: 0 calc(var(--peek-y) - 50%);
+		scale: 0.96;
+		opacity: 0;
+		transition:
+			opacity 200ms ease,
+			scale 200ms ease,
+			translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+		@supports (corner-shape: squircle) {
+			corner-shape: squircle;
+			border-radius: 32px;
+		}
+		img {
+			display: block;
+			width: 100%;
+			height: auto;
+			aspect-ratio: 16 / 9;
+			object-fit: cover;
+			border-radius: 10px;
+			@supports (corner-shape: squircle) {
+				corner-shape: squircle;
+				border-radius: 20px;
+			}
+		}
+		p {
+			margin: 0.75rem 0.5rem 0.4rem;
+			font-size: 0.85rem;
+			line-height: 1.55;
+			color: rgba(255, 255, 255, 0.8);
+		}
+		&.open {
+			scale: 1;
+			opacity: 1;
+			transition:
+				opacity 120ms ease,
+				scale 160ms ease,
+				translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+		}
+	}
+	@media (hover: hover) and (pointer: fine) {
+		@container (min-width: 62rem) {
+			.hover-card {
+				display: block;
+			}
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.hover-card {
+			scale: 1;
+			transition: opacity 150ms ease;
+		}
 	}
 </style>
