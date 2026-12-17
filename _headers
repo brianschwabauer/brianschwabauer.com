@@ -1,0 +1,6 @@
+# Cloudflare static-asset headers. adapter-cloudflare copies this file into the
+# build output and appends its own /_app/* rules after it.
+
+/fonts/*
+  # Font filenames are not hashed: a changed font must get a new filename.
+  Cache-Control: public, max-age=31536000, immutable
