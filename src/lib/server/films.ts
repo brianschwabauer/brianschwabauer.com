@@ -49,7 +49,8 @@ export interface Film {
 	poster_size?: [number, number];
 	/** Seconds, summed from the HLS playlist. */
 	duration: number;
-	/** Where the film lives on the home page. */
+	/** Where the film lives in the story: the home page, or the Extended Cut for a
+	 * scene the home page leaves out. */
 	chapter: { href: string; label: string };
 	/** Up to three images the home page already shows for this film. */
 	stills?: FilmStill[];
@@ -87,7 +88,7 @@ export const FILMS: Film[] = [
 		height: 240,
 		poster_size: [352, 240],
 		duration: 116,
-		chapter: { href: '/#music-videos', label: 'Music Videos' },
+		chapter: { href: '/extended-cut#music-videos', label: 'Music Videos' },
 	},
 	{
 		slug: 'pac-attack',
@@ -158,7 +159,7 @@ export const FILMS: Film[] = [
 		width: 720,
 		height: 480,
 		duration: 60,
-		chapter: { href: '/#green-screen', label: 'Green Screen' },
+		chapter: { href: '/extended-cut#green-screen', label: 'Green Screen' },
 	},
 	{
 		slug: 'sideline-huddler',
@@ -174,7 +175,7 @@ export const FILMS: Film[] = [
 		width: 720,
 		height: 480,
 		duration: 60,
-		chapter: { href: '/#green-screen', label: 'Green Screen' },
+		chapter: { href: '/extended-cut#green-screen', label: 'Green Screen' },
 	},
 	{
 		slug: 'yard-sale',
@@ -276,7 +277,7 @@ export const FILMS: Film[] = [
 		width: 854,
 		height: 480,
 		duration: 205,
-		chapter: { href: '/#festivals-ksms', label: 'Festivals & KSMS' },
+		chapter: { href: '/extended-cut#festivals-ksms', label: 'Festivals & KSMS' },
 	},
 	{
 		slug: 'do-da-flava-g',
@@ -291,7 +292,7 @@ export const FILMS: Film[] = [
 		height: 480,
 		poster_size: [720, 480],
 		duration: 216,
-		chapter: { href: '/#music-videos', label: 'Music Videos' },
+		chapter: { href: '/extended-cut#music-videos', label: 'Music Videos' },
 	},
 	{
 		slug: 'you-derive-me-crazy',
@@ -305,7 +306,7 @@ export const FILMS: Film[] = [
 		width: 854,
 		height: 480,
 		duration: 141,
-		chapter: { href: '/#music-videos', label: 'Music Videos' },
+		chapter: { href: '/extended-cut#music-videos', label: 'Music Videos' },
 	},
 	{
 		slug: 'ksms-live-broadcast',
@@ -393,7 +394,7 @@ export const FILMS: Film[] = [
 		width: 656,
 		height: 480,
 		duration: 3151,
-		chapter: { href: '/#festivals-ksms', label: 'Festivals & KSMS' },
+		chapter: { href: '/extended-cut#festivals-ksms', label: 'Festivals & KSMS' },
 	},
 	{
 		slug: 'this-is-ksms',
@@ -409,7 +410,7 @@ export const FILMS: Film[] = [
 		width: 656,
 		height: 480,
 		duration: 30,
-		chapter: { href: '/#festivals-ksms', label: 'Festivals & KSMS' },
+		chapter: { href: '/extended-cut#festivals-ksms', label: 'Festivals & KSMS' },
 	},
 	{
 		slug: 'block-party-trailer',
@@ -422,7 +423,7 @@ export const FILMS: Film[] = [
 		width: 656,
 		height: 480,
 		duration: 111,
-		chapter: { href: '/#festivals-ksms', label: 'Festivals & KSMS' },
+		chapter: { href: '/extended-cut#festivals-ksms', label: 'Festivals & KSMS' },
 	},
 	{
 		slug: 'long-time-no-see',
@@ -438,7 +439,7 @@ export const FILMS: Film[] = [
 		width: 1920,
 		height: 1080,
 		duration: 789,
-		chapter: { href: '/#festivals-ksms', label: 'Festivals & KSMS' },
+		chapter: { href: '/extended-cut#festivals-ksms', label: 'Festivals & KSMS' },
 	},
 	{
 		slug: 'xyz-news-iprez',
@@ -496,7 +497,7 @@ export const FILMS: Film[] = [
 		width: 1920,
 		height: 1080,
 		duration: 140,
-		chapter: { href: '/#spunksters', label: 'The Spunksters' },
+		chapter: { href: '/extended-cut#spunksters', label: 'The Spunksters' },
 	},
 	{
 		slug: 'power-rangers-iii-trailer',
@@ -513,7 +514,7 @@ export const FILMS: Film[] = [
 		width: 1920,
 		height: 1080,
 		duration: 127,
-		chapter: { href: '/#spunksters', label: 'The Spunksters' },
+		chapter: { href: '/extended-cut#spunksters', label: 'The Spunksters' },
 		stills: [
 			{
 				src: media('2013-06-22_power_rangers_iii_trailer-logo_animation.avif'),
@@ -734,7 +735,7 @@ export const FILMS: Film[] = [
 		width: 1920,
 		height: 818,
 		duration: 176,
-		chapter: { href: '/#college', label: 'College' },
+		chapter: { href: '/extended-cut#college', label: 'College' },
 		credits: [{ role: 'Written, directed and shot by', name: 'Brian Schwabauer' }],
 	},
 	{

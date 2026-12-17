@@ -32,6 +32,7 @@
 					var theme;
 					if (
 						path === '/' ||
+						path === '/extended-cut' ||
 						path.indexOf('/games/') === 0 ||
 						path.indexOf('/films/') === 0 ||
 						path === '/hall-view'
@@ -60,7 +61,7 @@
 	<body data-sveltekit-preload-data="hover">
 		<div style="display: contents">%sveltekit.body%</div>
 		<script>
-			// PRE-HYDRATION HASH PIN (home page only).
+			// PRE-HYDRATION HASH PIN (the story pages only: / and /extended-cut).
 			//
 			// A deep link like /#college must open ON that section, but the home
 			// page's sections are content-visibility placeholders whose heights are
@@ -89,7 +90,8 @@
 			// once every section chunk has resolved. Any user input lifts it
 			// immediately, and a timeout failsafe means it can never trap the page.
 			(function () {
-				if (location.pathname !== '/' || !location.hash) return;
+				var storyPath = location.pathname;
+				if ((storyPath !== '/' && storyPath !== '/extended-cut') || !location.hash) return;
 				var id = location.hash.slice(1);
 				if (!/^[\w-]+$/.test(id) || !document.getElementById(id)) return;
 
@@ -99,7 +101,7 @@
 				try {
 					var nav = performance.getEntriesByType('navigation')[0];
 					if (!nav || nav.type === 'reload' || nav.type === 'back_forward') {
-						var saved = JSON.parse(sessionStorage.getItem('home-scroll') || 'null');
+						var saved = JSON.parse(sessionStorage.getItem('home-scroll:' + storyPath) || 'null');
 						if (saved && saved.id === id) within = Number(saved.within) || 0;
 					}
 				} catch (e) {}

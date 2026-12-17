@@ -2,7 +2,6 @@
 	import SectionShell from '../primitives/SectionShell.svelte';
 	import YearMark from '../primitives/YearMark.svelte';
 	import Reveal from '../primitives/Reveal.svelte';
-	import DeletedScenes from '../primitives/DeletedScenes.svelte';
 	import { Gallery, Video, type GalleryItem } from '@delightstack/components/media';
 	import { av1VideoSupported, upgradeGalleryItems } from '../media-variants';
 	import LightboxGallery from '../primitives/LightboxGallery.svelte';
@@ -219,10 +218,8 @@
 	// piles rather than one body of work.
 	const trackImages: GalleryItem[] = [...flashlightImages, ...flavaImages, ...calcImages];
 
-	// The stills grid lives inside a `DeletedScenes` fold, which unmounts its
-	// children — so the deep-linkable `LightboxGallery` stays mounted out here,
-	// headless, and the folded grid is a plain `Gallery` that opens it. (A
-	// LightboxGallery inside a fold loses its `?media=` links.)
+	// The stills grid is a plain `Gallery` that opens the deep-linkable
+	// `LightboxGallery` mounted beside it, headless.
 	let stills = $state<ReturnType<typeof LightboxGallery>>();
 
 	// Clip tiles render as looping mp4 <video> (hardware decode) where AV1
@@ -338,19 +335,16 @@
 			</Reveal>
 		</div>
 
-		<!-- The stills are the extra footage now that the films play in place, so
-		     they're what the strip hides. -->
-		<div class="stills-fold">
-			<DeletedScenes scenes={trackImages.length}>
-				<div class="gallery-bleed">
-					<Gallery
-						items={upgradeGalleryItems(trackImages, clips_to_video)}
-						display="masonry"
-						size="0"
-						disable_fullscreen
-						onclick={onStillClick} />
-				</div>
-			</DeletedScenes>
+		<!-- The stills are the extra footage, after the films that play in place. -->
+		<div class="stills">
+			<div class="gallery-bleed">
+				<Gallery
+					items={upgradeGalleryItems(trackImages, clips_to_video)}
+					display="masonry"
+					size="0"
+					disable_fullscreen
+					onclick={onStillClick} />
+			</div>
 		</div>
 	</div>
 
@@ -511,9 +505,8 @@
 			0 10px 30px rgba(0, 0, 0, 0.35),
 			0 2px 6px rgba(0, 0, 0, 0.25);
 	}
-	/* The strip is a full-width rule; give it room off the row of players and
-	   off whatever section follows. */
-	.stills-fold {
+	/* Room off the row of players. */
+	.stills {
 		margin-top: 4rem;
 	}
 </style>

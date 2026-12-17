@@ -126,7 +126,7 @@ const HOME_SECTIONS: SearchEntry[] = [
 		body: '',
 		tags: ['Film', 'Music Video', '2009'],
 		date: new Date('2009-01-01').getTime(),
-		url: '/#music-videos',
+		url: '/extended-cut#music-videos',
 		imageUrl: mediaUrl('2010-03-25_do_da_flava_g-whole_family_dances_in_back_yard.avif'),
 	},
 	{
@@ -234,6 +234,19 @@ const HOME_SECTIONS: SearchEntry[] = [
 		imageUrl: mediaUrl(
 			'2026-01-01_show_and_tour-property_website_screenshot-prairievillageestate.avif',
 		),
+	},
+	// The same story at full length: every scene the home page leaves out.
+	{
+		id: 'page:extended-cut',
+		type: 'home',
+		title: 'The Extended Cut',
+		summary:
+			'The whole story at full length: every film, gallery and deleted scene the home page leaves out.',
+		body: '',
+		tags: ['About', 'Film'],
+		date: new Date('2006-01-01').getTime(),
+		url: '/extended-cut',
+		imageUrl: '/profile_picture2.webp',
 	},
 	// The Flash games, rebuilt to play at /games/<slug>.
 	...GAMES.map((game): SearchEntry => ({

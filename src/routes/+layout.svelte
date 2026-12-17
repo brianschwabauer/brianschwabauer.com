@@ -28,11 +28,14 @@
 		return () => window.removeEventListener('vite:preloadError', onPreloadError);
 	});
 
-	const isRootPage = $derived(page.url.pathname === '/');
+	// The home page and its Extended Cut are the same story page.
+	const isStoryPage = $derived(
+		page.url.pathname === '/' || page.url.pathname === '/extended-cut',
+	);
 	// The rebuilt games (/games/*), the film pages (/films/*) and Hall View
 	// play in the home page's dark world.
 	const isDarkPage = $derived(
-		isRootPage ||
+		isStoryPage ||
 			page.url.pathname.startsWith('/games/') ||
 			page.url.pathname.startsWith('/films/') ||
 			page.url.pathname === '/hall-view',
@@ -61,6 +64,7 @@
 			theme.forceTheme(null);
 		} else if (
 			path === '/' ||
+			path === '/extended-cut' ||
 			path.startsWith('/games/') ||
 			path.startsWith('/films/') ||
 			path === '/hall-view'
@@ -126,7 +130,7 @@
 	{#if !isAdminPage}
 		<Header invertLogo={isDarkPage} />
 	{/if}
-	<main class:flush={isRootPage} class:admin={isAdminPage}>
+	<main class:flush={isStoryPage} class:admin={isAdminPage}>
 		{@render children()}
 	</main>
 	{#if !isAdminPage}

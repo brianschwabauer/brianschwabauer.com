@@ -8,6 +8,11 @@
 	import { type GalleryItem } from '@delightstack/components/media';
 	import LightboxGallery from '../primitives/LightboxGallery.svelte';
 	import { onScrollProgress } from '../primitives/scrollProgress';
+	import ExtendedCutLink from '../primitives/ExtendedCutLink.svelte';
+	import { isExtendedCut } from '../extendedCut.ts';
+
+	// The Extended Cut shows every scene; the home page runs the shorter cut.
+	const extended = isExtendedCut();
 
 	const pr1ReelImages = [
 		{
@@ -303,19 +308,27 @@
 		  still in a narrow column on the left — a page from the script binder,
 		  pinned — while the footage scrolls past it.
 		-->
-		<div class="pr2-block">
+		<div class="pr2-block" class:trimmed={!extended}>
 			<div class="pr2-copy">
 				<Reveal>
 					<h3 class="sub">Power Rangers 360 II (2008)</h3>
-					<p>
-						The next summer it was time for BIGGER and BETTER. We spent weeks writing a
-						60+ page script and printed script binders for the whole cast — which by now
-						was a small army of whichever friends were available. It turns out it's pretty
-						hard to make a 60+ minute film in the heat of summer, when everyone just wants
-						to be at the pool. But we stuck it out. We had to pad it with some unnecessary
-						scenes and a very long credits reel, but we made a 64-minute film we could be
-						proud of.
-					</p>
+					{#if extended}
+						<p>
+							The next summer it was time for BIGGER and BETTER. We spent weeks writing a
+							60+ page script and printed script binders for the whole cast — which by now
+							was a small army of whichever friends were available. It turns out it's
+							pretty hard to make a 60+ minute film in the heat of summer, when everyone
+							just wants to be at the pool. But we stuck it out. We had to pad it with
+							some unnecessary scenes and a very long credits reel, but we made a
+							64-minute film we could be proud of.
+						</p>
+					{:else}
+						<p>
+							The next summer it was time for BIGGER and BETTER: a 60+ page script, and a
+							cast of whichever friends weren't at the pool. With some unnecessary scenes
+							and a very long credits reel, we made a 64-minute film we could be proud of.
+						</p>
+					{/if}
 
 					<aside class="casting-note">
 						<div class="note-eyebrow">[ CASTING NOTE ]</div>
@@ -352,6 +365,8 @@
 				</Reveal>
 			</div>
 		</div>
+
+		<ExtendedCutLink section="feature-length" year="2008" color="#ffcc33" />
 	</div>
 
 	<LightboxGallery
@@ -656,6 +671,11 @@
 		}
 		.pr2-copy {
 			position: static;
+		}
+		/* Stacked under the copy, the stills add a screen of scrolling; the home
+		   page leaves them to the Extended Cut. Side by side they cost nothing. */
+		.pr2-block.trimmed .pr2-media {
+			display: none;
 		}
 	}
 </style>

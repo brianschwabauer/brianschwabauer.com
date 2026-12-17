@@ -11,6 +11,11 @@
 	import { upgradeGalleryItems } from '../media-variants';
 	import LightboxGallery from '../primitives/LightboxGallery.svelte';
 	import Shelf, { type ShelfItem } from '../primitives/Shelf.svelte';
+	import ExtendedCutLink from '../primitives/ExtendedCutLink.svelte';
+	import { isExtendedCut } from '../extendedCut.ts';
+
+	// The Extended Cut shows every scene; the home page runs the shorter cut.
+	const extended = isExtendedCut();
 
 	const CDN = 'https://cdn.brianschwabauer.com/media/';
 
@@ -731,50 +736,53 @@
 			</Reveal>
 		</div>
 
-		<!-- Lifted out of the old class-project list: the copy beside its film,
-		     no card. -->
-		<Reveal>
-			<div class="legacy">
-				<div class="legacy-copy">
-					<div class="title-row">
-						<h3 class="sub">
-							Legacy <span class="film-year">2015</span>
-						</h3>
-						<FilmPageLink media_key="2015-04-22_legacy" title="Legacy" />
+		{#if extended}
+			<!-- Lifted out of the old class-project list: the copy beside its film,
+			     no card. -->
+			<Reveal>
+				<div class="legacy">
+					<div class="legacy-copy">
+						<div class="title-row">
+							<h3 class="sub">
+								Legacy <span class="film-year">2015</span>
+							</h3>
+							<FilmPageLink media_key="2015-04-22_legacy" title="Legacy" />
+						</div>
+						<p>
+							A quiet 2-character short for my directing class that I wrote/directed/shot.
+							A husband obsessed with his career, a wife who wants him home. At the time,
+							I was really obsessed with what it means to leave a legacy and this was my
+							attempt to explore that concept.
+						</p>
 					</div>
-					<p>
-						A quiet 2-character short for my directing class that I wrote/directed/shot. A
-						husband obsessed with his career, a wife who wants him home. At the time, I
-						was really obsessed with what it means to leave a legacy and this was my
-						attempt to explore that concept.
-					</p>
+					<div class="legacy-film">
+						<Video
+							src="https://cdn.brianschwabauer.com/media/2015-04-22_legacy/master.m3u8"
+							poster="https://cdn.brianschwabauer.com/media/2015-04-22_legacy/poster.jpg"
+							title="Legacy (2015)"
+							aspect_ratio="1920 / 818"
+							preload="none" />
+					</div>
 				</div>
-				<div class="legacy-film">
-					<Video
-						src="https://cdn.brianschwabauer.com/media/2015-04-22_legacy/master.m3u8"
-						poster="https://cdn.brianschwabauer.com/media/2015-04-22_legacy/poster.jpg"
-						title="Legacy (2015)"
-						aspect_ratio="1920 / 818"
-						preload="none" />
-				</div>
-			</div>
-		</Reveal>
+			</Reveal>
 
-		<Reveal variant="up">
-			<div class="strip">
-				<div class="strip-eyebrow bleed-head">ON SET · 2012–2015</div>
-				<div class="gallery-bleed">
-					<PeekGallery
-						key="college-camera-roll"
-						items={CAMERA_ROLL}
-						peek={18}
-						display="masonry"
-						size="0" />
+			<Reveal variant="up">
+				<div class="strip">
+					<div class="strip-eyebrow bleed-head">ON SET · 2012–2015</div>
+					<div class="gallery-bleed">
+						<PeekGallery
+							key="college-camera-roll"
+							items={CAMERA_ROLL}
+							peek={18}
+							display="masonry"
+							size="0" />
+					</div>
 				</div>
-			</div>
-		</Reveal>
+			</Reveal>
+		{/if}
 
 		<Shelf label="Also from college" items={shelf_items} accent="#7a4dff" />
+		<ExtendedCutLink section="college" year="2012" color="#7a4dff" />
 	</div>
 
 	<LightboxGallery key="college" items={sectionExtras} autoplay_video />

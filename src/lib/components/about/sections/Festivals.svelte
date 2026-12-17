@@ -5,12 +5,16 @@
 	import FilmPageLink from '../primitives/FilmPageLink.svelte';
 	import LazyMedia from '../primitives/LazyMedia.svelte';
 	import FilmReel from '../primitives/FilmReel.svelte';
-	import DeletedScenes from '../primitives/DeletedScenes.svelte';
 	import PlayFilm from '../primitives/PlayFilm.svelte';
 	import { Gallery, Video, type GalleryItem } from '@delightstack/components/media';
 	import { av1VideoSupported, upgradeGalleryItems } from '../media-variants';
 	import { ripple } from '@delightstack/utilities';
 	import LightboxGallery from '../primitives/LightboxGallery.svelte';
+	import ExtendedCutLink from '../primitives/ExtendedCutLink.svelte';
+	import { isExtendedCut } from '../extendedCut.ts';
+
+	// The Extended Cut shows every scene; the home page runs the shorter cut.
+	const extended = isExtendedCut();
 
 	const reelImages = [
 		{
@@ -200,9 +204,9 @@
 		},
 	];
 
-	// The stills sit inside a `DeletedScenes` fold, which unmounts its
-	// children — so the deep-linkable `LightboxGallery` stays mounted outside
-	// it, headless, and the folded grid is a plain `Gallery` that opens it.
+	// The stills are Extended Cut only — so the deep-linkable
+	// `LightboxGallery` stays mounted outside them, headless, on both cuts,
+	// and the grid is a plain `Gallery` that opens it.
 	let blockPartyGallery = $state<ReturnType<typeof LightboxGallery>>();
 
 	// Clip tiles render as looping mp4 <video> (hardware decode) where AV1
@@ -596,7 +600,12 @@
 								onclick={(e) => extrasGallery?.open(4, e.currentTarget)} />
 						</div>
 						<div class="cr-try">
-							<PlayFilm href="/hall-view" label="Try it" color="#ff3a3a" icon="none" muted />
+							<PlayFilm
+								href="/hall-view"
+								label="Try it"
+								color="#ff3a3a"
+								icon="none"
+								muted />
 						</div>
 					</div>
 				</Reveal>
@@ -679,70 +688,73 @@
 				</Reveal>
 			</div>
 
-			<div class="block-party">
-				<div class="copy">
-					<Reveal>
-						<h4 class="lb-title">KSMS Block Party — the senior-year finale</h4>
-						<p>
-							A live, SNL-style variety show in our school auditorium. Months of
-							preparation. A full live audience. Multi-camera coverage. Pre-recorded
-							sketches. Stand-up. Improv. A live band. A custom motion-graphics package.
-							Everything KSMS had taught us, in one night.
-						</p>
-						<aside class="promo-note">
-							<div class="note-eyebrow">PROMO · "THIS IS KSMS"</div>
+			{#if extended}
+				<div class="block-party">
+					<div class="copy">
+						<Reveal>
+							<h4 class="lb-title">KSMS Block Party — the senior-year finale</h4>
 							<p>
-								To promote it I made a trick-shot commercial: a member of KSMS hits a
-								basketball from an absurd distance. (Yes, the make is a VFX trick.) It got
-								people talking — and it's the third camera source in the switcher demo.
+								A live, SNL-style variety show in our school auditorium. Months of
+								preparation. A full live audience. Multi-camera coverage. Pre-recorded
+								sketches. Stand-up. Improv. A live band. A custom motion-graphics package.
+								Everything KSMS had taught us, in one night.
 							</p>
-						</aside>
-					</Reveal>
-				</div>
+							<aside class="promo-note">
+								<div class="note-eyebrow">PROMO · "THIS IS KSMS"</div>
+								<p>
+									To promote it I made a trick-shot commercial: a member of KSMS hits a
+									basketball from an absurd distance. (Yes, the make is a VFX trick.) It
+									got people talking — and it's the third camera source in the switcher
+									demo.
+								</p>
+							</aside>
+						</Reveal>
+					</div>
 
-				<div class="media">
-					<!-- The Block Party night on the same kind of box: three sources, one
-					     monitor, cut between them. -->
-					<Reveal variant="up" delay={100}>
-						<div class="switcher" class:cutting>
-							<div class="screen">
-								{#key source}
-									<Video
-										src={SOURCES[source].src}
-										poster={SOURCES[source].poster}
-										title={SOURCES[source].title}
-										aspect_ratio="1.35"
-										preload="none" />
-								{/key}
-								<span class="flash" aria-hidden="true"></span>
-							</div>
-							<div class="bus">
-								<span class="bus-label">Source</span>
-								<div class="keys">
-									{#each SOURCES as s, i (s.label)}
-										<button
-											class="key"
-											class:live={i === source}
-											aria-pressed={i === source}
-											onclick={() => cutTo(i)}
-											{@attach ripple()}>
-											<span class="lamp"></span>
-											<span class="key-label">{s.label}</span>
-											<span class="key-num">{i + 1}</span>
-										</button>
-									{/each}
+					<div class="media">
+						<!-- The Block Party night on the same kind of box: three sources, one
+						     monitor, cut between them. -->
+						<Reveal variant="up" delay={100}>
+							<div class="switcher" class:cutting>
+								<div class="screen">
+									{#key source}
+										<Video
+											src={SOURCES[source].src}
+											poster={SOURCES[source].poster}
+											title={SOURCES[source].title}
+											aspect_ratio="1.35"
+											preload="none" />
+									{/key}
+									<span class="flash" aria-hidden="true"></span>
+								</div>
+								<div class="bus">
+									<span class="bus-label">Source</span>
+									<div class="keys">
+										{#each SOURCES as s, i (s.label)}
+											<button
+												class="key"
+												class:live={i === source}
+												aria-pressed={i === source}
+												onclick={() => cutTo(i)}
+												{@attach ripple()}>
+												<span class="lamp"></span>
+												<span class="key-label">{s.label}</span>
+												<span class="key-num">{i + 1}</span>
+											</button>
+										{/each}
+									</div>
 								</div>
 							</div>
-						</div>
-					</Reveal>
+						</Reveal>
+					</div>
 				</div>
-			</div>
+			{/if}
 		</div>
 
-		<!-- What used to sit beside the closing film, and the Block Party night's
-		     stills, folded away so the chapter ends on Long Time No See. -->
-		<div class="ksms-fold">
-			<DeletedScenes scenes={1 + blockPartyImages.length}>
+		{#if extended}
+			<!-- What used to sit beside the closing film, and the Block Party night's
+			     stills, before the chapter ends on Long Time No See. -->
+			<div class="ksms-extras">
 				<div class="midwest">
 					<Reveal>
 						<div class="midwest-copy">
@@ -780,38 +792,41 @@
 						</div>
 					</div>
 				</Reveal>
-			</DeletedScenes>
-		</div>
+			</div>
 
-		<!-- The last film Kevin and I made before college, and the end of the
-		     chapter: set apart from everything above it, full width, the film at
-		     the size it deserves. -->
-		<div class="finale">
-			<Reveal>
-				<div class="finale-copy">
-					<div class="title-row">
-						<h3 class="sub">Long Time No See (2011)</h3>
-						<FilmPageLink media_key="2011-08-28_long_time_no_see" title="Long Time No See" />
+			<!-- The last film Kevin and I made before college, and the end of the
+			     chapter: set apart from everything above it, full width, the film at
+			     the size it deserves. -->
+			<div class="finale">
+				<Reveal>
+					<div class="finale-copy">
+						<div class="title-row">
+							<h3 class="sub">Long Time No See (2011)</h3>
+							<FilmPageLink
+								media_key="2011-08-28_long_time_no_see"
+								title="Long Time No See" />
+						</div>
+						<p>
+							Kevin and I were headed to different colleges, so we made what we thought
+							was our last film together that summer. A fish-out-of-water comedy about a
+							guy meeting his foreign-raised long-lost brother. Lighter on effects,
+							heavier on story. Our best storytelling at that point.
+						</p>
 					</div>
-					<p>
-						Kevin and I were headed to different colleges, so we made what we thought was
-						our last film together that summer. A fish-out-of-water comedy about a guy
-						meeting his foreign-raised long-lost brother. Lighter on effects, heavier on
-						story. Our best storytelling at that point.
-					</p>
-				</div>
-			</Reveal>
-			<Reveal variant="up" delay={140}>
-				<div class="screen">
-					<Video
-						src="https://cdn.brianschwabauer.com/media/2011-08-28_long_time_no_see/master.m3u8"
-						poster="https://cdn.brianschwabauer.com/media/2011-08-28_long_time_no_see/poster.jpg"
-						title="Long Time No See (2011)"
-						aspect_ratio="16 / 9"
-						preload="none" />
-				</div>
-			</Reveal>
-		</div>
+				</Reveal>
+				<Reveal variant="up" delay={140}>
+					<div class="screen">
+						<Video
+							src="https://cdn.brianschwabauer.com/media/2011-08-28_long_time_no_see/master.m3u8"
+							poster="https://cdn.brianschwabauer.com/media/2011-08-28_long_time_no_see/poster.jpg"
+							title="Long Time No See (2011)"
+							aspect_ratio="16 / 9"
+							preload="none" />
+					</div>
+				</Reveal>
+			</div>
+		{/if}
+		<ExtendedCutLink section="festivals-ksms" year="2011" color="#ff3a3a" />
 	</div>
 
 	<LightboxGallery
@@ -1537,11 +1552,11 @@
 		--play-film-offset: 0.5rem;
 	}
 
-	/* Folded away between the Block Party and the closing film: the strip, and
-	   once opened, MidWestSide Story in the half-width column it had beside
-	   the closing film on the original page (so it never competes with the
-	   finale below), then the night's stills under a small slug. */
-	.ksms-fold {
+	/* Between the Block Party and the closing film: MidWestSide Story in the
+	   half-width column it had beside the closing film on the original page
+	   (so it never competes with the finale below), then the night's stills
+	   under a small slug. */
+	.ksms-extras {
 		margin-top: clamp(3rem, 6vw, 4.5rem);
 	}
 	.midwest {

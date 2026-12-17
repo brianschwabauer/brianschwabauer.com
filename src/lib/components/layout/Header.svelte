@@ -69,6 +69,9 @@
 	});
 
 	const onRootPage = $derived(page.url.pathname === '/');
+	// The Extended Cut is the home page's story at full length, with the same
+	// hero and the same bottom nav.
+	const onStoryPage = $derived(onRootPage || page.url.pathname === '/extended-cut');
 	const onBlogPage = $derived(
 		page.url.pathname === '/blog' || page.url.pathname.startsWith('/blog/'),
 	);
@@ -83,7 +86,7 @@
 	}
 </script>
 
-<header class="header" class:scrolled class:root-page={onRootPage}>
+<header class="header" class:scrolled class:root-page={onStoryPage}>
 	<div class="header-inner">
 		<a
 			href="/"

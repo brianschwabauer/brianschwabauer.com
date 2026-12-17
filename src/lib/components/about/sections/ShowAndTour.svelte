@@ -8,6 +8,10 @@
 	import BokehField from '../primitives/BokehField.svelte';
 	import PlayFilm from '../primitives/PlayFilm.svelte';
 	import ShippedWall, { type Column } from '../primitives/ShippedWall.svelte';
+	import { isExtendedCut } from '../extendedCut.ts';
+
+	// The Extended Cut shows every scene; the home page runs the shorter cut.
+	const extended = isExtendedCut();
 
 	/*
 	 * Everything the product looks like, as one diagonal scrub at the end of the
@@ -291,23 +295,29 @@
 			</Reveal>
 		</div>
 
-		<Reveal variant="up">
-			<div class="hero-shot">
-				<LazyMedia
-					src="https://cdn.brianschwabauer.com/media/2026-01-01_show_and_tour-dashboard_screenshot-dark_mode_project_page.avif"
-					alt="Show&Tour — project detail page"
-					ratio="16 / 9"
-					rounded={false}
-					class="hero-img"
-					onclick={(e) => gallery?.open(0, e.currentTarget)} />
-				<div class="hero-glow"></div>
-			</div>
-		</Reveal>
+		<!-- The home page goes straight from the story to the brand photos; the
+		     Extended Cut keeps the dashboard screenshot and the "Brand" heading. -->
+		{#if extended}
+			<Reveal variant="up">
+				<div class="hero-shot">
+					<LazyMedia
+						src="https://cdn.brianschwabauer.com/media/2026-01-01_show_and_tour-dashboard_screenshot-dark_mode_project_page.avif"
+						alt="Show&Tour — project detail page"
+						ratio="16 / 9"
+						rounded={false}
+						class="hero-img"
+						onclick={(e) => gallery?.open(0, e.currentTarget)} />
+					<div class="hero-glow"></div>
+				</div>
+			</Reveal>
+		{/if}
 
 		<div class="brand-block">
-			<Reveal class="bleed-head">
-				<h3 class="sub">Brand</h3>
-			</Reveal>
+			{#if extended}
+				<Reveal class="bleed-head">
+					<h3 class="sub">Brand</h3>
+				</Reveal>
+			{/if}
 			<Reveal variant="up" delay={100}>
 				<div class="gallery-bleed">
 					<LightboxGallery

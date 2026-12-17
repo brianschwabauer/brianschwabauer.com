@@ -10,6 +10,11 @@
 	import LightboxGallery from '../primitives/LightboxGallery.svelte';
 	import { onScrollProgress } from '../primitives/scrollProgress';
 	import { markOffscreen } from '../primitives/offscreen';
+	import ExtendedCutLink from '../primitives/ExtendedCutLink.svelte';
+	import { isExtendedCut } from '../extendedCut.ts';
+
+	// The Extended Cut shows every scene; the home page runs the shorter cut.
+	const extended = isExtendedCut();
 
 	let pacTunnel = $state<HTMLElement | null>(null);
 	let pacProgress = $state(0);
@@ -379,78 +384,81 @@
 			</Reveal>
 		</div>
 
-		<div class="ae-block">
-			<Reveal variant="up">
-				<h3 class="sub">Discovering After Effects</h3>
-				<p>
-					Our video editing software couldn't take us further. So I picked up Adobe After
-					Effects and started running tests — every VFX artist's rite of passage. Clone
-					yourself. Build a lightsaber. Get hit by a car. Animate a logo.
-				</p>
-			</Reveal>
-			<Reveal variant="up" delay={100}>
-				<PeekGallery key="green-screen-vfx" items={vfxImages} size="00" />
-			</Reveal>
-		</div>
-
-		<!-- The two films those tests turned into: each a small player with its
-		     copy beside it, so they read as a footnote to Pac-Attack rather than
-		     a third act. Each plays where it sits. -->
-		<div class="spots">
-			<Reveal>
-				<p class="spots-eyebrow">TWO TESTS THAT BECAME FILMS</p>
-			</Reveal>
-			<div class="spots-row">
+		{#if extended}
+			<div class="ae-block">
 				<Reveal variant="up">
-					<div class="spot">
-						<div class="film">
-							<Video
-								src="https://cdn.brianschwabauer.com/media/2008-08-21_nuisance-b-gone/master.m3u8"
-								poster="https://cdn.brianschwabauer.com/media/2008-08-21_nuisance-b-gone/poster.jpg"
-								title="Nuisance-B-Gone (2008)"
-								aspect_ratio="16 / 9"
-								preload="none" />
-						</div>
-						<div class="spot-copy">
-							<h3 class="spot-title">
-								Nuisance-B-Gone <span class="dot">·</span>
-								2008
-							</h3>
-							<p>
-								Once I learned After Effects had a "rotoscope" capability, I had to test
-								it. Cut out a chair before it vanishes. Cut out a shoe. Stay locked-off on
-								a tripod and let the trick do the work. We turned the test into a fake
-								infomercial.
-							</p>
-						</div>
-					</div>
+					<h3 class="sub">Discovering After Effects</h3>
+					<p>
+						Our video editing software couldn't take us further. So I picked up Adobe
+						After Effects and started running tests — every VFX artist's rite of passage.
+						Clone yourself. Build a lightsaber. Get hit by a car. Animate a logo.
+					</p>
 				</Reveal>
 				<Reveal variant="up" delay={100}>
-					<div class="spot">
-						<div class="film">
-							<Video
-								src="https://cdn.brianschwabauer.com/media/2009-02-13_sideline_huddler/master.m3u8"
-								poster="https://cdn.brianschwabauer.com/media/2009-02-13_sideline_huddler/poster.jpg"
-								title="Sideline Huddler (2009)"
-								aspect_ratio="16 / 9"
-								preload="none" />
-						</div>
-						<div class="spot-copy">
-							<h3 class="spot-title">
-								Sideline Huddler <span class="dot">·</span>
-								2009
-							</h3>
-							<p>
-								My sister Amanda "invented" a warm blanket with a waterproof shell for
-								outdoor sports — basically a Snuggie you could take outside, before
-								Snuggies existed. We made her a fake commercial that put her into rain,
-								snow, and fire via green screen.
-							</p>
-						</div>
-					</div>
+					<PeekGallery key="green-screen-vfx" items={vfxImages} size="00" />
 				</Reveal>
 			</div>
-		</div>
+
+			<!-- The two films those tests turned into: each a small player with its
+			     copy beside it, so they read as a footnote to Pac-Attack rather than
+			     a third act. Each plays where it sits. -->
+			<div class="spots">
+				<Reveal>
+					<p class="spots-eyebrow">TWO TESTS THAT BECAME FILMS</p>
+				</Reveal>
+				<div class="spots-row">
+					<Reveal variant="up">
+						<div class="spot">
+							<div class="film">
+								<Video
+									src="https://cdn.brianschwabauer.com/media/2008-08-21_nuisance-b-gone/master.m3u8"
+									poster="https://cdn.brianschwabauer.com/media/2008-08-21_nuisance-b-gone/poster.jpg"
+									title="Nuisance-B-Gone (2008)"
+									aspect_ratio="16 / 9"
+									preload="none" />
+							</div>
+							<div class="spot-copy">
+								<h3 class="spot-title">
+									Nuisance-B-Gone <span class="dot">·</span>
+									2008
+								</h3>
+								<p>
+									Once I learned After Effects had a "rotoscope" capability, I had to test
+									it. Cut out a chair before it vanishes. Cut out a shoe. Stay locked-off
+									on a tripod and let the trick do the work. We turned the test into a
+									fake infomercial.
+								</p>
+							</div>
+						</div>
+					</Reveal>
+					<Reveal variant="up" delay={100}>
+						<div class="spot">
+							<div class="film">
+								<Video
+									src="https://cdn.brianschwabauer.com/media/2009-02-13_sideline_huddler/master.m3u8"
+									poster="https://cdn.brianschwabauer.com/media/2009-02-13_sideline_huddler/poster.jpg"
+									title="Sideline Huddler (2009)"
+									aspect_ratio="16 / 9"
+									preload="none" />
+							</div>
+							<div class="spot-copy">
+								<h3 class="spot-title">
+									Sideline Huddler <span class="dot">·</span>
+									2009
+								</h3>
+								<p>
+									My sister Amanda "invented" a warm blanket with a waterproof shell for
+									outdoor sports — basically a Snuggie you could take outside, before
+									Snuggies existed. We made her a fake commercial that put her into rain,
+									snow, and fire via green screen.
+								</p>
+							</div>
+						</div>
+					</Reveal>
+				</div>
+			</div>
+		{/if}
+		<ExtendedCutLink section="green-screen" year="2007" color="#22ff90" />
 	</div>
 
 	<LightboxGallery

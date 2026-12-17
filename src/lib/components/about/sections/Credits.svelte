@@ -1,5 +1,9 @@
 <script lang="ts">
 	import SectionShell from '../primitives/SectionShell.svelte';
+	import { isExtendedCut } from '../extendedCut.ts';
+
+	// The Extended Cut shows every scene; the home page runs the shorter cut.
+	const extended = isExtendedCut();
 
 	const REPO = 'github.com/brianschwabauer/brianschwabauer.com';
 	/**
@@ -173,6 +177,15 @@
 			<a class="casting" href="/contact">could be yours — get in touch</a>
 		</p>
 	</div>
+
+	{#if !extended}
+		<div class="entry">
+			<p class="role">Extended cut</p>
+			<p class="name">
+				<a class="casting" href="/extended-cut">every deleted scene, back in</a>
+			</p>
+		</div>
+	{/if}
 
 	<div class="colophon">
 		<p>This website was shot entirely on Svelte 5 and Cloudflare.</p>
@@ -507,6 +520,11 @@
 		color: inherit;
 		text-decoration: underline;
 		text-underline-offset: 3px;
+		transition: color 300ms ease;
+	}
+	.casting:hover {
+		transition-duration: 0s;
+		color: #fff;
 	}
 	.joke {
 		margin: 2.6em auto 0;

@@ -4,11 +4,15 @@
 	import Reveal from '../primitives/Reveal.svelte';
 	import LazyMedia from '../primitives/LazyMedia.svelte';
 	import ArchiveTabs from '../primitives/ArchiveTabs.svelte';
-	import DeletedScenes from '../primitives/DeletedScenes.svelte';
 	import { Gallery, Video, type GalleryItem } from '@delightstack/components/media';
 	import { av1VideoSupported, upgradeGalleryItems } from '../media-variants';
 	import LightboxGallery from '../primitives/LightboxGallery.svelte';
 	import FilmPageLink from '../primitives/FilmPageLink.svelte';
+	import ExtendedCutLink from '../primitives/ExtendedCutLink.svelte';
+	import { isExtendedCut } from '../extendedCut.ts';
+
+	// The Extended Cut shows every scene; the home page runs the shorter cut.
+	const extended = isExtendedCut();
 
 	const CDN = 'https://cdn.brianschwabauer.com/media/';
 
@@ -186,9 +190,9 @@
 		),
 	];
 
-	// The work grid sits inside a `DeletedScenes` fold, which unmounts its
-	// children — so the deep-linkable `LightboxGallery` stays mounted outside
-	// it, headless, and the folded grid is a plain `Gallery` that opens it.
+	// The work grid is Extended Cut only — so the deep-linkable
+	// `LightboxGallery` stays mounted outside it, headless, on both cuts, and
+	// the grid is a plain `Gallery` that opens it.
 	let workGallery = $state<ReturnType<typeof LightboxGallery>>();
 
 	// Clip tiles render as looping mp4 <video> (hardware decode) where AV1
@@ -365,7 +369,9 @@
 					</div>
 					<div class="reel-title-row">
 						<h3 class="reel-headline">Ten years of work. Ninety seconds.</h3>
-						<FilmPageLink media_key="2015-08-24_brian_demo_reel_2015" title="2015 demo reel" />
+						<FilmPageLink
+							media_key="2015-08-24_brian_demo_reel_2015"
+							title="2015 demo reel" />
 					</div>
 					<p class="reel-copy">
 						By 2015 I had almost a decade behind me — short films, music videos, motion
@@ -385,11 +391,11 @@
 				</Reveal>
 			</div>
 
-			<!-- What the reel was cut from, and the sites from the same years,
-			     folded away so the chapter runs straight from the reel to the
-			     wedding. -->
-			<div class="bts-fold">
-				<DeletedScenes label="View behind the scenes">
+			<!-- What the reel was cut from, and the sites from the same years: the
+			     Extended Cut only, so the home page runs straight from the reel to
+			     the wedding. -->
+			{#if extended}
+				<div class="bts">
 					<div class="reel-block">
 						<Reveal class="bleed-head">
 							<h3 class="sub">The pieces behind it</h3>
@@ -437,8 +443,9 @@
 							</div>
 						</Reveal>
 					</div>
-				</DeletedScenes>
-			</div>
+				</div>
+			{/if}
+			<ExtendedCutLink section="freelancer" year="2016" color="#ffb84d" />
 		</div>
 	</div>
 
@@ -676,7 +683,7 @@
 	.reel-feature {
 		margin: 4.5rem 0 0;
 	}
-	.bts-fold {
+	.bts {
 		margin-top: clamp(3rem, 6vw, 4.5rem);
 	}
 	.reel-block,

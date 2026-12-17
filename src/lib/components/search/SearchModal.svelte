@@ -179,11 +179,15 @@
 		close();
 		// Home chapters scroll to their section; the game and film pages are 'home'
 		// entries too, but pages of their own, so they navigate like any other link.
-		if (hit.type === 'home' && hit.url.startsWith('/#')) {
-			const hashIndex = hit.url.indexOf('#');
-			const id = hashIndex >= 0 ? hit.url.slice(hashIndex + 1) : '';
-			if (page.url.pathname !== '/') {
-				await goto('/' + (id ? `#${id}` : ''));
+		const hashIndex = hit.url.indexOf('#');
+		const path = hit.url.slice(0, hashIndex);
+		if (hit.type === 'home' && (path === '/' || path === '/extended-cut')) {
+			const id = hit.url.slice(hashIndex + 1);
+			// The Extended Cut has every home chapter too, so a home chapter found
+			// from the Extended Cut stays on it.
+			const here = page.url.pathname;
+			if (here !== path && !(here === '/extended-cut' && path === '/')) {
+				await goto(hit.url);
 				await tick();
 				requestAnimationFrame(() => scrollToId(id));
 			} else {

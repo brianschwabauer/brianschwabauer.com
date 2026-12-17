@@ -12,6 +12,7 @@ export const GET: RequestHandler = async ({ url }) => {
 
 	const entries: string[] = [
 		`\t<url>\n\t\t<loc>${siteUrl}/</loc>\n\t\t<priority>1.0</priority>\n\t</url>`,
+		`\t<url>\n\t\t<loc>${siteUrl}/extended-cut</loc>\n\t\t<priority>0.6</priority>\n\t</url>`,
 		`\t<url>\n\t\t<loc>${siteUrl}/blog</loc>\n\t\t<priority>0.8</priority>\n\t</url>`,
 		`\t<url>\n\t\t<loc>${siteUrl}/contact</loc>\n\t\t<priority>0.7</priority>\n\t</url>`,
 		...GAMES.map(

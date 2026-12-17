@@ -9,6 +9,10 @@
 	import LightboxGallery from '../primitives/LightboxGallery.svelte';
 	import BokehField from '../primitives/BokehField.svelte';
 	import { markOffscreen } from '../primitives/offscreen';
+	import { isExtendedCut } from '../extendedCut.ts';
+
+	// The Extended Cut shows every scene; the home page runs the shorter cut.
+	const extended = isExtendedCut();
 
 	const spunkstersImages: GalleryItem[] = [
 		{
@@ -61,14 +65,20 @@
 		},
 	];
 
-	const messages = [
+	const all_messages = [
 		{ from: '+1 (913) ••• 4451', text: 'this is HILARIOUS' },
 		{ from: '+1 (816) ••• 8210', text: 'Why is Zordon a dog' },
-		{ from: '+1 (913) ••• 2199', text: 'cried laughing at the PR3 trailer' },
+		// Only the Extended Cut shows the PR3 trailer this text is about.
+		{
+			from: '+1 (913) ••• 2199',
+			text: 'cried laughing at the PR3 trailer',
+			extended: true,
+		},
 		{ from: '+1 (785) ••• 0772', text: 'I love this so much' },
 		{ from: '+1 (816) ••• 5621', text: 'Hunky Spunky Productions forever ❤️' },
 		{ from: '+1 (913) ••• 9088', text: 'Oscars who?' },
 	];
+	const messages = all_messages.filter((msg) => extended || !msg.extended);
 
 	// Standalone images + inline video posters combined into one lightbox-only Gallery.
 	// Order matches document order:
@@ -261,66 +271,68 @@
 			key="spunksters-photos"
 			items={spunkstersImages} />
 
-		<div class="bubbly-bros">
-			<Reveal variant="left">
-				<LazyMedia
-					src="https://cdn.brianschwabauer.com/media/2013-06-22_bubbly_bros-kevin_jumps_up_and_down.avif"
-					alt="Kevin from Bubbly Bros"
-					ratio="4 / 3"
-					onclick={(e) => gallery?.open(2, e.currentTarget)} />
-			</Reveal>
-			<Reveal>
-				<h3 class="sub">Bubbly Bros — the unofficial encore</h3>
-				<p>
-					For the show, Kevin and I wrote a song called "Bubbly Bros". A rap song about
-					two guys who love blowing bubbles. It sounds like a constant innuendo. It is
-					not. We're really just rapping about bubbles.
-				</p>
-				<p>
-					We ran out of time to shoot a real music video, so we did a photo shoot, set it
-					to the song, and called it done. It got cheers from a backyard. It belongs
-					there.
-				</p>
-				<PlayFilm
-					label="Play the video"
-					title="Bubbly Bros (2013) — photo music video"
-					meta="2013"
-					color="#ffd934"
-					onclick={(e) => gallery?.open(3, e.currentTarget)} />
-			</Reveal>
-		</div>
+		{#if extended}
+			<div class="bubbly-bros">
+				<Reveal variant="left">
+					<LazyMedia
+						src="https://cdn.brianschwabauer.com/media/2013-06-22_bubbly_bros-kevin_jumps_up_and_down.avif"
+						alt="Kevin from Bubbly Bros"
+						ratio="4 / 3"
+						onclick={(e) => gallery?.open(2, e.currentTarget)} />
+				</Reveal>
+				<Reveal>
+					<h3 class="sub">Bubbly Bros — the unofficial encore</h3>
+					<p>
+						For the show, Kevin and I wrote a song called "Bubbly Bros". A rap song about
+						two guys who love blowing bubbles. It sounds like a constant innuendo. It is
+						not. We're really just rapping about bubbles.
+					</p>
+					<p>
+						We ran out of time to shoot a real music video, so we did a photo shoot, set
+						it to the song, and called it done. It got cheers from a backyard. It belongs
+						there.
+					</p>
+					<PlayFilm
+						label="Play the video"
+						title="Bubbly Bros (2013) — photo music video"
+						meta="2013"
+						color="#ffd934"
+						onclick={(e) => gallery?.open(3, e.currentTarget)} />
+				</Reveal>
+			</div>
 
-		<div class="prtrailer">
-			<Reveal variant="left">
-				<h3 class="sub">A fake Power Rangers III trailer</h3>
-				<p>
-					For The Spunksters we also cut a fake trailer for a "Power Rangers III". An
-					adult Kevin — the blue ranger from our childhood movies — has not let his glory
-					days go. The other rangers have grown up. They have kids. They have jobs. Kevin
-					doesn't. The trailer ends with a gag where the words "in 3D" break the letterbox
-					bars. It still kills me.
-				</p>
-				<PlayFilm
-					label="Play the trailer"
-					title="Power Rangers 360 III — fake trailer (2013)"
-					meta="2013"
-					color="#ffd934"
-					onclick={(e) => gallery?.open(6, e.currentTarget)} />
-			</Reveal>
-			<!--
-			  One image, not two. The logo card is the title; the grave shot is a
-			  punchline that only lands after it, and side by side they argued for
-			  the same attention. It's still one click away — the lightbox opens on
-			  the logo with the rest of the section's stills behind it.
-			-->
-			<Reveal variant="right" delay={100}>
-				<LazyMedia
-					src="https://cdn.brianschwabauer.com/media/2013-06-22_power_rangers_iii_trailer-logo_animation.avif"
-					alt="Power Rangers III logo animation"
-					ratio="16 / 9"
-					onclick={(e) => gallery?.open(4, e.currentTarget)} />
-			</Reveal>
-		</div>
+			<div class="prtrailer">
+				<Reveal variant="left">
+					<h3 class="sub">A fake Power Rangers III trailer</h3>
+					<p>
+						For The Spunksters we also cut a fake trailer for a "Power Rangers III". An
+						adult Kevin — the blue ranger from our childhood movies — has not let his
+						glory days go. The other rangers have grown up. They have kids. They have
+						jobs. Kevin doesn't. The trailer ends with a gag where the words "in 3D" break
+						the letterbox bars. It still kills me.
+					</p>
+					<PlayFilm
+						label="Play the trailer"
+						title="Power Rangers 360 III — fake trailer (2013)"
+						meta="2013"
+						color="#ffd934"
+						onclick={(e) => gallery?.open(6, e.currentTarget)} />
+				</Reveal>
+				<!--
+				  One image, not two. The logo card is the title; the grave shot is a
+				  punchline that only lands after it, and side by side they argued for
+				  the same attention. It's still one click away — the lightbox opens on
+				  the logo with the rest of the section's stills behind it.
+				-->
+				<Reveal variant="right" delay={100}>
+					<LazyMedia
+						src="https://cdn.brianschwabauer.com/media/2013-06-22_power_rangers_iii_trailer-logo_animation.avif"
+						alt="Power Rangers III logo animation"
+						ratio="16 / 9"
+						onclick={(e) => gallery?.open(4, e.currentTarget)} />
+				</Reveal>
+			</div>
+		{/if}
 
 		<Reveal variant="up">
 			<div class="endcap">

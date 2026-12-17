@@ -629,8 +629,8 @@
 				<p class="intro">
 					I started this page in 2006 with a stuffed-animal puppet show on a miniDV tape.
 					I'm wrapping it up with a platform that pays my bills. Strip away the twenty
-					years in between — the Flash games, the fake newscasts, the music videos, the
-					startups — and this is what's left. The four things I actually believe.
+					years in between — the Flash games, the fake newscasts, the backyard premieres,
+					the startups — and this is what's left. The four things I actually believe.
 				</p>
 			</Reveal>
 		</header>

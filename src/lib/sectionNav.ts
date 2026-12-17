@@ -121,6 +121,9 @@ export function scrollToSection(
  * (debounced) by the scroll spy, read back by the load-time restore so a
  * refresh reopens the page on the exact line, not just the right section.
  *
+ * Keyed per page (`home-scroll:/`, `home-scroll:/extended-cut`): the two cuts
+ * share section ids but not the offsets within them.
+ *
  * The pre-hydration pin in `app.html` reads this key directly — keep the key
  * and shape in sync.
  */
@@ -131,7 +134,10 @@ export function saveScrollState(id: string) {
 	if (!el) return;
 	const within = Math.round(window.scrollY - sectionScrollTop(el));
 	try {
-		sessionStorage.setItem(SCROLL_STATE_KEY, JSON.stringify({ id, within }));
+		sessionStorage.setItem(
+			`${SCROLL_STATE_KEY}:${location.pathname}`,
+			JSON.stringify({ id, within }),
+		);
 	} catch {
 		// Storage full or blocked — the restore is a nicety, never worth a crash.
 	}
@@ -149,7 +155,9 @@ export function savedScrollWithin(id: string): number {
 			| PerformanceNavigationTiming
 			| undefined;
 		if (nav && nav.type !== 'reload' && nav.type !== 'back_forward') return 0;
-		const saved = JSON.parse(sessionStorage.getItem(SCROLL_STATE_KEY) ?? 'null');
+		const saved = JSON.parse(
+			sessionStorage.getItem(`${SCROLL_STATE_KEY}:${location.pathname}`) ?? 'null',
+		);
 		return saved && saved.id === id ? Number(saved.within) || 0 : 0;
 	} catch {
 		return 0;
