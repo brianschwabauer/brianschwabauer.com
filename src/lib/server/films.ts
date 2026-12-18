@@ -96,10 +96,10 @@ export const FILMS: Film[] = [
 		title: 'Pac-Attack',
 		year: 2008,
 		description:
-			'A group of friends watching TV. Pacman climbs out of the screen. Carnage ensues.',
+			'A group of friends watching TV. Pac-Man climbs out of the screen. Carnage ensues.',
 		story: [
-			"We figured out a trick. Our editing software couldn't animate things. But it could do greenscreen. So we built our animations in PowerPoint, on top of a bright green slide, exported the whole slideshow as a video, and keyed out the green. Suddenly we had a pacman chomping his way across real footage.",
-			'We wrote a whole short film around the trick. I also built a small Flash game to launch with the film — you played a pacman eating animated faces. It was the first time I wrote code and watched it become something on a screen.',
+			"We figured out a trick. Our editing software couldn't animate things. But it could do green screen. So we built our animations in PowerPoint, on top of a bright green slide, exported the whole slideshow as a video, and keyed out the green. Suddenly we had a Pac-Man chomping his way across real footage.",
+			'We wrote a whole short film around the trick. I also built a small Flash game to launch with the film — you played a Pac-Man eating animated faces. It was the first time I wrote code and watched it become something on a screen.',
 		],
 		media_key: '2008-01-06_pac-attack',
 		width: 644,
@@ -111,8 +111,8 @@ export const FILMS: Film[] = [
 				src: media('2008-01-06_pac-attack-pacman_eats_kevin_visual_effect.avif'),
 				width: 480,
 				height: 320,
-				alt: 'Pacman eats Kevin',
-				caption: 'Pacman eats Kevin',
+				alt: 'Pac-Man eats Kevin',
+				caption: 'Pac-Man eats Kevin',
 			},
 			{
 				src: media(
@@ -120,14 +120,14 @@ export const FILMS: Film[] = [
 				),
 				width: 352,
 				height: 240,
-				alt: 'Pacman on greenscreen — PowerPoint export',
+				alt: 'Pac-Man on green screen — PowerPoint export',
 				caption: 'Animated in PowerPoint on a green slide',
 			},
 			{
 				src: media('2008-01-06_pac-attack-pacman_coming_out_of_tv.avif'),
 				width: 480,
 				height: 320,
-				alt: 'Pacman keyed onto real footage',
+				alt: 'Pac-Man keyed onto real footage',
 				caption: 'Keyed onto real footage',
 			},
 		],
@@ -223,9 +223,9 @@ export const FILMS: Film[] = [
 		title: 'Calamity',
 		year: 2009,
 		description:
-			'A stop-motion short about a town of lego men attacked by a clay monster.',
+			'A stop-motion short about a town of Lego figures attacked by a clay monster.',
 		story: [
-			'We built a city on the floor of my basement, set a ladder over the whole thing so we could lay across it without getting in shot, and moved each lego one frame at a time.',
+			'We built a city on the floor of my basement, set a ladder over the whole thing so we could lay across it without getting in shot, and moved each Lego figure one frame at a time.',
 			'Then in After Effects, I painstakingly rotoscoped every character so I could replace the city behind them — explosions, fireballs, animated mouths, smoke, planes flying through the clouds. Every second has 3–4 VFX layers. It took an obscene amount of time.',
 		],
 		media_key: '2009-12-25_calamity',
@@ -246,7 +246,7 @@ export const FILMS: Film[] = [
 				src: media('2009-12-25_calamity-dialog_scene_with_animated_mouths.avif'),
 				width: 480,
 				height: 320,
-				alt: 'A dialog scene with mouths animated onto the lego faces',
+				alt: 'A dialog scene with mouths animated onto the Lego faces',
 				caption: 'Mouths animated on, frame by frame',
 			},
 			{
@@ -255,7 +255,7 @@ export const FILMS: Film[] = [
 				),
 				width: 720,
 				height: 480,
-				alt: 'Filming the lego city from a ladder',
+				alt: 'Filming the Lego city from a ladder',
 				caption: 'Behind the scenes — filming the city from a ladder',
 			},
 		],
@@ -300,7 +300,7 @@ export const FILMS: Film[] = [
 		title: 'You Derive Me Crazy',
 		year: 2010,
 		description:
-			'Our AP Calculus project: a Britney Spears parody full of calc puns, with the whole class greenscreened into virtual sets.',
+			'Our AP Calculus project: a Britney Spears parody full of calc puns, with the whole class green-screened into virtual sets.',
 		story: [],
 		media_key: '2010-08-10_you_derive_me_crazy',
 		width: 854,
@@ -449,7 +449,7 @@ export const FILMS: Film[] = [
 		description:
 			'One fake news story: a new iPhone app for the U.S. president that gives him unlimited power.',
 		story: [
-			'The XYZ News bit, again. By 2011 our skills were "professional" enough that it could\'ve passed for a real Onion segment at the time. A 3D virtual newsroom set with actual jib-style camera moves. Proper greenscreen lighting.',
+			'The XYZ News bit, again. By 2011 our skills were "professional" enough that it could\'ve passed for a real Onion segment at the time. A 3D virtual newsroom set with actual jib-style camera moves. Proper green-screen lighting.',
 			"This is, embarrassingly, still one of the funnier things I've ever made.",
 		],
 		media_key: '2011-08-28_xyz_news-iprez',

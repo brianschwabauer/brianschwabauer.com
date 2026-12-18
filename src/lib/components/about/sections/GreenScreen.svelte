@@ -94,8 +94,8 @@
 			src: 'https://cdn.brianschwabauer.com/media/2007-08-09_xyz_news_episode_i-kevin_appears_using_green_screen_blanket_visual_effect.avif',
 			width: 352,
 			height: 240,
-			caption: 'Greenscreen blanket → vanishing trick',
-			alt: 'Greenscreen blanket → vanishing trick',
+			caption: 'Green-screen blanket → vanishing trick',
+			alt: 'Green-screen blanket → vanishing trick',
 		},
 		{
 			type: 'image',
@@ -155,15 +155,15 @@
 			width: 352,
 			height: 240,
 			caption: 'Floating anchor — turns out you need a tripod',
-			alt: 'Brian floating in front of XYZ News greenscreen',
+			alt: 'Brian floating in front of XYZ News green screen',
 		},
 		{
 			type: 'image',
 			src: 'https://cdn.brianschwabauer.com/media/2008-01-06_pac-attack-pacman_eats_kevin_visual_effect.avif',
 			width: 480,
 			height: 320,
-			caption: 'Pac-Attack — Pacman eats Kevin',
-			alt: 'Pacman eats Kevin',
+			caption: 'Pac-Attack — Pac-Man eats Kevin',
+			alt: 'Pac-Man eats Kevin',
 		},
 		{
 			type: 'image',
@@ -171,7 +171,7 @@
 			width: 352,
 			height: 240,
 			caption: 'Step 1 — animated in PowerPoint on a green slide',
-			alt: 'Pacman on greenscreen — PowerPoint export',
+			alt: 'Pac-Man on green screen — PowerPoint export',
 		},
 		{
 			type: 'image',
@@ -179,7 +179,7 @@
 			width: 480,
 			height: 320,
 			caption: 'Step 2 — keyed onto real footage',
-			alt: 'Pacman keyed onto real footage',
+			alt: 'Pac-Man keyed onto real footage',
 		},
 		{
 			type: 'image',
@@ -250,7 +250,7 @@
 					</div>
 					<LazyMedia
 						src="https://cdn.brianschwabauer.com/media/2007-08-09_xyz_news_episode_i-brian_gives_thumbs_up_while_floating_with_green_screen_2.avif"
-						alt="Brian floating in front of XYZ News greenscreen"
+						alt="Brian floating in front of XYZ News green screen"
 						ratio="16 / 9"
 						class="key-img"
 						onclick={(e) => gallery?.open(0, e.currentTarget)} />
@@ -296,16 +296,16 @@
 						We figured out a trick. Our editing software couldn't animate things. But it <em>
 							could
 						</em>
-						do greenscreen. So we built our animations in PowerPoint, on top of a bright green
+						do green screen. So we built our animations in PowerPoint, on top of a bright green
 						slide, exported the whole slideshow as a video, and keyed out the green. Suddenly
-						we had a pacman chomping his way across real footage.
+						we had a Pac-Man chomping his way across real footage.
 					</p>
 					<p>
 						We wrote a whole short film around the trick. A group of friends watching TV.
-						Pacman climbs out of the screen. Carnage ensues.
+						Pac-Man climbs out of the screen. Carnage ensues.
 					</p>
 					<p>
-						I also built a small Flash game to launch with the film — you played a pacman
+						I also built a small Flash game to launch with the film — you played a Pac-Man
 						eating animated faces. It was the first time I wrote code and watched it
 						become something on a screen.
 					</p>
@@ -332,7 +332,7 @@
 						<div class="arcade-screen">
 							<LazyMedia
 								src="https://cdn.brianschwabauer.com/media/2008-01-06_pac-attack-pacman_eats_kevin_visual_effect.avif"
-								alt="Pacman eats Kevin"
+								alt="Pac-Man eats Kevin"
 								ratio="4 / 3"
 								onclick={(e) => gallery?.open(1, e.currentTarget)} />
 						</div>
@@ -355,7 +355,7 @@
 						<span class="num">1</span>
 						<LazyMedia
 							src="https://cdn.brianschwabauer.com/media/2008-01-06_pac-attack-pacman_on_green_background_using_powerpoint_for_visual_effect.avif"
-							alt="Pacman on greenscreen — PowerPoint export"
+							alt="Pac-Man on green screen — PowerPoint export"
 							ratio="4 / 3"
 							onclick={(e) => gallery?.open(2, e.currentTarget)} />
 						<p>Animated in PowerPoint, exported to video, on a bright green slide.</p>
@@ -365,10 +365,10 @@
 						<span class="num">2</span>
 						<LazyMedia
 							src="https://cdn.brianschwabauer.com/media/2008-01-06_pac-attack-pacman_coming_out_of_tv.avif"
-							alt="Pacman keyed onto real footage"
+							alt="Pac-Man keyed onto real footage"
 							ratio="4 / 3"
 							onclick={(e) => gallery?.open(3, e.currentTarget)} />
-						<p>Key out the green in our editor. Pacman now lives in real footage.</p>
+						<p>Key out the green in our editor. Pac-Man now lives in real footage.</p>
 					</div>
 					<div class="arrow" aria-hidden="true">→</div>
 					<div class="pac-step">

@@ -306,8 +306,8 @@
 				<h3 class="sub">A site for every film, eventually</h3>
 				<p>
 					When we released <strong>Calamity</strong>
-					(a stop-motion lego film), I built it its own little Flash website. Players could
-					move a lego character around and watch its walk cycle animate. There were no objectives.
+					(a stop-motion Lego film), I built it its own little Flash website. Players could
+					move a Lego character around and watch its walk cycle animate. There were no objectives.
 					No scoring. No win condition. That wasn't the point.
 				</p>
 				<p class="aside">

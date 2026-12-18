@@ -38,7 +38,7 @@
 			width: 480,
 			height: 320,
 			caption: 'Composited clouds for the flyover',
-			alt: 'A lego plane flying through composited clouds',
+			alt: 'A Lego plane flying through composited clouds',
 		},
 		{
 			type: 'image',
@@ -46,7 +46,7 @@
 			width: 480,
 			height: 320,
 			caption: 'The flyover from the cockpit',
-			alt: 'First-person view from a lego plane flying through the city',
+			alt: 'First-person view from a Lego plane flying through the city',
 		},
 		{
 			type: 'image',
@@ -54,7 +54,7 @@
 			width: 480,
 			height: 320,
 			caption: 'The same pass, from outside',
-			alt: 'Third-person view of a lego plane flying through the city',
+			alt: 'Third-person view of a Lego plane flying through the city',
 		},
 		{
 			type: 'image',
@@ -70,7 +70,7 @@
 			width: 480,
 			height: 320,
 			caption: 'Mouths animated on, frame by frame',
-			alt: 'A dialog scene with mouths animated onto the lego faces',
+			alt: 'A dialog scene with mouths animated onto the Lego faces',
 		},
 		{
 			type: 'image',
@@ -78,7 +78,7 @@
 			width: 480,
 			height: 320,
 			caption: 'Explosions painted in behind the roto',
-			alt: 'Explosions composited into the lego city',
+			alt: 'Explosions composited into the Lego city',
 		},
 		{
 			type: 'image',
@@ -94,7 +94,7 @@
 			width: 720,
 			height: 480,
 			caption: 'Behind the scenes — filming the city from a ladder',
-			alt: 'Filming the lego city from a ladder',
+			alt: 'Filming the Lego city from a ladder',
 		},
 		{
 			type: 'image',
@@ -102,15 +102,15 @@
 			width: 480,
 			height: 320,
 			caption: 'Behind the scenes — building the city, in timelapse',
-			alt: 'Timelapse of building the lego city',
+			alt: 'Timelapse of building the Lego city',
 		},
 		{
 			type: 'image',
 			src: 'https://cdn.brianschwabauer.com/media/2009-12-25_calamity-lego_plan_with_green_screen_background.avif',
 			width: 720,
 			height: 480,
-			caption: 'Behind the scenes — some shots used greenscreen instead of roto',
-			alt: 'A lego scene set up in front of a greenscreen',
+			caption: 'Behind the scenes — some shots used a green screen instead of roto',
+			alt: 'A Lego scene set up in front of a green screen',
 		},
 	];
 
@@ -372,9 +372,10 @@
 					</h3>
 					<p>
 						<strong>Calamity</strong>
-						is a stop-motion short about a town of lego men attacked by a clay monster. We built
-						a city on the floor of my basement, set a ladder over the whole thing so we could
-						lay across it without getting in shot, and moved each lego one frame at a time.
+						is a stop-motion short about a town of Lego figures attacked by a clay monster.
+						We built a city on the floor of my basement, set a ladder over the whole thing so
+						we could lay across it without getting in shot, and moved each Lego figure one frame
+						at a time.
 					</p>
 					<p>
 						Then in After Effects, I painstakingly rotoscoped every character so I could
@@ -580,9 +581,9 @@
 					<p>
 						The XYZ News bit, again. By 2011 our skills were "professional" enough that it
 						could've passed for a real Onion segment at the time. A 3D virtual newsroom
-						set with actual jib-style camera moves. Proper greenscreen lighting. The whole
-						thing centered around one fake story: a new iPhone app for the U.S. president
-						that gives him unlimited power.
+						set with actual jib-style camera moves. Proper green-screen lighting. The
+						whole thing centered around one fake story: a new iPhone app for the U.S.
+						president that gives him unlimited power.
 					</p>
 					<p class="aside">
 						This is, embarrassingly, still one of the funnier things I've ever made.

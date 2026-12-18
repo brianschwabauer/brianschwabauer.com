@@ -322,7 +322,7 @@
 				</h3>
 				<p>
 					Our AP Calculus project: a Britney Spears parody full of calc puns, with the
-					whole class greenscreened into virtual sets.
+					whole class green-screened into virtual sets.
 				</p>
 				<div class="film">
 					<Video

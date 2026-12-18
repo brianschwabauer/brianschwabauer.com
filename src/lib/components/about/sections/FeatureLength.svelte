@@ -28,8 +28,8 @@
 			src: 'https://cdn.brianschwabauer.com/media/2007-07-26_power_rangers_360-amanda_morphs_on_green_screen_graphic.avif',
 			width: 352,
 			height: 240,
-			caption: 'Amanda morphs (greenscreen graphic)',
-			alt: 'Amanda morphs (greenscreen graphic)',
+			caption: 'Amanda morphs (green-screen graphic)',
+			alt: 'Amanda morphs (green-screen graphic)',
 		},
 		{
 			type: 'image',
@@ -127,8 +127,8 @@
 			src: 'https://cdn.brianschwabauer.com/media/2008-08-15_power_rangers_360_ii-brian_flies_towards_camera_using_green_screen_visual_effect.avif',
 			width: 480,
 			height: 320,
-			caption: 'Flight, greenscreen',
-			alt: 'Flight, greenscreen',
+			caption: 'Flight, green screen',
+			alt: 'Flight, green screen',
 		},
 		{
 			type: 'image',

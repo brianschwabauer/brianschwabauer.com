@@ -748,7 +748,7 @@
 								matter.
 							</h3>
 							<p class="body">
-								The lego stop-motion. The Pacman PowerPoint trick. The treehouse in the
+								The Lego stop-motion. The Pac-Man PowerPoint trick. The treehouse in the
 								backyard. None of it "mattered" — and every bit of it became a tool I used
 								later on something that did. The loop hasn't changed: pick a thing I've
 								never done. Try it. Fail in public. Add it to the toolbag. Use it on the
