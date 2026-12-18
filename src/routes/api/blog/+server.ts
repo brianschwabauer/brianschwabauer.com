@@ -17,14 +17,13 @@ function isAdmin(locals: App.Locals): boolean {
 }
 
 export const GET: RequestHandler = async ({ locals, url }) => {
+	if (!isAdmin(locals)) throw error(403, 'Unauthorized');
 	if (!env.KV) return Response.json({ posts: [] });
 
-	const includeUnpublished = url.searchParams.get('all') === 'true';
-	if (includeUnpublished && !isAdmin(locals)) throw error(403, 'Unauthorized');
-
-	const posts = includeUnpublished
-		? await listAllAdmin(env.KV)
-		: await listLatest(env.KV);
+	const posts =
+		url.searchParams.get('all') === 'true'
+			? await listAllAdmin(env.KV)
+			: await listLatest(env.KV);
 	return Response.json({ posts });
 };
 

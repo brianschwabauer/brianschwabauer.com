@@ -41,14 +41,11 @@ interface UpdateBody {
 }
 
 export const GET: RequestHandler = async ({ params, locals }) => {
+	if (!isAdmin(locals)) throw error(403, 'Unauthorized');
 	if (!env.KV) throw error(500, 'KV not available');
 
 	const post = await getPost(env.KV, params.slug);
 	if (!post) throw error(404, 'Post not found');
-
-	if (post.status !== 'published' && !isAdmin(locals)) {
-		throw error(404, 'Post not found');
-	}
 
 	return Response.json({ post });
 };
