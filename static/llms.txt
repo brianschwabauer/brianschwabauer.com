@@ -16,12 +16,20 @@ server-rendered, so all content is present in the initial HTML response.
   chapters, each with a year: humble beginnings, first websites, animation,
   music videos, film festivals, college, freelancing, entrepreneurship,
   Show&Tour, and what he's building now. Deep-linkable by section via URL hash.
+- [The Extended Cut](https://brianschwabauer.com/extended-cut): The same story
+  at full length, with every film, gallery and deleted scene the home page
+  leaves out.
 - [Blog](https://brianschwabauer.com/blog): Posts on software development,
   creativity, and building things. Filterable by tag.
 - [Contact](https://brianschwabauer.com/contact): Contact form.
 
 ## Machine-readable
 
+- [Home page as Markdown](https://brianschwabauer.com/index.md): The whole home
+  page as text — every heading, paragraph, caption, image and video title.
+  Read this instead of the HTML, which is several hundred KB of markup.
+- [The Extended Cut as Markdown](https://brianschwabauer.com/extended-cut.md):
+  The same for the long version.
 - [Sitemap](https://brianschwabauer.com/sitemap.xml): Every public URL,
   including all published posts, with last-modified dates.
 - [RSS feed](https://brianschwabauer.com/blog/rss.xml): The 20 most recent

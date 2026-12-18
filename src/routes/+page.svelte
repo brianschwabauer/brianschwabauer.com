@@ -40,4 +40,8 @@
 	og_description="For as long as I can remember, I've loved to make things — short films, Flash games, websites, products. I live to create. I work to delight."
 	json_ld={homeJsonLd} />
 
+<svelte:head>
+	<link rel="alternate" type="text/markdown" href="/index.md" />
+</svelte:head>
+
 <StoryPage isMobile={data.isMobile} starField={data.starField} />

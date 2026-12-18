@@ -21,3 +21,7 @@ Follows `delightful-ui` §3. On hover, color-type properties (`color`, `backgrou
 ```
 
 Most existing `:hover` rules in `src/` use the `transition-duration: 0s` form, including some that move. Leave those alone unless you are already changing the rule.
+
+## Markdown versions of the story pages
+
+`/index.md` and `/extended-cut.md` are generated from the rendered pages by `src/lib/server/pageMarkdown.ts`, so they stay in sync on their own. When you add decorative text to a section (labels drawn as part of a visual, counters, faux UI), mark it `aria-hidden="true"`, or `data-md="skip"` if a screen reader should still hear it, so it stays out of the Markdown. Give content images real alt text; images with an empty alt are left out.
