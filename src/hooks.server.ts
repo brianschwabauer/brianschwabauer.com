@@ -72,7 +72,22 @@ const authHandle: Handle = async ({ event, resolve }) => {
 	}
 };
 
+/**
+ * Only asks Auth.js for the session when the request carries a session token.
+ * Its session check sets an `authjs.callback-url` cookie on every visitor who
+ * doesn't have one yet, which put a Set-Cookie on every anonymous page view
+ * and made responses uncacheable. Under SvelteKit's internal `fetch` (the
+ * .md endpoints render their page that way) the request has no Host header,
+ * so the cookie came out as `https://null`. The token is `authjs.session-token`,
+ * `__Secure-` prefixed over HTTPS, and split into `.0`, `.1`… when large.
+ */
+const SESSION_COOKIE = /^(__Secure-)?authjs\.session-token(\.\d+)?$/;
+
 const sessionHandle: Handle = async ({ event, resolve }) => {
+	if (!event.cookies.getAll().some(({ name }) => SESSION_COOKIE.test(name))) {
+		event.locals.session = null;
+		return resolve(event);
+	}
 	try {
 		event.locals.session = (await event.locals.auth?.()) ?? null;
 	} catch {
