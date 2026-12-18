@@ -123,6 +123,12 @@
 	     be indexed. noindex is what actually keeps them out of results. -->
 	{#if isPrivatePage}
 		<meta name="robots" content="noindex, nofollow" />
+	{:else if page.status < 400}
+		<!-- Every public page has a Markdown twin (hooks.server.ts). -->
+		<link
+			rel="alternate"
+			type="text/markdown"
+			href={page.url.pathname === '/' ? '/index.md' : `${page.url.pathname}.md`} />
 	{/if}
 </svelte:head>
 

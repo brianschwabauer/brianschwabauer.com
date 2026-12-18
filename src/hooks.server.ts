@@ -1,6 +1,8 @@
 import { createAuth } from '#lib/server/auth.ts';
 import { lookupRedirect } from '#lib/server/redirects.ts';
 import { fuzzyMatch } from '#lib/server/fuzzyRedirect.ts';
+import { pageMarkdown } from '#lib/server/pageMarkdown.ts';
+import { SITE_URL } from '#lib/seo.ts';
 import { sequence, type Handle } from '@sveltejs/kit/hooks';
 import { env } from 'cloudflare:workers';
 
@@ -122,6 +124,116 @@ function isPublicContentPath(pathname: string): boolean {
 	return true;
 }
 
+/** True when the Accept header ranks Markdown at least as high as HTML. */
+function wantsMarkdown(accept: string | null) {
+	if (!accept) return false;
+	let markdown = 0;
+	let html = 0;
+	for (const part of accept.toLowerCase().split(',')) {
+		const [type, ...params] = part.split(';').map((p) => p.trim());
+		const q = params.find((p) => p.startsWith('q='));
+		const weight = q ? Number(q.slice(2)) || 0 : 1;
+		if (type === 'text/markdown') markdown = Math.max(markdown, weight);
+		else if (type === 'text/html') html = Math.max(html, weight);
+	}
+	return markdown > 0 && markdown >= html;
+}
+
+/** Where a page's Markdown twin lives: its path + `.md`, `/index.md` for `/`. */
+const markdownPath = (pathname: string) =>
+	pathname === '/' ? '/index.md' : `${pathname}.md`;
+
+function markdownNotFound(pathname: string) {
+	return new Response(
+		`# Not found\n\nThere is no page at \`${pathname}\`. Every page on this site has a Markdown version at its path + \`.md\` (\`/index.md\` for the home page). [The sitemap](${SITE_URL}/sitemap.xml) lists them all.\n`,
+		{
+			status: 404,
+			headers: {
+				'Content-Type': 'text/markdown; charset=utf-8',
+				'Cache-Control': 'public, max-age=60',
+			},
+		},
+	);
+}
+
+/**
+ * Markdown for AI readers. Every public page has a twin at its path + `.md`,
+ * and a page URL requested with `Accept: text/markdown` gets the same thing.
+ * The page is rendered as a signed-out visitor sees it (the Markdown is
+ * cached publicly) and converted by pageMarkdown.
+ *
+ * Runs before the smart-redirect hook gets a chance at a `.md` URL: a fuzzy
+ * match would hand an agent a different page than the one it asked for. A
+ * permanent redirect (a legacy blog URL) is followed to the new page's twin;
+ * anything else that isn't the page is a 404.
+ */
+const markdownHandle: Handle = async ({ event, resolve }) => {
+	const { method } = event.request;
+	const { pathname, search } = event.url;
+	const twin = pathname.endsWith('.md');
+	const negotiated =
+		!twin &&
+		(method === 'GET' || method === 'HEAD') &&
+		isPublicContentPath(pathname) &&
+		wantsMarkdown(event.request.headers.get('accept'));
+
+	if (!twin && !negotiated) {
+		const response = await resolve(event);
+		if (
+			isPublicContentPath(pathname) &&
+			response.headers.get('content-type')?.includes('text/html')
+		) {
+			try {
+				response.headers.append('Vary', 'Accept');
+			} catch {
+				// Immutable headers — serve as-is.
+			}
+		}
+		return response;
+	}
+	if (method !== 'GET' && method !== 'HEAD') {
+		return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
+	}
+
+	const page = twin ? (pathname === '/index.md' ? '/' : pathname.slice(0, -3)) : pathname;
+	if (!page || !isPublicContentPath(page)) return markdownNotFound(pathname);
+
+	const response = await event.fetch(page + search, {
+		credentials: 'omit',
+		headers: { accept: 'text/html' },
+	});
+	if (response.status === 301 || response.status === 308) {
+		const location = response.headers.get('location');
+		const to = location ? new URL(location, event.url) : null;
+		if (to && to.origin === event.url.origin) {
+			return new Response(null, {
+				status: response.status,
+				headers: {
+					location: (twin ? markdownPath(to.pathname) : to.pathname) + to.search,
+					'Cache-Control': 'public, max-age=86400',
+				},
+			});
+		}
+	}
+	if (
+		response.status !== 200 ||
+		!response.headers.get('content-type')?.includes('text/html')
+	) {
+		return markdownNotFound(pathname);
+	}
+
+	const canonical = SITE_URL + page;
+	return new Response(pageMarkdown(await response.text(), canonical + search), {
+		headers: {
+			'Content-Type': 'text/markdown; charset=utf-8',
+			'Cache-Control': 'public, max-age=300',
+			// Search engines should index the page, not its twin.
+			Link: `<${canonical}>; rel="canonical"`,
+			...(negotiated && { Vary: 'Accept' }),
+		},
+	});
+};
+
 /**
  * Smart-redirect handler. After SvelteKit resolves the request, if the
  * response was a 404 for a public content path, try in order:
@@ -192,6 +304,7 @@ const redirectHandle: Handle = async ({ event, resolve }) => {
 };
 
 export const handle = sequence(
+	markdownHandle,
 	securityHeadersHandle,
 	authHandle,
 	sessionHandle,
