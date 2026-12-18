@@ -26,9 +26,10 @@ server-rendered, so all content is present in the initial HTML response.
   including all published posts, with last-modified dates.
 - [RSS feed](https://brianschwabauer.com/blog/rss.xml): The 20 most recent
   posts with summaries, tags, and cover images.
-- [Search index](https://brianschwabauer.com/index.json): Full search index of
-  all published posts as JSON — titles, summaries, tags, and body text. The
-  most efficient way to read the whole blog in one request.
+- [Search index](https://brianschwabauer.com/index.json): Every published post
+  and page as a JSON array — type, title, summary, full body text, tags, date
+  (Unix ms), url and image. The most efficient way to read the whole blog in
+  one request.
 
 ## Notes
 

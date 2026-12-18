@@ -3,7 +3,6 @@ import type { ImageRecord } from '#lib/types/images.ts';
 export const EMBEDDING_DIM = 768;
 
 export const indexSchema = {
-	id: 'string',
 	type: 'string',
 	title: 'string',
 	summary: 'string',
@@ -24,10 +23,16 @@ export const vectorIndexSchema = {
 	embedding: `vector[${EMBEDDING_DIM}]`,
 } as const;
 
-export type SearchEntryType = 'blog' | 'home';
+export type SearchEntryType = 'blog' | 'page';
 
+export interface SearchImage {
+	url: string;
+	/** CSS color shown behind the image while it loads. */
+	color: string | null;
+}
+
+/** One entry of the public /index.json, and a search result. */
 export interface SearchEntry {
-	id: string;
 	type: SearchEntryType;
 	title: string;
 	summary: string;
@@ -35,10 +40,11 @@ export interface SearchEntry {
 	tags: string[];
 	date: number;
 	url: string;
-	featuredImage?: ImageRecord | null;
-	/** Plain image URL — used by home sections that aren't backed by an ImageRecord. */
-	imageUrl?: string;
+	image: SearchImage | null;
 }
+
+/** A deep-search result from /api/search/vector. */
+export type VectorSearchHit = Omit<SearchEntry, 'body'> & { score: number };
 
 export interface VectorSearchEntry {
 	id: string;

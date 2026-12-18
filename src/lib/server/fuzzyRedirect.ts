@@ -1,4 +1,10 @@
-import { create, load, search, type AnyOrama, type Results } from '@orama/orama';
+import {
+	create,
+	insertMultiple,
+	search,
+	type AnyOrama,
+	type Results,
+} from '@orama/orama';
 import type { KVNamespace } from '@cloudflare/workers-types';
 import { indexSchema, type SearchEntry } from '#lib/search.ts';
 import { readPersistedIndex } from './searchIndex';
@@ -22,8 +28,8 @@ import { readPersistedIndex } from './searchIndex';
  */
 
 // Module-scoped cache. Persists for the V8 isolate lifetime (minutes to
-// hours). The persisted Orama JSON in KV is itself edge-cached, so even a
-// cache miss here is cheap.
+// hours). The entries in KV are themselves edge-cached, and indexing them
+// takes a few milliseconds, so even a cache miss here is cheap.
 let cachedDb: AnyOrama | null = null;
 let cachedAt = 0;
 const CACHE_TTL_MS = 5 * 60 * 1000;
@@ -37,9 +43,9 @@ export function invalidateFuzzyCache(): void {
 async function getIndex(kv: KVNamespace): Promise<AnyOrama | null> {
 	const now = Date.now();
 	if (cachedDb && now - cachedAt < CACHE_TTL_MS) return cachedDb;
-	const persisted = await readPersistedIndex(kv);
+	const entries = JSON.parse(await readPersistedIndex(kv)) as SearchEntry[];
 	const db = create({ schema: indexSchema });
-	load(db, JSON.parse(persisted));
+	await insertMultiple(db, entries);
 	cachedDb = db;
 	cachedAt = now;
 	return db;

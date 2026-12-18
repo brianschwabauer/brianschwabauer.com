@@ -2,12 +2,17 @@
 	import { tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { create, load, search, type AnyOrama, type Results } from '@orama/orama';
+	import {
+		create,
+		insertMultiple,
+		search,
+		type AnyOrama,
+		type Results,
+	} from '@orama/orama';
 	import { Button } from '@delightstack/components/actions';
 	import { ripple } from '@delightstack/utilities';
-	import { indexSchema, type SearchEntry } from '#lib/search.ts';
+	import { indexSchema, type SearchEntry, type VectorSearchHit } from '#lib/search.ts';
 	import { scrollToSection } from '#lib/sectionNav.ts';
-	import { bgStyle, thumbnailURL } from '#lib/client/images.ts';
 	import { formatPostDate, isoPostDate } from '#lib/utils/date.ts';
 
 	interface Props {
@@ -22,7 +27,7 @@
 
 	let { open = $bindable(), initialQuery = '' }: Props = $props();
 
-	type Hit = SearchEntry & { score?: number };
+	type Hit = Omit<SearchEntry, 'body'> & { score?: number };
 
 	let query = $state('');
 	let db = $state<AnyOrama | null>(null);
@@ -59,9 +64,9 @@
 		try {
 			const res = await fetch('/index.json');
 			if (!res.ok) throw new Error(`Index fetch failed: ${res.status}`);
-			const raw = await res.json();
+			const entries = (await res.json()) as SearchEntry[];
 			const next = create({ schema: indexSchema });
-			load(next, raw);
+			await insertMultiple(next, entries);
 			db = next as AnyOrama;
 			await refreshSuggestions();
 		} catch (err) {
@@ -148,10 +153,7 @@
 		try {
 			const res = await fetch(`/api/search/vector?q=${encodeURIComponent(q)}&limit=20`);
 			if (!res.ok) throw new Error(`Vector search failed: ${res.status}`);
-			const data = (await res.json()) as {
-				results: { id: string; score: number; doc: SearchEntry }[];
-			};
-			vectorResults = data.results.map((r) => ({ ...r.doc, score: r.score }));
+			vectorResults = ((await res.json()) as { results: VectorSearchHit[] }).results;
 		} catch (err) {
 			console.error('Vector search failed:', err);
 			vectorError = 'Deep search unavailable.';
@@ -177,11 +179,11 @@
 
 	async function navigate(hit: Hit) {
 		close();
-		// Home chapters scroll to their section; the game and film pages are 'home'
+		// Home chapters scroll to their section; the game and film pages are 'page'
 		// entries too, but pages of their own, so they navigate like any other link.
 		const hashIndex = hit.url.indexOf('#');
 		const path = hit.url.slice(0, hashIndex);
-		if (hit.type === 'home' && (path === '/' || path === '/extended-cut')) {
+		if (hit.type === 'page' && (path === '/' || path === '/extended-cut')) {
 			const id = hit.url.slice(hashIndex + 1);
 			// The Extended Cut has every home chapter too, so a home chapter found
 			// from the Extended Cut stays on it.
@@ -348,7 +350,7 @@
 						<div class="section-label">Latest posts</div>
 					{/if}
 
-					{#each visibleResults as hit, i (hit.id)}
+					{#each visibleResults as hit, i (hit.url)}
 						<a
 							href={hit.url}
 							class="result"
@@ -362,13 +364,9 @@
 							}}
 							onpointercancel={() => (pressedIndex = null)}
 							onclick={(e) => handleResultClick(e, hit, i)}>
-							{#if hit.featuredImage}
-								<div class="result-thumb" style={bgStyle(hit.featuredImage)}>
-									<img src={thumbnailURL(hit.featuredImage)} alt="" loading="lazy" />
-								</div>
-							{:else if hit.imageUrl}
-								<div class="result-thumb">
-									<img src={hit.imageUrl} alt="" loading="lazy" />
+							{#if hit.image}
+								<div class="result-thumb" style:background-color={hit.image.color}>
+									<img src={hit.image.url} alt="" loading="lazy" />
 								</div>
 							{/if}
 							<div class="result-body">

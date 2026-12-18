@@ -1,7 +1,12 @@
 import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { searchVector } from '@orama/orama';
-import { readPersistedVectorIndex, restoreVectorIndex } from '#lib/server/searchIndex.ts';
+import {
+	readPersistedVectorIndex,
+	restoreVectorIndex,
+	searchImage,
+} from '#lib/server/searchIndex.ts';
+import type { VectorSearchEntry, VectorSearchHit } from '#lib/search.ts';
 import { embedText } from '#lib/server/embeddings.ts';
 import { env } from 'cloudflare:workers';
 
@@ -32,9 +37,18 @@ export const GET: RequestHandler = async ({ url }) => {
 		includeVectors: false,
 	});
 
-	return Response.json({
-		count: results.count,
-		elapsed: results.elapsed,
-		results: results.hits.map((h) => ({ id: h.id, score: h.score, doc: h.document })),
+	const hits = results.hits.map(({ document, score }): VectorSearchHit => {
+		const doc = document as unknown as VectorSearchEntry;
+		return {
+			type: doc.type,
+			title: doc.title,
+			summary: doc.summary,
+			tags: doc.tags,
+			date: doc.date,
+			url: doc.url,
+			image: searchImage(doc.featuredImage),
+			score,
+		};
 	});
+	return Response.json({ results: hits });
 };

@@ -1,11 +1,12 @@
 import type { KVNamespace } from '@cloudflare/workers-types';
 import { create, insertMultiple, save, load } from '@orama/orama';
+import type { ImageRecord } from '#lib/types/images.ts';
 import { listAllPublished, type BlogPost, type BlogPostMeta } from './blog';
 import { EMBEDDING_DIM } from './embeddings';
 import {
-	indexSchema,
 	vectorIndexSchema,
 	type SearchEntry,
+	type SearchImage,
 	type VectorSearchEntry,
 } from '#lib/search.ts';
 import { GAMES } from '#lib/games/catalog.ts';
@@ -14,10 +15,21 @@ import { PAGE_FILMS, filmPoster } from './films';
 const INDEX_KEY = '/index.json';
 const VECTOR_INDEX_KEY = '/index-vectors.json';
 
+/** The thumbnail of an uploaded image, as search results show it. */
+export function searchImage(record: ImageRecord | null | undefined): SearchImage | null {
+	if (!record) return null;
+	const variant =
+		record.variants.find((v) => v.name === 'thumbnail') ?? record.variants[0];
+	const color = record.background_color;
+	return {
+		url: `/cdn/image/${record.path}/${variant?.name ?? 'default'}`,
+		color: color ? `oklch(${color.l} ${color.c} ${color.h})` : null,
+	};
+}
+
 function blogEntry(post: BlogPost | BlogPostMeta): SearchEntry {
 	const body = 'contentText' in post && post.contentText ? post.contentText : '';
 	return {
-		id: `blog:${post.slug}`,
 		type: 'blog',
 		title: post.title,
 		summary: post.summary ?? post.aiSummary ?? '',
@@ -25,12 +37,16 @@ function blogEntry(post: BlogPost | BlogPostMeta): SearchEntry {
 		tags: post.tags,
 		date: post.publishedAt ?? post.createdAt,
 		url: `/blog/${post.slug}`,
-		featuredImage: post.featuredImage ?? null,
+		image: searchImage(post.featuredImage),
 	};
 }
 
 const MEDIA_BASE = 'https://cdn.brianschwabauer.com/media';
-const mediaUrl = (name: string) => `${MEDIA_BASE}/${name}`;
+const mediaImage = (name: string): SearchImage => ({
+	url: `${MEDIA_BASE}/${name}`,
+	color: null,
+});
+const plainImage = (url: string): SearchImage => ({ url, color: null });
 
 /**
  * Marks the chapters that are still going (hero, Now); the build swaps in the
@@ -40,8 +56,7 @@ const NOW = 0;
 
 const HOME_SECTIONS: SearchEntry[] = [
 	{
-		id: 'home:hero',
-		type: 'home',
+		type: 'page',
 		title: 'Delivering Delight',
 		summary:
 			"Hi, I'm Brian Schwabauer. I've loved to make things — short films, Flash games, websites, products.",
@@ -49,11 +64,10 @@ const HOME_SECTIONS: SearchEntry[] = [
 		tags: ['About', 'Intro', 'Delivering Delight'],
 		date: NOW,
 		url: '/#hero',
-		imageUrl: '/profile_picture2.webp',
+		image: plainImage('/profile_picture2.webp'),
 	},
 	{
-		id: 'home:now',
-		type: 'home',
+		type: 'page',
 		title: 'Now',
 		summary:
 			'What I am building today: Show&Tour full-time, the delightstack toolkit, and the side projects — scrmbld.app, markable.page, ghtui, delightviewer, Video Curator.',
@@ -61,13 +75,12 @@ const HOME_SECTIONS: SearchEntry[] = [
 		tags: ['About', 'Current', 'Side Projects', 'delightstack'],
 		date: NOW,
 		url: '/#now',
-		imageUrl: mediaUrl(
+		image: mediaImage(
 			'2026-01-01_show_and_tour-dashboard_screenshot-dark_mode_project_page.avif',
 		),
 	},
 	{
-		id: 'home:humble-beginnings',
-		type: 'home',
+		type: 'page',
 		title: 'Humble Beginnings',
 		summary:
 			'Two miniDV cameras, stuffed-animal actors, and my best friend Kevin. We called ourselves Hunky Spunky Productions.',
@@ -75,26 +88,24 @@ const HOME_SECTIONS: SearchEntry[] = [
 		tags: ['Film', '2006'],
 		date: new Date('2006-01-01').getTime(),
 		url: '/#humble-beginnings',
-		imageUrl: mediaUrl(
+		image: mediaImage(
 			'2006-11-27_the_fight_scene_ii-kevin_and_brian_fight_with_brooms_and_shovels_3.avif',
 		),
 	},
 	{
-		id: 'home:green-screen',
-		type: 'home',
+		type: 'page',
 		title: 'Green Screen',
 		summary: 'Painting a wall green and learning compositing.',
 		body: '',
 		tags: ['Film', 'VFX', '2007'],
 		date: new Date('2007-01-01').getTime(),
 		url: '/#green-screen',
-		imageUrl: mediaUrl(
+		image: mediaImage(
 			'2007-08-09_xyz_news_episode_i-brian_gives_thumbs_up_while_floating_with_green_screen.avif',
 		),
 	},
 	{
-		id: 'home:feature-length',
-		type: 'home',
+		type: 'page',
 		title: 'Feature Length',
 		summary:
 			'Power Rangers 360 and its 64-minute sequel, premiered on bed sheets in the backyard.',
@@ -102,13 +113,12 @@ const HOME_SECTIONS: SearchEntry[] = [
 		tags: ['Film', 'Fan Film', '2008'],
 		date: new Date('2008-01-01').getTime(),
 		url: '/#feature-length',
-		imageUrl: mediaUrl(
+		image: mediaImage(
 			'2007-06-16_power_rangers_360-premiere-power_rangers_group_photo_1.jpg',
 		),
 	},
 	{
-		id: 'home:first-websites',
-		type: 'home',
+		type: 'page',
 		title: 'First Websites',
 		summary:
 			'A website for Hunky Spunky Productions: iWeb, then Dreamweaver, then Flash.',
@@ -116,22 +126,20 @@ const HOME_SECTIONS: SearchEntry[] = [
 		tags: ['Web', '2009'],
 		date: new Date('2009-01-01').getTime(),
 		url: '/#first-websites',
-		imageUrl: mediaUrl('2009-01-01_hunky_spunky_productions_website_scroll.avif'),
+		image: mediaImage('2009-01-01_hunky_spunky_productions_website_scroll.avif'),
 	},
 	{
-		id: 'home:music-videos',
-		type: 'home',
+		type: 'page',
 		title: 'Music Videos',
 		summary: 'Shooting and editing music videos.',
 		body: '',
 		tags: ['Film', 'Music Video', '2009'],
 		date: new Date('2009-01-01').getTime(),
 		url: '/extended-cut#music-videos',
-		imageUrl: mediaUrl('2010-03-25_do_da_flava_g-whole_family_dances_in_back_yard.avif'),
+		image: mediaImage('2010-03-25_do_da_flava_g-whole_family_dances_in_back_yard.avif'),
 	},
 	{
-		id: 'home:animation',
-		type: 'home',
+		type: 'page',
 		title: 'Animation & VFX',
 		summary:
 			'After Effects and 3D: Calamity, a stop-motion lego short, and Exposure, a camera that transforms into a robot.',
@@ -139,13 +147,12 @@ const HOME_SECTIONS: SearchEntry[] = [
 		tags: ['Film', 'Animation', 'VFX', '2010'],
 		date: new Date('2010-01-01').getTime(),
 		url: '/#animation',
-		imageUrl: mediaUrl(
+		image: mediaImage(
 			'2011-03-01_exposure-animated_on_transparent_background_camera_robot_transforms_from_camera_to_robot.avif',
 		),
 	},
 	{
-		id: 'home:festivals-ksms',
-		type: 'home',
+		type: 'page',
 		title: 'Festivals & KSMS',
 		summary:
 			"Film festivals from 2008 to 2011, and KSMS, Shawnee Mission South High School's broadcast journalism program.",
@@ -153,11 +160,10 @@ const HOME_SECTIONS: SearchEntry[] = [
 		tags: ['Film', 'Festival', '2011'],
 		date: new Date('2011-06-01').getTime(),
 		url: '/#festivals-ksms',
-		imageUrl: mediaUrl('2011-04-14_this_is_ksms-basketball_trick_shot_with_vfx.avif'),
+		image: mediaImage('2011-04-14_this_is_ksms-basketball_trick_shot_with_vfx.avif'),
 	},
 	{
-		id: 'home:spunksters',
-		type: 'home',
+		type: 'page',
 		title: 'The Spunksters',
 		summary:
 			'The Spunksters — an awards show for our own films, modeled after the Oscars and live-streamed.',
@@ -165,11 +171,10 @@ const HOME_SECTIONS: SearchEntry[] = [
 		tags: ['Film', '2013'],
 		date: new Date('2013-01-01').getTime(),
 		url: '/#spunksters',
-		imageUrl: mediaUrl('2013-06-22_the_spunksters-logo_animation.avif'),
+		image: mediaImage('2013-06-22_the_spunksters-logo_animation.avif'),
 	},
 	{
-		id: 'home:college',
-		type: 'home',
+		type: 'page',
 		title: 'College',
 		summary:
 			'Electronic Arts at Missouri State: a 360° short film in 2014 and a 48-hour film shot as two unbroken takes.',
@@ -177,13 +182,12 @@ const HOME_SECTIONS: SearchEntry[] = [
 		tags: ['About', 'College', '2012'],
 		date: new Date('2012-01-01').getTime(),
 		url: '/#college',
-		imageUrl: mediaUrl(
+		image: mediaImage(
 			'2012-04-27_facebook_short_film-zolly_shot_of_main_character_falling_in_love.avif',
 		),
 	},
 	{
-		id: 'home:senior-thesis',
-		type: 'home',
+		type: 'page',
 		title: 'Senior Thesis: What Makes Us Human',
 		summary:
 			'Senior thesis film: a 15-minute short about teleportation, identity, and what gets left behind.',
@@ -191,13 +195,12 @@ const HOME_SECTIONS: SearchEntry[] = [
 		tags: ['Film', 'Thesis', '2015'],
 		date: new Date('2015-01-01').getTime(),
 		url: '/#senior-thesis',
-		imageUrl: mediaUrl(
+		image: mediaImage(
 			'2014-06-04_what_makes_us_human-main_character_stuck_in_high_tech_jail_cell_visual_effect.avif',
 		),
 	},
 	{
-		id: 'home:freelancer',
-		type: 'home',
+		type: 'page',
 		title: 'Freelancer',
 		summary:
 			'Freelancing full time: a 2015 demo reel, logo animations, Kickstarter videos, wedding films, and client sites.',
@@ -205,13 +208,12 @@ const HOME_SECTIONS: SearchEntry[] = [
 		tags: ['Work', 'Freelance', '2016'],
 		date: new Date('2016-01-01').getTime(),
 		url: '/#freelancer',
-		imageUrl: mediaUrl(
+		image: mediaImage(
 			'2015-08-24_brian_demo_reel_2015-logo_animation_over_sunset_timelapse.avif',
 		),
 	},
 	{
-		id: 'home:entrepreneurship',
-		type: 'home',
+		type: 'page',
 		title: 'Entrepreneurship',
 		summary:
 			'Building products, not projects: Tower of the Americas, TapNotion, Engagement Grower, and Wyoti.',
@@ -219,11 +221,10 @@ const HOME_SECTIONS: SearchEntry[] = [
 		tags: ['Work', 'Startup', '2017'],
 		date: new Date('2017-01-01').getTime(),
 		url: '/#entrepreneurship',
-		imageUrl: mediaUrl('2016-01-01_tower_of_the_americas_panorama-little_planet.avif'),
+		image: mediaImage('2016-01-01_tower_of_the_americas_panorama-little_planet.avif'),
 	},
 	{
-		id: 'home:showandtour',
-		type: 'home',
+		type: 'page',
 		title: 'Show&Tour',
 		summary:
 			'Show&Tour, built with Josh: a project delivery platform for real estate photographers.',
@@ -231,14 +232,13 @@ const HOME_SECTIONS: SearchEntry[] = [
 		tags: ['Work', 'Showandtour', 'Startup', '2019'],
 		date: new Date('2019-01-01').getTime(),
 		url: '/#showandtour',
-		imageUrl: mediaUrl(
+		image: mediaImage(
 			'2026-01-01_show_and_tour-property_website_screenshot-prairievillageestate.avif',
 		),
 	},
 	// The same story at full length: every scene the home page leaves out.
 	{
-		id: 'page:extended-cut',
-		type: 'home',
+		type: 'page',
 		title: 'The Extended Cut',
 		summary:
 			'The whole story at full length: every film, gallery and deleted scene the home page leaves out.',
@@ -246,24 +246,22 @@ const HOME_SECTIONS: SearchEntry[] = [
 		tags: ['About', 'Film'],
 		date: new Date('2006-01-01').getTime(),
 		url: '/extended-cut',
-		imageUrl: '/profile_picture2.webp',
+		image: plainImage('/profile_picture2.webp'),
 	},
 	// The Flash games, rebuilt to play at /games/<slug>.
 	...GAMES.map((game): SearchEntry => ({
-		id: `page:games/${game.slug}`,
-		type: 'home',
+		type: 'page',
 		title: game.title,
 		summary: game.blurb,
 		body: game.description,
 		tags: ['Games', 'Flash', game.year],
 		date: new Date(`${game.year}-01-01`).getTime(),
 		url: `/games/${game.slug}`,
-		imageUrl: `/games/${game.slug}/og.jpg`,
+		image: plainImage(`/games/${game.slug}/og.jpg`),
 	})),
 	// Hall View, the school panorama viewer, rebuilt to run at /hall-view.
 	{
-		id: 'page:hall-view',
-		type: 'home',
+		type: 'page',
 		title: 'Hall View',
 		summary:
 			'Google Street View, but for our school: a 360° panorama at every hallway junction, and a floor plan to click a dot and stand there.',
@@ -271,20 +269,19 @@ const HOME_SECTIONS: SearchEntry[] = [
 		tags: ['KSMS', 'Panorama', 'Flash', '2010'],
 		date: new Date('2010-08-18').getTime(),
 		url: '/hall-view',
-		imageUrl: '/hall-view/og.jpg',
+		image: plainImage('/hall-view/og.jpg'),
 	},
 	// The films with their own page. Title and one line only, so the index
 	// stays small; a search for the title is what has to land here.
 	...PAGE_FILMS.map((film): SearchEntry => ({
-		id: `page:films/${film.slug}`,
-		type: 'home',
+		type: 'page',
 		title: film.title,
 		summary: film.description,
 		body: '',
 		tags: ['Film', String(film.year)],
 		date: new Date(`${film.year}-01-01`).getTime(),
 		url: `/films/${film.slug}`,
-		imageUrl: filmPoster(film),
+		image: plainImage(filmPoster(film)),
 	})),
 ];
 
@@ -309,7 +306,6 @@ async function homeSectionsVersion() {
 type IndexMetadata = { home_version?: string };
 
 async function buildIndex(kv: KVNamespace): Promise<string> {
-	const db = create({ schema: indexSchema });
 	const posts = await loadFullPosts(kv);
 	const now = Date.now();
 	const entries: SearchEntry[] = [
@@ -318,8 +314,7 @@ async function buildIndex(kv: KVNamespace): Promise<string> {
 			entry.date === NOW ? { ...entry, date: now } : entry,
 		),
 	];
-	await insertMultiple(db, entries as unknown as Record<string, unknown>[]);
-	return JSON.stringify(save(db));
+	return JSON.stringify(entries);
 }
 
 async function storeIndex(kv: KVNamespace, json: string) {
@@ -362,7 +357,8 @@ let rebuilt: { version: string; json: string; at: number } | null = null;
 const KV_PROPAGATION_MS = 60_000;
 
 /**
- * The persisted keyword index as JSON. Rebuilt when it is missing or was built
+ * Every public search entry as a JSON array, the body of /index.json. Browsers
+ * build their own keyword index from it. Rebuilt when it is missing or was built
  * from a different HOME_SECTIONS.
  */
 export async function readPersistedIndex(kv: KVNamespace): Promise<string> {

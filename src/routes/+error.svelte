@@ -2,10 +2,15 @@
 	import { hydratable, onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { Button } from '@delightstack/components/actions';
-	import { create, load, search, type AnyOrama, type Results } from '@orama/orama';
+	import {
+		create,
+		insertMultiple,
+		search,
+		type AnyOrama,
+		type Results,
+	} from '@orama/orama';
 	import SearchModal from '#lib/components/search/SearchModal.svelte';
 	import { entryLabel, indexSchema, type SearchEntry } from '#lib/search.ts';
-	import { bgStyle, thumbnailURL } from '#lib/client/images.ts';
 	import { formatPostDate, isoPostDate } from '#lib/utils/date.ts';
 
 	type Mode = 'loading' | 'close' | 'latest' | 'none';
@@ -57,9 +62,9 @@
 		try {
 			const res = await fetch('/index.json');
 			if (!res.ok) throw new Error(`index ${res.status}`);
-			const raw = await res.json();
+			const entries = (await res.json()) as SearchEntry[];
 			const db = create({ schema: indexSchema }) as AnyOrama;
-			load(db, raw);
+			await insertMultiple(db, entries);
 
 			const q = queryFromPath;
 			if (q) {
@@ -77,7 +82,7 @@
 				}
 			}
 
-			// sortBy on the persisted index may not be enabled — fall back to
+			// sortBy on the index may not be enabled — fall back to
 			// pulling a wider set and sorting client-side. Same pattern as
 			// SearchModal.refreshSuggestions.
 			let latestDocs: SearchEntry[] = [];
@@ -192,16 +197,14 @@
 
 				{#if suggestions.length > 0}
 					<ul class="suggestion-list">
-						{#each suggestions as hit (hit.id)}
+						{#each suggestions as hit (hit.url)}
 							<li>
 								<a href={hit.url} class="suggestion">
-									{#if hit.featuredImage}
-										<div class="suggestion-thumb" style={bgStyle(hit.featuredImage)}>
-											<img src={thumbnailURL(hit.featuredImage)} alt="" loading="lazy" />
-										</div>
-									{:else if hit.imageUrl}
-										<div class="suggestion-thumb">
-											<img src={hit.imageUrl} alt="" loading="lazy" />
+									{#if hit.image}
+										<div
+											class="suggestion-thumb"
+											style:background-color={hit.image.color}>
+											<img src={hit.image.url} alt="" loading="lazy" />
 										</div>
 									{:else}
 										<div class="suggestion-thumb placeholder"></div>
