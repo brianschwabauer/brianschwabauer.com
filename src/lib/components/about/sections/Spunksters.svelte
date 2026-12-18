@@ -243,11 +243,11 @@
 					</div>
 					<div class="phone">
 						<div class="phone-frame">
-							<div class="phone-bar">9:41 PM · The Spunksters · live</div>
+							<div class="phone-bar" data-md="skip">9:41 PM · The Spunksters · live</div>
 							<ul class="phone-msgs">
 								{#each messages as msg, i}
 									<li style:--i={i}>
-										<div class="from">{msg.from}</div>
+										<div class="from" data-md="skip">{msg.from}</div>
 										<div class="bubble">{msg.text}</div>
 									</li>
 								{/each}

@@ -60,11 +60,11 @@
 			{/if}
 
 			{#if !compact && post.tags.length > 0}
-				<div class="post-tags">
+				<ul class="post-tags" aria-label="Tags">
 					{#each post.tags as tag}
-						<span class="tag">{tag}</span>
+						<li class="tag">{tag}</li>
 					{/each}
-				</div>
+				</ul>
 			{/if}
 		</div>
 	</a>
@@ -186,7 +186,9 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-1);
-		margin-top: auto;
+		margin: auto 0 0;
+		padding: 0;
+		list-style: none;
 	}
 
 	/* Purely decorative here — the whole card is the link, so these stay

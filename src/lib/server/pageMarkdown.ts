@@ -1,12 +1,18 @@
 /**
- * Turns a server-rendered page into Markdown for AI readers (/index.md,
- * /extended-cut.md). The story pages are several hundred KB of HTML, most of
- * it markup, SVG and inline styles, which agents give up on part way through.
+ * Turns a server-rendered page into Markdown for AI readers: every public
+ * page has a twin at its path + `.md` (`/index.md` for the home page), served
+ * by `markdownHandle` in hooks.server.ts. The story pages are several hundred
+ * KB of HTML, most of it markup, SVG and inline styles, which agents give up
+ * on part way through.
  *
  * Reads <main> only. Headings, paragraphs, lists, captions, links and images
- * with alt text come through; scripts, SVG, form controls, `aria-hidden`
- * subtrees and anything marked `data-md="skip"` are dropped. A video player
- * becomes one line with its title.
+ * with alt text come through (a figure's caption stands in for missing alt
+ * text); scripts, SVG, form controls, `aria-hidden` subtrees and anything
+ * marked `data-md="skip"` are dropped. A video player or audio clip becomes
+ * one line, a form becomes the list of its fields, and a card whose link
+ * wraps a heading becomes a linked heading. Blog posts get their dates and
+ * tags in the front matter, from the `article:*` meta tags. (Not the modified
+ * date: the 2015 posts all read "modified 2026" from their import.)
  *
  * A small tokenizer instead of a DOM: Workers have no DOMParser, and
  * HTMLRewriter doesn't exist in the Node dev server. Svelte's SSR output is
@@ -78,7 +84,6 @@ const SKIP = new Set([
 	'select',
 	'textarea',
 	'nav',
-	'audio',
 	'object',
 	'embed',
 	'math',
@@ -224,6 +229,25 @@ function hasBlock(el: Element): boolean {
 	return false;
 }
 
+/**
+ * Sibling elements with nothing between them (tag chips, a row of buttons, a
+ * year and a runtime) read as one run-on word without a separator.
+ */
+const SEPARATED = new Set(['a', 'span', 'time']);
+const SEPARATOR = ' · ';
+
+function separates(prev: Node | null, next: Node, acc: string, text: string) {
+	return (
+		prev !== null &&
+		typeof prev !== 'string' &&
+		typeof next !== 'string' &&
+		SEPARATED.has(prev.tag) &&
+		SEPARATED.has(next.tag) &&
+		/\S$/.test(acc) &&
+		/^\S/.test(text)
+	);
+}
+
 const isJumpLink = (el: Element) =>
 	el.tag === 'a' && (el.attrs.href ?? '').startsWith('#');
 
@@ -243,6 +267,8 @@ function wrap(s: string, mark: string) {
 class Converter {
 	blocks: string[] = [];
 	seenImages = new Set<string>();
+	/** The heading inside a card-style link, which carries the link itself. */
+	cardHeading: { el: Element; href: string; used: boolean } | null = null;
 
 	base: string;
 
@@ -261,10 +287,12 @@ class Converter {
 	inline(node: Node): string {
 		if (typeof node === 'string') return node;
 		if (skipped(node)) return '';
-		const inner = () => node.children.map((c) => this.inline(c)).join('');
+		const inner = () => this.join(node.children);
 		switch (node.tag) {
 			case 'br':
 				return ' ';
+			case 'audio':
+				return '';
 			case 'button':
 				// Control labels ("Play", "Next") aren't content.
 				return '';
@@ -286,6 +314,28 @@ class Converter {
 			default:
 				return inner();
 		}
+	}
+
+	/** Inline children, separated where siblings would run together. */
+	join(nodes: Node[]) {
+		let out = '';
+		let prev: Node | null = null;
+		for (const c of nodes) {
+			if (typeof c !== 'string' && skipped(c)) continue;
+			const text = this.inline(c);
+			if (!text) continue;
+			if (separates(prev, c, out, text)) out += SEPARATOR;
+			out += text;
+			prev = c;
+		}
+		return out;
+	}
+
+	/** A converter for a nested part of the page, sharing the seen images. */
+	sub() {
+		const sub = new Converter(this.base);
+		sub.seenImages = this.seenImages;
+		return sub;
 	}
 
 	paragraph(text: string, prefix = '') {
@@ -311,15 +361,21 @@ class Converter {
 	children(el: Element) {
 		let run = '';
 		let hasProse = false;
+		let prev: Node | null = null;
 		const end = () => {
 			if (hasProse) this.paragraph(run);
 			run = '';
 			hasProse = false;
+			prev = null;
 		};
 		for (const c of el.children) {
 			if (typeof c !== 'string' && skipped(c)) continue;
 			if (typeof c === 'string' || (INLINE.has(c.tag) && !hasBlock(c))) {
-				run += this.inline(c);
+				const text = this.inline(c);
+				if (!text) continue;
+				if (separates(prev, c, run, text)) run += SEPARATOR;
+				run += text;
+				prev = c;
 				if (prose(c).trim()) hasProse = true;
 			} else {
 				end();
@@ -330,10 +386,39 @@ class Converter {
 	}
 
 	list(el: Element, marker: (i: number) => string) {
+		// A labelled list of short items (a card's tags) reads as one line.
+		const label = collapse(el.attrs['aria-label'] ?? '');
+		const lis = el.children.filter(
+			(c): c is Element => typeof c !== 'string' && !skipped(c),
+		);
+		if (label && lis.every((c) => c.tag === 'li' && !hasBlock(c))) {
+			const texts = lis
+				.map((c) => collapse(this.inline({ ...c, tag: 'span' })))
+				.filter(Boolean);
+			if (texts.length) this.blocks.push(`${label}: ${texts.join(', ')}`);
+			return;
+		}
 		const items: string[] = [];
 		for (const c of el.children) {
 			if (typeof c === 'string' || skipped(c)) continue;
-			if (c.tag !== 'li' || hasBlock(c)) {
+			if (c.tag === 'li' && hasBlock(c)) {
+				// Paragraphs (or a nested list) inside an item: the first block
+				// takes the marker, the rest are indented under it.
+				const sub = this.sub();
+				sub.children(c);
+				if (!sub.blocks.length) continue;
+				const marker_text = marker(items.length);
+				const pad = ' '.repeat(marker_text.length);
+				const indent = (b: string) => b.replace(/\n/g, `\n${pad}`);
+				const [first, ...rest] = sub.blocks;
+				items.push(
+					marker_text +
+						indent(first) +
+						rest.map((b) => `\n\n${pad}${indent(b)}`).join(''),
+				);
+				continue;
+			}
+			if (c.tag !== 'li') {
 				// Rich list items render as their own blocks.
 				if (items.length) this.blocks.push(items.join('\n'));
 				items.length = 0;
@@ -350,10 +435,17 @@ class Converter {
 		if (skipped(el)) return;
 		const tag = el.tag;
 		if (/^h[1-6]$/.test(tag)) {
-			this.paragraph(
-				this.inline({ ...el, tag: 'span' }),
-				'#'.repeat(Number(tag[1])) + ' ',
-			);
+			let text = collapse(this.inline({ ...el, tag: 'span' }));
+			if (text && this.cardHeading?.el === el) {
+				text = `[${text}](${this.cardHeading.href})`;
+				this.cardHeading.used = true;
+			}
+			this.paragraph(text, '#'.repeat(Number(tag[1])) + ' ');
+			return;
+		}
+		if (el.attrs['data-video-title']) {
+			// A blog post's video embed: a poster image until it's played.
+			this.blocks.push(`_Video: ${collapse(el.attrs['data-video-title'])}_`);
 			return;
 		}
 		if (isVideoPlayer(el)) {
@@ -366,6 +458,41 @@ class Converter {
 			case 'img':
 				this.image(el);
 				return;
+			case 'audio': {
+				const src =
+					el.attrs.src ?? find(el, (c) => c.tag === 'source' && !!c.attrs.src)?.attrs.src;
+				if (src) {
+					const url = this.url(src);
+					const name = decodeURIComponent(new URL(url).pathname.split('/').pop() ?? '');
+					this.blocks.push(`_Audio: [${name || 'clip'}](${url})_`);
+				}
+				return;
+			}
+			case 'figure': {
+				const imgs = findAll(el, 'img');
+				if (imgs.length !== 1 || !imgs[0].attrs.src) break;
+				const url = this.url(imgs[0].attrs.src);
+				// The whole figure repeats an image already shown (a post's cover
+				// again in its body): its caption would be left orphaned.
+				if (this.seenImages.has(url)) return;
+				const cap = find(el, (c) => c.tag === 'figcaption');
+				const caption =
+					cap && !skipped(cap) ? collapse(this.inline({ ...cap, tag: 'span' })) : '';
+				const alt = collapse(imgs[0].attrs.alt ?? '') || collapse(cap ? textOf(cap) : '');
+				if (!alt) return;
+				this.image({ ...imgs[0], attrs: { ...imgs[0].attrs, alt } });
+				if (caption && caption !== alt) this.paragraph(caption);
+				return;
+			}
+			case 'form': {
+				// The fields, so a reader knows what the form asks for. It can't be
+				// submitted from here, and its counters and hints aren't content.
+				const fields = findAll(el, 'label')
+					.map((l) => collapse(textOf(l)))
+					.filter(Boolean);
+				if (fields.length) this.blocks.push(`_Form fields: ${fields.join(', ')}_`);
+				return;
+			}
 			case 'ul':
 				this.list(el, () => '- ');
 				return;
@@ -406,12 +533,25 @@ class Converter {
 				for (const img of findAll(el, 'img')) this.image(img);
 				return;
 			case 'a': {
-				// A card-style link wrapping blocks: its content, then the link.
-				this.children(el);
+				// A card-style link wrapping blocks. Its heading carries the link;
+				// without one, the link follows the card's content.
 				const href = el.attrs.href ?? '';
-				if (href && !href.startsWith('#')) {
+				const link = href && !href.startsWith('#') ? this.url(href) : '';
+				const heading = link ? find(el, (c) => /^h[1-6]$/.test(c.tag)) : null;
+				const outer = this.cardHeading;
+				this.cardHeading = heading ? { el: heading, href: link, used: false } : null;
+				const start = this.blocks.length;
+				this.children(el);
+				const used = this.cardHeading?.used ?? false;
+				this.cardHeading = outer;
+				if (used) {
+					// The title leads the card, so its cover and date read as its own
+					// rather than trailing the card before it.
+					const at = this.blocks.findIndex((b, i) => i >= start && /^#+ \[/.test(b));
+					if (at > start) this.blocks.splice(start, 0, ...this.blocks.splice(at, 1));
+				} else if (link) {
 					const label = collapse(el.attrs['aria-label'] ?? '') || 'Link';
-					this.blocks.push(`[${label}](${this.url(href)})`);
+					this.blocks.push(`[${label}](${link})`);
 				}
 				return;
 			}
@@ -438,9 +578,16 @@ export function pageMarkdown(html: string, pageUrl: string): string {
 	const root = parse(html);
 	const head = find(root, (el) => el.tag === 'head');
 	const title = collapse(textOf(find(head ?? root, (el) => el.tag === 'title') ?? ''));
-	const description =
-		find(head ?? root, (el) => el.tag === 'meta' && el.attrs.name === 'description')
-			?.attrs.content ?? '';
+	const metas = head ? findAll(head, 'meta') : [];
+	const meta = (key: string) =>
+		metas.find((el) => el.attrs.name === key || el.attrs.property === key)?.attrs
+			.content ?? '';
+	const description = meta('description');
+	const day = (iso: string) => (/^\d{4}-\d{2}-\d{2}/.exec(iso) ?? [''])[0];
+	const published = day(meta('article:published_time'));
+	const tags = metas
+		.filter((el) => el.attrs.property === 'article:tag' && el.attrs.content)
+		.map((el) => el.attrs.content);
 	const main =
 		find(root, (el) => el.tag === 'main') ?? find(root, (el) => el.tag === 'body');
 
@@ -452,6 +599,8 @@ export function pageMarkdown(html: string, pageUrl: string): string {
 		'---',
 		`title: ${yaml(title)}`,
 		description && `description: ${yaml(description)}`,
+		published && `published: ${published}`,
+		tags.length > 0 && `tags: [${tags.map(yaml).join(', ')}]`,
 		`url: ${pageUrl}`,
 		'---',
 	].filter(Boolean);

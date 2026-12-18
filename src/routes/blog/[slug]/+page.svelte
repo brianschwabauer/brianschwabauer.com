@@ -248,8 +248,9 @@
 		<header class="post-header">
 			<!-- The date rides in the tag row as the first pill: same shape as a
 			     topic tag, but it filters /blog by year instead. The month is still
-			     shown for reading; only the year is carried into the filter. -->
-			<div class="post-tags">
+			     shown for reading; only the year is carried into the filter. The
+			     Markdown twin carries both in its front matter instead. -->
+			<div class="post-tags" data-md="skip">
 				{#if postDate}
 					<a
 						class="tag"
@@ -301,7 +302,7 @@
 		</div>
 
 		{#if data.related.length > 0}
-			<section class="keep-reading" aria-labelledby="keep-reading-title">
+			<section class="keep-reading" aria-labelledby="keep-reading-title" data-md="skip">
 				<h2 id="keep-reading-title">Keep reading</h2>
 				<div class="keep-reading-grid" class:single={data.related.length === 1}>
 					{#each data.related as post (post.slug)}

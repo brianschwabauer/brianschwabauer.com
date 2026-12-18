@@ -406,7 +406,7 @@
 			</Button>
 		</div>
 		<p class="hint keys">{info.keys}</p>
-		<p class="hint touch">{info.touch}</p>
+		<p class="hint touch" data-md="skip">{info.touch}</p>
 	</div>
 
 	<div
