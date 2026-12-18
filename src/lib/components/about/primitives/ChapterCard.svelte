@@ -120,7 +120,7 @@
 			<FilmGate>
 				<div class="leader-stage">
 					{#if !done}
-						<div class="countdown" style:--wipe="{local * 360}deg">
+						<div class="countdown" aria-hidden="true" style:--wipe="{local * 360}deg">
 							<div class="ring"></div>
 							<div class="wipe"></div>
 							<div class="crosshair v"></div>

@@ -336,7 +336,7 @@
 								ratio="4 / 3"
 								onclick={(e) => gallery?.open(1, e.currentTarget)} />
 						</div>
-						<div class="arcade-base">
+						<div class="arcade-base" aria-hidden="true">
 							<span class="coin">INSERT COIN</span>
 							<span class="hi">
 								PLAYER 1

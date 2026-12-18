@@ -177,7 +177,7 @@
 			<Reveal variant="up">
 				<div class="fight-copy">
 					<h3 class="subtle">
-						<span class="caret">▌</span>
+						<span class="caret" aria-hidden="true">▌</span>
 						The "slowmo" fight scene
 					</h3>
 					<p>
@@ -214,7 +214,7 @@
 			<div class="karate">
 				<div class="karate-text">
 					<h3 class="subtle">
-						<span class="caret">▌</span>
+						<span class="caret" aria-hidden="true">▌</span>
 						Duct-tape special effects
 					</h3>
 					<p>
