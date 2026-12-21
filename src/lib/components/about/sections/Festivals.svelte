@@ -514,10 +514,10 @@
 						face and a cut to black.
 					</p>
 					<p>
-						Some shots used stop-motion. Some used hidden puppeting. I tried to mix them
-						in a way you couldn't tell. In the climax, twenty-plus animals all stop-motion
-						together. The shot took so long that a nearby tree's shadow moves across the
-						screen faster than the animals do. I still laugh at that.
+						Some shots used stop-motion. Some used hidden puppeting. I tried to blend them
+						so you couldn't tell which was which. In the climax, twenty-plus animals move
+						together in stop-motion. The shot took so long that a nearby tree's shadow
+						moves across the screen faster than the animals do. I still laugh at that.
 					</p>
 					<PlayFilm
 						label="Play the short"
@@ -600,9 +600,9 @@
 						<h4>"Hall View"</h4>
 						<p>
 							Google Street View, but for our school. I walked around with a camera, shot
-							360-stitched panoramas at every hallway junction, then built a minimap-based
-							viewer so you could click a dot to "stand" at that point. QuickTime did the
-							actual panorama rendering.
+							stitched 360° panoramas at every hallway junction, then built a
+							minimap-based viewer so you could click a dot to "stand" at that point.
+							QuickTime did the actual panorama rendering.
 						</p>
 						<div class="cr-media">
 							<LazyMedia
@@ -630,7 +630,7 @@
 						Probably my favorite KSMS memory. We brought live broadcasts to our sports
 						events — before YouTube had livestreams. I wired a row of cameras into an
 						analog video switcher, ran that into an analog-to-digital converter, and
-						pushed the output through some random live streaming service.
+						pushed the output through some random livestreaming service.
 					</p>
 					<p>
 						Each camera also fed a tape deck that recorded its input to a DV tape — that
@@ -721,17 +721,18 @@
 						<Reveal>
 							<h4 class="lb-title">KSMS Block Party — the senior-year finale</h4>
 							<p>
-								A live, SNL-style variety show in our school auditorium. Months of
-								preparation. A full live audience. Multi-camera coverage. Pre-recorded
-								sketches. Stand-up. Improv. A live band. A custom motion-graphics package.
-								Everything KSMS had taught us, in one night.
+								A live, SNL-style variety show in our school auditorium, months in the
+								making. We had a full audience, multi-camera coverage, a live band, and a
+								custom motion-graphics package, with stand-up, improv, and pre-recorded
+								sketches in between. It used everything KSMS had taught us, all in one
+								night.
 							</p>
 							<aside class="promo-note">
 								<div class="note-eyebrow">PROMO · "THIS IS KSMS"</div>
 								<p>
-									To promote it I made a trick-shot commercial: a member of KSMS hits a
+									To promote it I made a trick-shot commercial: a member of KSMS sinks a
 									basketball from an absurd distance. (Yes, the make is a VFX trick.) It
-									got people talking — and it's the third camera source in the switcher
+									got people talking — and it's the third source ("Promo") in the switcher
 									demo.
 								</p>
 							</aside>
@@ -787,10 +788,10 @@
 						<div class="midwest-copy">
 							<h4 class="lb-title">A MidWestSide Story (2010)</h4>
 							<p>
-								A parody short film for KSMS about life in the midwest. Just a fun one
-								with Kevin and a handful of KSMS regulars. We made this as part of
-								"KSMSmas" where we each made fun films around Christmas time - for no
-								reason other than to make each other laugh.
+								A parody short film for KSMS about life in the Midwest, made with Kevin
+								and a handful of KSMS regulars. It was part of "KSMSmas", where we all
+								made goofy shorts around Christmas for no reason other than to make each
+								other laugh.
 							</p>
 						</div>
 					</Reveal>

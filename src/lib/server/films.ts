@@ -153,7 +153,7 @@ export const FILMS: Film[] = [
 		year: 2008,
 		description: 'A rotoscope test we turned into a fake infomercial.',
 		story: [
-			'Once I learned After Effects had a "rotoscope" capability, I had to test it. Cut out a chair before it vanishes. Cut out a shoe. Stay locked-off on a tripod and let the trick do the work.',
+			'Once I learned I could rotoscope in After Effects, I had to test it. Cut out a chair before it vanishes. Cut out a shoe. Stay locked-off on a tripod and let the trick do the work.',
 		],
 		media_key: '2008-08-21_nuisance-b-gone',
 		width: 720,
@@ -169,7 +169,7 @@ export const FILMS: Film[] = [
 		description:
 			'A fake commercial that put my sister Amanda into rain, snow, and fire via green screen.',
 		story: [
-			'My sister Amanda "invented" a warm blanket with a waterproof shell for outdoor sports — basically a Snuggie you could take outside, before Snuggies existed.',
+			'My sister Amanda "invented" a warm blanket with a waterproof shell for outdoor sports — basically a Snuggie you could take outside, before Snuggies were everywhere.',
 		],
 		media_key: '2009-02-13_sideline_huddler',
 		width: 720,
@@ -186,7 +186,7 @@ export const FILMS: Film[] = [
 			'A guy holds a yard sale and tries to get rid of his stuffed animals. The stuffed animals come to life. They are not pleased.',
 		story: [
 			'He flees. They chase. The film ends with an inflatable penguin pecking him on the face and a cut to black. Almost no dialogue.',
-			"Some shots used stop-motion. Some used hidden puppeting. I tried to mix them in a way you couldn't tell. In the climax, twenty-plus animals all stop-motion together. The shot took so long that a nearby tree's shadow moves across the screen faster than the animals do. I still laugh at that.",
+			"Some shots used stop-motion. Some used hidden puppeting. I tried to blend them so you couldn't tell which was which. In the climax, twenty-plus animals move together in stop-motion. The shot took so long that a nearby tree's shadow moves across the screen faster than the animals do. I still laugh at that.",
 		],
 		media_key: '2009-03-22_yard_sale',
 		width: 854,
@@ -225,8 +225,8 @@ export const FILMS: Film[] = [
 		description:
 			'A stop-motion short about a town of Lego figures attacked by a clay monster.',
 		story: [
-			'We built a city on the floor of my basement, set a ladder over the whole thing so we could lay across it without getting in shot, and moved each Lego figure one frame at a time.',
-			'Then in After Effects, I painstakingly rotoscoped every character so I could replace the city behind them — explosions, fireballs, animated mouths, smoke, planes flying through the clouds. Every second has 3–4 VFX layers. It took an obscene amount of time.',
+			'We built a city on the floor of my basement, set a ladder over the whole thing so we could lie across it without getting in shot, and moved each Lego figure one frame at a time.',
+			'Then in After Effects, I painstakingly rotoscoped every character so I could replace the city behind them with explosions, fireballs, smoke, and planes, plus animated mouths on their faces. Every second has 3–4 VFX layers. It took an obscene amount of time.',
 		],
 		media_key: '2009-12-25_calamity',
 		width: 854,
@@ -269,9 +269,9 @@ export const FILMS: Film[] = [
 		has_page: false,
 		title: 'A MidWestSide Story',
 		year: 2010,
-		description: 'A parody short film for KSMS about life in the midwest.',
+		description: 'A parody short film for KSMS about life in the Midwest.',
 		story: [
-			'Just a fun one with Kevin and a handful of KSMS regulars. We made this as part of "KSMSmas" where we each made fun films around Christmas time - for no reason other than to make each other laugh.',
+			'Made with Kevin and a handful of KSMS regulars. It was part of "KSMSmas", where we all made goofy shorts around Christmas for no reason other than to make each other laugh.',
 		],
 		media_key: '2010-03-20_a_midwestside_story',
 		width: 854,
@@ -335,7 +335,7 @@ export const FILMS: Film[] = [
 			'A camera struck by lightning "comes alive", transforms into a Transformers-style robot, and chases a group of friends.',
 		story: [
 			'My most ambitious VFX project. They eventually defeat it by overexposing it — they shine all their lights directly at it and it overheats.',
-			"Over 250 hours went into the post-production. I modeled the camera robot from scratch in 3D, animated the transformation, tracked it to live footage, integrated lighting, added smoke. For the robot's POV shots, I built a camera mount that strapped to an RC car. We drove it during the chase scene so it could get the low, weaving angle that a human couldn't.",
+			"Over 250 hours went into the post-production. I modeled the camera robot from scratch in 3D, animated the transformation, tracked it to live footage, integrated lighting, and added smoke. For the robot's POV shots, I built a camera mount that strapped to an RC car. We drove it during the chase scene so it could get the low, weaving angle that a human couldn't.",
 		],
 		media_key: '2011-03-01_exposure',
 		width: 1920,
@@ -388,7 +388,7 @@ export const FILMS: Film[] = [
 		year: 2011,
 		description: 'A live, SNL-style variety show in our school auditorium.',
 		story: [
-			'The senior-year finale. Months of preparation. A full live audience. Multi-camera coverage. Pre-recorded sketches. Stand-up. Improv. A live band. A custom motion-graphics package. Everything KSMS had taught us, in one night.',
+			'The senior-year finale, months in the making. We had a full audience, multi-camera coverage, a live band, and a custom motion-graphics package, with stand-up, improv, and pre-recorded sketches in between. It used everything KSMS had taught us, all in one night.',
 		],
 		media_key: '2011-04-14_ksms_block_party',
 		width: 656,
@@ -402,7 +402,7 @@ export const FILMS: Film[] = [
 		title: 'This is KSMS',
 		year: 2011,
 		description:
-			'A trick-shot commercial: a member of KSMS hits a basketball from an absurd distance.',
+			'A trick-shot commercial: a member of KSMS sinks a basketball from an absurd distance.',
 		story: [
 			'I made it to promote Block Party. (Yes, the make is a VFX trick.) It got people talking.',
 		],
@@ -538,7 +538,7 @@ export const FILMS: Film[] = [
 		title: 'The Spunksters',
 		year: 2013,
 		description:
-			'An awards show, modeled after the Oscars, for ourselves and our films. Awards in every category. Speeches. Live-streamed.',
+			'An awards show, modeled after the Oscars, for ourselves and our films. Awards in every category. Speeches. Livestreamed.',
 		story: [
 			'By 2013, Kevin and I were two years into college in two different states. Hunky Spunky Productions, the version with our childhood in it, was over, and we both knew it. That deserved more than a quiet fade-out.',
 			'So we came home that summer and sent it off the only way we knew how. It was hilarious sitting a few feet away from a live video feed of speeches projected to the size of a house (in the same backyard where the Power Rangers premieres had played).',
@@ -638,7 +638,7 @@ export const FILMS: Film[] = [
 		description: 'A short film about teleportation, identity, and what gets left behind.',
 		story: [
 			"Eve, a journalist, is forced to use a new teleporter in an emergency. The machine scans you, prints a copy at the other end, and destroys the original, which the public doesn't know. The power flickers mid-scan, and now there are two of her.",
-			'If a perfect 1:1 copy of you exists, is the copy still "you"? What does this technology do to the meaning of being a person? We didn\'t try to solve that on screen. We tried to let it sit in your stomach.',
+			'If a perfect 1:1 copy of you exists, is the copy still "you"? What does this technology do to the meaning of being a person? The film doesn\'t try to answer it. We just wanted it to sit in your stomach for a while.',
 		],
 		media_key: '2014-06-04_what_makes_us_human',
 		width: 1920,

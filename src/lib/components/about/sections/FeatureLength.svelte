@@ -245,10 +245,10 @@
 					<span class="word w2">FILMS</span>
 				</h2>
 				<p class="lede">
-					We'd spent two summers on short films. We were ready for the big one — a
-					Hollywood feature-length movie. We didn't know how long a script needed to be,
-					so we wrote until we couldn't write anymore. It was too much work to invent
-					characters or world-building, so we "borrowed" an existing IP. We were thirteen.
+					After a year of short films, we were ready for the big one — a Hollywood
+					feature-length movie. We didn't know how long a script needed to be, so we wrote
+					until we couldn't write anymore. It was too much work to invent characters or
+					world-building, so we "borrowed" an existing IP. We were thirteen.
 				</p>
 			</Reveal>
 		</div>
@@ -262,8 +262,8 @@
 					film.
 				</p>
 				<p>
-					We held the film premiere in my backyard after sundown. We put white bed sheets
-					over the windows to make a 20ft tall screen and a projector on a card table. It
+					We held the film premiere in my backyard after sundown. We taped white bedsheets
+					over the windows to make a 20ft screen and set a projector on a card table. It
 					was a pretty big deal&hellip; at the time.
 				</p>
 			</Reveal>
@@ -314,28 +314,27 @@
 					<h3 class="sub">Power Rangers 360 II (2008)</h3>
 					{#if extended}
 						<p>
-							The next summer it was time for BIGGER and BETTER. We spent weeks writing a
-							60+ page script and printed script binders for the whole cast — which by now
-							was a small army of whichever friends were available. It turns out it's
-							pretty hard to make a 60+ minute film in the heat of summer, when everyone
-							just wants to be at the pool. But we stuck it out. We had to pad it with
-							some unnecessary scenes and a very long credits reel, but we made a
-							64-minute film we could be proud of.
+							The next summer we went all-in. We spent weeks writing a 60-page script and
+							printed binders for the whole cast, by now a small army of whichever friends
+							were free. Turns out it's hard to shoot an hour-long movie in the July heat
+							when everyone just wants to be at the pool. But we stuck it out. We had to
+							pad it with some unnecessary scenes and a very long credits reel, but we
+							made a 64-minute film we could be proud of.
 						</p>
 					{:else}
 						<p>
-							The next summer it was time for BIGGER and BETTER: a 60+ page script, and a
-							cast of whichever friends weren't at the pool. With some unnecessary scenes
-							and a very long credits reel, we made a 64-minute film we could be proud of.
+							The next summer we went all-in: a 60-page script, and a cast of whichever
+							friends weren't at the pool. With some unnecessary scenes and a very long
+							credits reel, we made a 64-minute film we could be proud of.
 						</p>
 					{/if}
 
 					<aside class="casting-note">
 						<div class="note-eyebrow">[ CASTING NOTE ]</div>
 						<p>
-							One of the &ldquo;characters&rdquo; in the film was Zordon, the rangers'
-							leader. We thought it would be funny if he was played by Kevin's dog. So
-							that's what we did. We filmed him &ldquo;talking&rdquo; via the ol'
+							One of the characters in the film was Zordon, the rangers' leader. We
+							thought it would be funny if he was played by Kevin's dog. So that's what we
+							did. We filmed him &ldquo;talking&rdquo; via the ol'
 							peanut-butter-in-the-mouth trick, then used a green screen to comp him into
 							scenes with the rangers.
 						</p>

@@ -357,7 +357,7 @@
 				</h2>
 				<p class="lede">
 					Gone were the days of PowerPoint exports keyed onto live footage. By 2009 I was
-					deep into After Effects and learning Cinema 4D / 3ds Max. The software let me
+					deep into After Effects and learning Cinema 4D and 3ds Max. The software let me
 					build the things I could only dream of three years earlier.
 				</p>
 			</Reveal>
@@ -374,14 +374,14 @@
 						<strong>Calamity</strong>
 						is a stop-motion short about a town of Lego figures attacked by a clay monster.
 						We built a city on the floor of my basement, set a ladder over the whole thing so
-						we could lay across it without getting in shot, and moved each Lego figure one frame
+						we could lie across it without getting in shot, and moved each Lego figure one frame
 						at a time.
 					</p>
 					<p>
 						Then in After Effects, I painstakingly rotoscoped every character so I could
-						replace the city behind them — explosions, fireballs, animated mouths, smoke,
-						planes flying through the clouds. Every second has 3–4 VFX layers. It took an
-						obscene amount of time.
+						replace the city behind them with explosions, fireballs, smoke, and planes,
+						plus animated mouths on their faces. Every second has 3–4 VFX layers. It took
+						an obscene amount of time.
 					</p>
 					<PlayFilm
 						label="Play the short"
@@ -494,7 +494,7 @@
 								Over <strong>250 hours</strong>
 								went into the post-production. I modeled the camera robot from scratch in 3D,
 								animated the transformation, tracked it to live footage, integrated lighting,
-								added smoke.
+								and added smoke.
 							</p>
 							<p>
 								For the robot's POV shots, I built a camera mount that strapped to an RC

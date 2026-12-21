@@ -627,10 +627,10 @@
 					<span class="title-accent">comes down to four things.</span>
 				</h2>
 				<p class="intro">
-					I started this page in 2006 with a stuffed-animal puppet show on a miniDV tape.
-					I'm wrapping it up with a platform that pays my bills. Strip away the twenty
-					years in between — the Flash games, the fake newscasts, the backyard premieres,
-					the startups — and this is what's left. The four things I actually believe.
+					This page starts in 2006 with a stuffed-animal puppet show on a miniDV tape and
+					ends with a platform that pays my bills. Somewhere between the Flash games, the
+					fake newscasts, the backyard premieres, and the startups, I ended up believing
+					four things.
 				</p>
 			</Reveal>
 		</header>
@@ -689,9 +689,8 @@
 							</svg>
 						</div>
 						<p class="body">
-							If I want someone to care about what I make, I have to care first — all the
-							way down to the details nobody will ever notice. Everything I do, I do with
-							intention.
+							If I want someone to care about what I make, I have to care first, all the
+							way down to the details I assume nobody will notice.
 						</p>
 						<p class="fine">You read this tiny line. See? The details get noticed.</p>
 					</Reveal>
@@ -716,9 +715,10 @@
 						<div class="numeral" aria-hidden="true">II</div>
 						<h3 class="statement"><span class="grad">Make it beautiful.</span></h3>
 						<p class="body">
-							For all of human history we've cared how things look. The paintings and the
-							cathedrals we refuse to let go of are the beautiful ones. Beauty isn't
-							decoration on top of the work — it's part of why the work lasts.
+							Cathedrals aren't still standing centuries later on good masonry alone.
+							They're still here because they're beautiful enough that people have spent
+							hundreds of years wanting to repair the roof. Good engineering lets
+							something last; beauty is what gives people a reason to keep it around.
 						</p>
 					</Reveal>
 				</div>
@@ -749,10 +749,9 @@
 							</h3>
 							<p class="body">
 								The Lego stop-motion. The Pac-Man PowerPoint trick. The treehouse in the
-								backyard. None of it "mattered" — and every bit of it became a tool I used
-								later on something that did. The loop hasn't changed: pick a thing I've
-								never done. Try it. Fail in public. Add it to the toolbag. Use it on the
-								next thing that matters more.
+								backyard. None of it "mattered", but every bit of it became a tool I used
+								later on something that did. I still work the same way: I pick something
+								I've never done, inevitably fail, and then learn a new skill.
 							</p>
 							<p class="fine">psst — try clicking. it won't accomplish anything.</p>
 						</div>
@@ -766,11 +765,10 @@
 						<div class="numeral" aria-hidden="true">IV</div>
 						<h3 class="statement">Nothing is ever final.</h3>
 						<p class="body">
-							Every project on this page was the "final" version of something — right up
-							until the next one. The kid with the camcorder became the kid with a copy of
-							Flash became the guy with a compiler, and none of them were done. I will
-							never write "final" on a filename, and I mean that as a philosophy: the work
-							continues, the tools change, the story keeps going.
+							The moment I finish something, I immediately see ten ways I'd do it
+							differently. That used to bother me, until I realized it's the best part of
+							making things — I'm never stuck with my first draft, and there's always
+							another layer to refine.
 						</p>
 						<p class="filename">
 							<span>{filename}</span>

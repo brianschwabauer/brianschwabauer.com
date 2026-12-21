@@ -631,13 +631,13 @@
 					<h2 class="title">
 						Four years of <span class="grad">"go make something."</span>
 					</h2>
+					<!-- prettier-ignore -->
 					<p class="lede">
-						I majored in <strong>Electronic Arts</strong>
-						— a multidisciplinary major covering video production, audio production, animation,
-						and interactive design — with a minor in
-						<strong>Computer Science.</strong>
-						Pretty much the perfect match for a kid who'd been combining all of those things
-						in his basement since he was eleven.
+						I majored in <strong>Electronic Arts</strong> — a multidisciplinary major
+						covering video production, audio production, animation, and interactive design
+						— with a minor in <strong>Computer Science</strong>. Pretty much the perfect
+						match for a kid who'd been combining all of those things in his basement since
+						he was eleven.
 					</p>
 				</div>
 			</Reveal>
@@ -656,12 +656,12 @@
 				     top to bottom beside the slider instead of running wide above it. -->
 				<div class="node-rig">
 					<div class="rig-info">
+						<!-- prettier-ignore -->
 						<p class="node-intro">
 							"Make something cool and impressive," our ART 300 professor said. So my
-							group made a
-							<strong>360-degree panoramic short film.</strong>
-							In 2014. When you couldn't buy a 360 camera, when YouTube didn't support 360 video,
-							when "360 rig" wasn't a thing you could rent.
+							group made a <strong>360-degree panoramic short film</strong>. In 2014. When
+							you couldn't buy a 360 camera, when YouTube didn't support 360 video, when
+							"360 rig" wasn't a thing you could rent.
 						</p>
 						<ol class="rig-steps">
 							<li>Strap four GoPros to a square toothpaste box on a light stand.</li>
@@ -867,9 +867,8 @@
 
 			<Reveal>
 				<p class="split-close">
-					The story is okay. The lighting is okay. The script is okay. But I did the thing
-					I set out to do, which was: <em>invent a new kind of edit.</em>
-					I'm still proud of that.
+					The story, lighting, and script are all just okay. But I'm still proud of it,
+					because I did the thing I set out to do: <em>invent a new kind of edit.</em>
 				</p>
 			</Reveal>
 		</div>

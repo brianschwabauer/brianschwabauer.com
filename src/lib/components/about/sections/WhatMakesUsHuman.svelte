@@ -631,8 +631,8 @@
 				<p class="aside">
 					<strong>The question the film explores:</strong>
 					if a perfect 1:1 copy of you exists, is the copy still "you"? What does this technology
-					do to the meaning of being a person? We didn't try to solve that on screen. We tried
-					to let it sit in your stomach.
+					do to the meaning of being a person? The film doesn't try to answer it. We just wanted
+					it to sit in your stomach for a while.
 				</p>
 			</Reveal>
 		</div>
@@ -657,7 +657,9 @@
 							</svg>
 							<span>WATCH THE FULL FILM · 15 MIN</span>
 						</div>
-						<FilmPageLink media_key="2014-06-04_what_makes_us_human" title="What Makes Us Human" />
+						<FilmPageLink
+							media_key="2014-06-04_what_makes_us_human"
+							title="What Makes Us Human" />
 					</div>
 					<Video
 						src="https://cdn.brianschwabauer.com/media/2014-06-04_what_makes_us_human/master.m3u8"
@@ -714,10 +716,10 @@
 			<Reveal>
 				<h3 class="big-sub">Premiere · MSU Electronic Arts Showcase · May 2015</h3>
 				<p>
-					The end of college. A theater. A crowd. The film ran. People reacted to the
-					beats we'd been building toward for almost a year. It's still the biggest film
-					production I've ever been a part of — and now that I build software instead of
-					films, the biggest I ever will be.
+					It premiered at the end of college in a theater full of people, and they reacted
+					to the beats we'd spent almost a year building toward. It's still the biggest
+					film production I've ever been part of, and now that I build software instead of
+					films, it's probably the biggest I ever will be.
 				</p>
 			</Reveal>
 			<Reveal variant="up" delay={120}>

@@ -226,14 +226,13 @@
 					<span class="key">painted neon green.</span>
 				</h2>
 				<p class="lede">
-					After painting a green screen on a bedroom wall, suddenly the possibilities felt
-					infinite. We didn't know how to use a chroma key. We didn't know what "chroma
-					key" was. We knew our editing software had a button labeled "green screen". That
-					was enough.
+					Once we painted a bedroom wall neon green, the possibilities felt infinite. We
+					had no idea what "chroma key" meant, but our editing software had a button
+					labeled "green screen", and that was all we needed.
 				</p>
 				<p class="lede">
 					So we wrote up a fake news broadcast. <strong>XYZ News</strong>
-					was born — Brian as the anchor, Kevin as every other character. The lesson we learned
+					was born — me as the anchor, Kevin as every other character. The lesson we learned
 					that day is etched permanently into my brain:
 					<em>use a tripod when you use a green screen, or your anchor will float.</em>
 				</p>
@@ -423,10 +422,10 @@
 									2008
 								</h3>
 								<p>
-									Once I learned After Effects had a "rotoscope" capability, I had to test
-									it. Cut out a chair before it vanishes. Cut out a shoe. Stay locked-off
-									on a tripod and let the trick do the work. We turned the test into a
-									fake infomercial.
+									Once I learned I could rotoscope in After Effects, I had to test it. Cut
+									out a chair before it vanishes. Cut out a shoe. Stay locked-off on a
+									tripod and let the trick do the work. We turned the test into a fake
+									infomercial.
 								</p>
 							</div>
 						</div>
@@ -449,8 +448,8 @@
 								<p>
 									My sister Amanda "invented" a warm blanket with a waterproof shell for
 									outdoor sports — basically a Snuggie you could take outside, before
-									Snuggies existed. We made her a fake commercial that put her into rain,
-									snow, and fire via green screen.
+									Snuggies were everywhere. We made her a fake commercial that put her
+									into rain, snow, and fire via green screen.
 								</p>
 							</div>
 						</div>

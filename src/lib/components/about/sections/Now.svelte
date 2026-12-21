@@ -349,7 +349,8 @@
 				<h3 class="sub">…and whatever else I feel like building.</h3>
 				<p class="lede">
 					Nights, weekends, and the occasional all-consuming obsession. None of these are
-					finished, because none of them are abandoned — this list only grows.
+					finished, and I haven't given up on any of them, so the list keeps getting
+					longer.
 				</p>
 			</Reveal>
 
@@ -516,12 +517,6 @@
 					</div>
 				</Reveal>
 			{/if}
-		</div>
-
-		<div class="bridge">
-			<Reveal variant="up">
-				<p>The materials keep changing. The rules don't.</p>
-			</Reveal>
 		</div>
 	</div>
 
@@ -919,22 +914,7 @@
 		border-radius: 10px;
 		overflow: hidden;
 		border: 1px solid rgba(255, 255, 255, 0.14);
-	}
-
-	/* ── The bridge into the Creed ──────────────────────────────────────── */
-	.bridge {
-		margin: clamp(5rem, 14vw, 15rem) 0 0;
-		text-align: center;
-	}
-	.bridge p {
-		font-size: clamp(1.15rem, 3vw, 2rem);
-		line-height: 1.5;
-		letter-spacing: 0.01em;
-		color: rgba(255, 255, 255, 0.72);
-		text-wrap: balance;
-		margin: 0 0 2rem;
-	}
-	/* The home page's cut: one row per project, linking out. The wrapper is the
+	} /* The home page's cut: one row per project, linking out. The wrapper is the
 	   preview card's positioning box, and its width decides whether there is
 	   room for the card beside the taglines. */
 	.compact-wrap {

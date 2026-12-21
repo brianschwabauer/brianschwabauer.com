@@ -186,8 +186,8 @@
 					So we came home that summer and sent it off the only way we knew how:
 					<strong>The Spunksters</strong>
 					— an awards show, modeled after the Oscars, for ourselves and our films. Awards in
-					every category. Speeches. Live-streamed. It was hilarious sitting a few feet away
-					from a live video feed of speeches projected to the size of a house (in the same backyard
+					every category. Speeches. Livestreamed. It was hilarious sitting a few feet away from
+					a live video feed of speeches projected to the size of a house (in the same backyard
 					where the Power Rangers premieres had played).
 				</p>
 				<PlayFilm

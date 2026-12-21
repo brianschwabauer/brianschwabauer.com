@@ -209,18 +209,18 @@
 					So I went and bought our first domain name. I didn't really know what a domain
 					name was. But I knew we needed one.
 				</p>
+				<!-- prettier-ignore -->
 				<p class="lede">
-					I fired up Apple's <strong>iWeb,</strong>
-					which let me drag boxes onto a page and call it a website. It was perfect for someone
-					who had no idea what HTML was. Pretty soon I outgrew it and moved to
-					<strong>Adobe Dreamweaver.</strong>
-					That meant I was actually writing code. Mostly badly. But I had crossed a line — I
+					I fired up Apple's <strong>iWeb</strong>, which let me drag boxes onto a page
+					and call it a website. It was perfect for someone who had no idea what HTML was.
+					Pretty soon I outgrew it and moved to <strong>Adobe Dreamweaver</strong>. That
+					meant I was actually writing code. Mostly badly. But I had crossed a line — I
 					could make pixels do what I wanted, and the pixels could now do things on click.
 				</p>
 				<p class="lede">
 					Soon I was writing Flash. A custom Flash header for the homepage with faces that
 					made funny expressions when you hovered them. Animated transitions between
-					pages. Embedded films. A blog. Anything that felt "interactive" I tried to ram
+					pages. Embedded films. A blog. Anything that felt "interactive" I tried to cram
 					in.
 				</p>
 				<p class="lede">
@@ -307,14 +307,17 @@
 				<p>
 					When we released <strong>Calamity</strong>
 					(a stop-motion Lego film), I built it its own little Flash website. Players could
-					move a Lego character around and watch its walk cycle animate. There were no objectives.
-					No scoring. No win condition. That wasn't the point.
+					move a Lego character around and watch its walk cycle animate. You couldn't score
+					points or win anything, and I didn't care.
 				</p>
 				<p class="aside">
 					The point was: <em>
-						I could write code, and the code would make things appear on a screen.
+						I could write code, and someone else could step inside it and play.
 					</em>
 					It was magic. And I was hooked — I still am.
+				</p>
+				<p>
+					I kept building small Flash games alongside the sites. Two of them still run:
 				</p>
 				<div class="plays">
 					<PlayFilm
@@ -355,13 +358,13 @@
 				<div class="closing">
 					<p>
 						Looking back: iWeb → Dreamweaver → Flash + ActionScript. The blog was a
-						hand-rolled mess. The video player was a custom embed. The "CMS" was me, in
-						Dreamweaver, on my home PC, FTP-ing pages up to shared hosting. There were no
-						frameworks. No git. No package manager. I knew none of those words.
+						hand-rolled mess, the video player was a custom embed, and the "CMS" was me in
+						Dreamweaver on my home PC, FTP-ing pages up to shared hosting. I'd never heard
+						of git, frameworks, or package managers.
 					</p>
 					<p>
-						But the loop felt the same as it does now: write something, refresh the
-						browser, see it on the screen.
+						But the loop was the same one I use now: write something, hit refresh, watch
+						it show up.
 					</p>
 				</div>
 			</Reveal>

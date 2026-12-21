@@ -270,8 +270,8 @@
 			</h2>
 			<p class="lede">
 				The websites didn't replace the films. The two just ran in parallel, and on the
-				film side I kept coming back to music videos, because you don't need a plot when
-				you have a beat. We were not good musicians. But cutting to tempo taught me how a
+				film side I kept coming back to music videos because you don't need a plot when
+				you have a beat. We were not good musicians. But editing to tempo taught me how a
 				cut lands, and I still edit everything differently because of those years.
 			</p>
 		</Reveal>

@@ -338,9 +338,8 @@
 				<p>
 					TapNotion was a decent product that nobody ever paid for, and I still can't
 					untangle how much of that was the build and how much was the sell. Engagement
-					Grower taught me the harder one: a well-built product that doesn't solve a
-					problem people actually feel isn't a marketing problem — it's the wrong idea,
-					executed well.
+					Grower taught me the harder lesson: we built it well, but it didn't solve a
+					problem people actually felt, and better marketing wouldn't have changed that.
 				</p>
 			</aside>
 		</Reveal>

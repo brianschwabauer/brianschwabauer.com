@@ -90,7 +90,7 @@
 			'2016-04-25_121_kickstarter_video-demo_video_animation.avif',
 			480,
 			270,
-			'121 Live · animated product demo — private live streams, shared anywhere',
+			'121 Live · animated product demo — private livestreams, shared anywhere',
 		),
 		img(
 			'2016-04-25_121_kickstarter_video-ui_animation_snapshot_1.avif',

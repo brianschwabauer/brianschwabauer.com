@@ -82,9 +82,9 @@
 					it. We had no filmmaking skills. We had no lights, no mics, no idea what a
 					"script" was. But we had time, and that was the only thing the work required.
 				</p>
+				<!-- prettier-ignore -->
 				<p class="lede">
-					We called ourselves <strong>Hunky Spunky Productions.</strong>
-					We were eleven.
+					We called ourselves <strong>Hunky Spunky Productions</strong>. We were eleven.
 				</p>
 			</Reveal>
 
@@ -149,7 +149,7 @@
 					<p>
 						Setting up a tripod was hard. We <em>thought</em>
 						we could film handheld — we couldn't. That meant one of us was always behind the
-						camera. With only two of us, how do you make a film with only one character?
+						camera. With only two of us, how do you make a film with more than one character?
 					</p>
 					<div class="problem-eyebrow">ANSWER</div>
 					<p>Film your stuffed animals.</p>
@@ -167,7 +167,7 @@
 					</ViewfinderFrame>
 					<figcaption>
 						<strong>Quanesha</strong>
-						· 08.10.2006 — our first film. stuffed animal characters.
+						· 08.10.2006 — our first film, starring stuffed animals.
 					</figcaption>
 				</figure>
 			</Reveal>
@@ -217,10 +217,11 @@
 						<span class="caret" aria-hidden="true">▌</span>
 						Duct-tape special effects
 					</h3>
+					<!-- prettier-ignore -->
 					<p>
-						A year after The Fight Scene we made <strong>Ninja Men.</strong>
-						We pre-cut an apple, jammed a toothpick into it to hold it together, and let a karate
-						chop "split" it cleanly. Seventh-grade ingenuity I'm still a little proud of.
+						A year after The Fight Scene we made <strong>Ninja Men</strong>. We pre-cut an
+						apple, jammed a toothpick into it to hold it together, and let a karate chop
+						"split" it cleanly. Seventh-grade ingenuity I'm still a little proud of.
 					</p>
 				</div>
 				<LazyMedia
@@ -235,7 +236,7 @@
 		<Reveal variant="up">
 			<div class="closing">
 				<p>
-					Every weekend looked the same. I'd walk (through neighbors' yards) to Kevin's
+					Every weekend looked the same. I'd cut through neighbors' yards to Kevin's
 					house, we'd come up with whatever crazy thing we could that day, film it, and
 					edit it. Then we'd do it again. Each project added a new tool to the toolbag,
 					and each tool unlocked the next one.
