@@ -285,7 +285,7 @@
 		align-items: center;
 		gap: 2px;
 		padding: 0 var(--space-2);
-		max-width: var(--breakpoint-xl);
+		max-width: 1280px;
 		margin: 0 auto;
 		pointer-events: none;
 		/* feedback on press is the squish + ripple — no blue tap flash */

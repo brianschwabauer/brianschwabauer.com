@@ -452,7 +452,7 @@
 
 <style>
 	.blog-page {
-		max-width: var(--breakpoint-xl);
+		max-width: 1280px;
 		margin: 0 auto;
 		padding: var(--space-8) var(--space-3) var(--space-10);
 	}

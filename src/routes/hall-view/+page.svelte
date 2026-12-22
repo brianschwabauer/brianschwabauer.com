@@ -54,7 +54,7 @@
 
 <style>
 	article {
-		max-width: var(--breakpoint-xl);
+		max-width: 1280px;
 		margin-inline: auto;
 		padding: var(--space-4) var(--space-7) var(--space-8);
 		color: #f2f2f2;

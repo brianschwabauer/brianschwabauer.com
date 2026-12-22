@@ -74,7 +74,7 @@
 	}
 
 	.footer-inner {
-		max-width: var(--breakpoint-xl);
+		max-width: 1280px;
 		margin: 0 auto;
 		padding: 0 var(--space-3);
 	}
