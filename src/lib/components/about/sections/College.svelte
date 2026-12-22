@@ -565,6 +565,7 @@
 				'A Flash bus-driving game where you pick up MSU campus bus passengers, collect coins, and dodge other cars. There are levels for each real MSU campus route, three drivers with different stats, and a real scoring + achievements system. A teammate hand-drew all the art. I did the programming, animation, and most of the motion graphics.',
 				"Flash couldn't really do 3D in 2013, so I faked depth with scaled 2D sprites and crossfade swaps of the bus model from different angles. Clunky, but believable.",
 			],
+			link: { href: '/games/bear-bus-bash', label: 'Play Bear Bus Bash' },
 		},
 		{
 			id: 'pickvid',
@@ -577,6 +578,7 @@
 			body: [
 				'Another group project in the same class. Idea: a group of friends downloads the app and gets a prompt ("take a sad selfie", "take a picture of something funny"). Everyone uploads their photo to a shared S3 bucket. The app stitches all the photos into a single hollywood-style movie trailer with intense music and explosions — your friends as the cast. We shipped a working prototype.',
 			],
+			link: { href: '/pickvid', label: 'Try PickVid' },
 		},
 		{
 			id: 'katie-bauers-breakup',

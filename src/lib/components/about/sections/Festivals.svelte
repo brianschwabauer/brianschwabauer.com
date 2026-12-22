@@ -6,6 +6,7 @@
 	import LazyMedia from '../primitives/LazyMedia.svelte';
 	import FilmReel from '../primitives/FilmReel.svelte';
 	import PlayFilm from '../primitives/PlayFilm.svelte';
+	import { openGame } from '#lib/components/games/game-modal.ts';
 	import { Gallery, Video, type GalleryItem } from '@delightstack/components/media';
 	import { av1VideoSupported, upgradeGalleryItems } from '../media-variants';
 	import { ripple } from '@delightstack/utilities';
@@ -572,6 +573,14 @@
 								ratio="4 / 3"
 								onclick={(e) => extrasGallery?.open(2, e.currentTarget)} />
 						</div>
+						<div class="cr-try">
+							<PlayFilm
+								href="/ksms"
+								label="Open the site"
+								color="#ff3a3a"
+								icon="none"
+								muted />
+						</div>
 					</div>
 				</Reveal>
 
@@ -590,6 +599,15 @@
 								alt="Flash Video Game — gameplay"
 								ratio="4 / 3"
 								onclick={(e) => extrasGallery?.open(3, e.currentTarget)} />
+						</div>
+						<div class="cr-try">
+							<PlayFilm
+								href="/games/scott-hirons-experience"
+								label="Play it"
+								color="#ff3a3a"
+								icon="none"
+								muted
+								onclick={(e) => openGame(e, 'scott-hirons-experience')} />
 						</div>
 					</div>
 				</Reveal>

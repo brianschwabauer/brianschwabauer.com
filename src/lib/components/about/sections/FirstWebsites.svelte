@@ -316,9 +316,7 @@
 					</em>
 					It was magic. And I was hooked — I still am.
 				</p>
-				<p>
-					I kept building small Flash games alongside the sites. Two of them still run:
-				</p>
+				<p>I kept building small Flash games alongside the sites. These two still run:</p>
 				<div class="plays">
 					<PlayFilm
 						href="/games/shooter-pilot"

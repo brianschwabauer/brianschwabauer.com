@@ -2,6 +2,8 @@
 	import SectionShell from '../primitives/SectionShell.svelte';
 	import YearMark from '../primitives/YearMark.svelte';
 	import Reveal from '../primitives/Reveal.svelte';
+	import PlayFilm from '../primitives/PlayFilm.svelte';
+	import { openGame } from '#lib/components/games/game-modal.ts';
 	import { Gallery, Video, type GalleryItem } from '@delightstack/components/media';
 	import { av1VideoSupported, upgradeGalleryItems } from '../media-variants';
 	import LightboxGallery from '../primitives/LightboxGallery.svelte';
@@ -313,6 +315,15 @@
 						aspect_ratio="16 / 9"
 						preload="none" />
 				</div>
+				<div class="play">
+					<PlayFilm
+						href="/games/flava-g"
+						label="Play the dance game"
+						color="#ff66cc"
+						icon="none"
+						muted
+						onclick={(e) => openGame(e, 'flava-g')} />
+				</div>
 			</Reveal>
 
 			<Reveal delay={200}>
@@ -464,7 +475,7 @@
 	}
 	.tracks > :global(.reveal) {
 		display: grid;
-		grid-row: span 3;
+		grid-row: span 4;
 		grid-template-rows: subgrid;
 		align-content: start;
 	}
@@ -474,6 +485,9 @@
 	}
 	.tracks .film {
 		align-self: start;
+	}
+	.tracks .play {
+		--play-film-offset: 1rem;
 	}
 	@media (max-width: 768px) {
 		.tracks {

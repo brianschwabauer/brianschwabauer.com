@@ -15,6 +15,8 @@
 		images?: Array<{ src: string; alt?: string; width?: number; height?: number }>;
 		/** Paragraphs of plain text, shown in the dialog. */
 		body: string[];
+		/** Where the project can be tried on this site, as a button after the text. */
+		link?: { href: string; label: string };
 	};
 </script>
 
@@ -38,6 +40,7 @@
 	import { Carousel, Video, type CarouselItem } from '@delightstack/components/media';
 	import { ripple } from '@delightstack/utilities';
 	import { imgSrcset } from '../media-variants';
+	import PlayFilm from './PlayFilm.svelte';
 
 	let { items, accent }: { items: ShelfItem[]; accent?: string } = $props();
 
@@ -298,6 +301,13 @@
 						{#each item.body as paragraph, p (p)}
 							<p>{paragraph}</p>
 						{/each}
+						{#if item.link}
+							<PlayFilm
+								href={item.link.href}
+								label={item.link.label}
+								color={accent ?? ACCENT_FALLBACK}
+								icon="none" />
+						{/if}
 					</div>
 				</div>
 			</div>
