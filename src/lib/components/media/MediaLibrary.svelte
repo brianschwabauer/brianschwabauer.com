@@ -4,6 +4,8 @@
 	import { flip } from 'svelte/animate';
 	import { cubicOut } from 'svelte/easing';
 	import { onDestroy } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
+	import { ripple } from '@delightstack/utilities';
 	import ImageDetailsForm, {
 		type ImageDetailsValues,
 	} from './ImageDetailsForm.svelte';
@@ -69,7 +71,9 @@
 	// manual save) so it becomes a sticky per-user preference. Stored as an
 	// object so future view settings (e.g. grid vs list) can live alongside it.
 	const MIN_COLS = 2;
-	const MAX_COLS = 8;
+	const phone = new MediaQuery('(max-width: 767px)', false);
+	// Any more on a phone and a thumbnail is smaller than a fingertip.
+	const MAX_COLS = $derived(phone.current ? 3 : 8);
 	const DEFAULT_COLS = 5;
 	const SETTINGS_KEY = 'media-library:view-settings';
 	// Left→right the slider reads small→large; an empty middle keeps the track
@@ -83,7 +87,7 @@
 			if (!raw) return DEFAULT_COLS;
 			const c = Number((JSON.parse(raw) as { cols?: unknown })?.cols);
 			if (!Number.isFinite(c)) return DEFAULT_COLS;
-			return Math.max(MIN_COLS, Math.min(MAX_COLS, Math.round(c)));
+			return Math.max(MIN_COLS, Math.round(c));
 		} catch {
 			return DEFAULT_COLS;
 		}
@@ -104,7 +108,8 @@
 
 	// The Range runs over the same [MIN,MAX] domain as the column count but
 	// inverted, so a higher slider position means fewer columns (bigger tiles).
-	const sizeValue = $derived(MIN_COLS + MAX_COLS - cols);
+	const shown_cols = $derived(Math.min(cols, MAX_COLS));
+	const sizeValue = $derived(MIN_COLS + MAX_COLS - shown_cols);
 	function setColsFromSize(v: number) {
 		cols = Math.max(MIN_COLS, Math.min(MAX_COLS, MIN_COLS + MAX_COLS - Math.round(v)));
 	}
@@ -803,7 +808,7 @@
 			</div>
 		{/if}
 	{/snippet}
-	<div class="library" class:has-side={!!editingImage} style:--ml-cols={cols}>
+	<div class="library" class:has-side={!!editingImage} style:--ml-cols={shown_cols}>
 		<div class="library-main">
 			{#if multiple && mode === 'reorder'}
 				<div class="reorder-scroll">
@@ -842,7 +847,7 @@
 										<Button
 											icon
 											size="00"
-											translucent
+											overlay
 											tooltip="Remove from gallery"
 											onclick={() => removeRec(rec)}>
 											<svg
@@ -975,11 +980,17 @@
 							data-path={image.path}
 							role="button"
 							tabindex="0"
-							onclick={() => (multiple ? toggleSelect(image) : pick(image))}
+							onclick={(e) => {
+								if ((e.target as Element).closest('.tile-more')) return;
+								if (multiple) toggleSelect(image);
+								else pick(image);
+							}}
 							ondblclick={() => {
 								if (!multiple) pick(image);
 							}}
 							onkeydown={(e) => {
+								// The buttons on the tile answer their own keys.
+								if (e.target !== e.currentTarget) return;
 								if (e.key === 'Enter' || e.key === ' ') {
 									e.preventDefault();
 									if (multiple) toggleSelect(image);
@@ -1041,6 +1052,59 @@
 										<path
 											d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
 									</svg>
+								</Button>
+							</div>
+							<!-- Touch has no hover to reveal those: one button that's always
+							     there, small enough to leave the rest of the tile to tap. -->
+							<div class="tile-more">
+								<Button
+									icon
+									size="00"
+									overlay
+									aria-label="Actions for {image.file_name ?? image.slug}"
+									popover_placement="bottom-end"
+									popover_close_on_inside_click>
+									<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+										<circle cx="5" cy="12" r="2" />
+										<circle cx="12" cy="12" r="2" />
+										<circle cx="19" cy="12" r="2" />
+									</svg>
+									{#snippet menu()}
+										<div class="tile-menu">
+											<button
+												type="button"
+												{@attach ripple()}
+												onclick={() => startEditMeta(image)}>
+												<svg
+													viewBox="0 0 24 24"
+													fill="none"
+													stroke="currentColor"
+													stroke-width="2"
+													aria-hidden="true">
+													<path
+														d="M12 20h9M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
+												</svg>
+												Edit details
+											</button>
+											<button
+												type="button"
+												class="danger"
+												{@attach ripple()}
+												onclick={() => remove(image)}>
+												<svg
+													viewBox="0 0 24 24"
+													fill="none"
+													stroke="currentColor"
+													stroke-width="2"
+													aria-hidden="true">
+													<polyline points="3 6 5 6 21 6" />
+													<path
+														d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+												</svg>
+												Delete
+											</button>
+										</div>
+									{/snippet}
 								</Button>
 							</div>
 							<div class="tile-overlay">
@@ -1205,6 +1269,7 @@
 
 	.toolbar-right {
 		display: flex;
+		align-items: center;
 		gap: var(--space-2);
 	}
 	.upload-icon {
@@ -1249,6 +1314,27 @@
 	.search {
 		flex: 1;
 		min-width: 180px;
+	}
+
+	/* No room for it all in one row: the search box gets the second. */
+	@media (max-width: 36rem) {
+		.toolbar {
+			align-items: center;
+		}
+		.toolbar-left {
+			display: contents;
+		}
+		.year {
+			flex: 1 1 5.5rem;
+			max-width: 7rem;
+		}
+		.toolbar-right {
+			margin-left: auto;
+		}
+		.search {
+			order: 1;
+			flex-basis: 100%;
+		}
 	}
 
 	.error {
@@ -1326,6 +1412,8 @@
 		padding: 0;
 		border-radius: var(--radius-md);
 		overflow: hidden;
+		/* Keeps the buttons on it under the dialog's floating bars. */
+		isolation: isolate;
 		cursor: pointer;
 		/* A touch darker than --color-bg-muted so the tile reads clearly
 		   against the modal background and the letterbox is visible. */
@@ -1361,6 +1449,11 @@
 		width: 100%;
 		height: 100%;
 		object-fit: contain;
+	}
+	/* Feedback for a tap, and what makes the photo itself something to tap:
+	   without a press style on it, a phone moves the tap to the nearest button. */
+	.tile img:active {
+		opacity: 0.75;
 	}
 
 	/* ── Multi-select ─────────────────────────────────────────────────── */
@@ -1467,6 +1560,58 @@
 	.tile:focus-within .tile-actions {
 		transition-duration: 0s;
 		opacity: 1;
+	}
+	.tile-more {
+		display: none;
+		position: absolute;
+		right: var(--space-1);
+		bottom: var(--space-1);
+		z-index: 2;
+	}
+	.tile-more :global(.button) {
+		width: 1.75rem;
+		height: 1.75rem;
+	}
+	.tile-menu {
+		display: grid;
+		min-width: 9rem;
+		button {
+			display: flex;
+			align-items: center;
+			gap: var(--space-2);
+			min-height: 2.75rem;
+			padding: 0 var(--space-2);
+			border: 0;
+			border-radius: var(--radius-sm);
+			background: transparent;
+			color: var(--color-text);
+			font-size: var(--text-sm);
+			text-align: left;
+			cursor: pointer;
+			transition: background-color var(--duration-fast);
+			&:hover,
+			&:active {
+				transition-duration: 0s;
+				background: var(--color-bg-muted);
+			}
+			&.danger {
+				color: #d33;
+			}
+		}
+		svg {
+			width: 1rem;
+			height: 1rem;
+			flex-shrink: 0;
+		}
+	}
+	@media (hover: none) {
+		.tile-actions,
+		.tile-overlay {
+			display: none;
+		}
+		.tile-more {
+			display: block;
+		}
 	}
 
 	.drop-hint {
@@ -1654,6 +1799,16 @@
 	}
 	.rtile-actions :global(.button button) {
 		background-color: rgb(0 0 0 / 0.5);
+	}
+	/* Touch: always shown, and small enough to leave the tile to drag. */
+	@media (hover: none) {
+		.rtile-actions {
+			opacity: 1;
+		}
+		.rtile-actions :global(.button) {
+			width: 1.75rem;
+			height: 1.75rem;
+		}
 	}
 
 	/* ── Lifted drag overlay (portaled to <body>) ──────────────────────────
