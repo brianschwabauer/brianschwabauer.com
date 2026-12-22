@@ -27,6 +27,7 @@ image-worker/          Separate Cloudflare Worker for image processing
 static/                Static assets, _redirects, robots.txt
 scripts/encode.sh      HLS video encoding helper
 scripts/og/            Regenerates the OpenGraph share card
+scripts/robot/         Turns the 3ds Max camera robot into static/story/robot.bin
 wrangler.jsonc         Main site worker config
 wrangler.images.jsonc  Image-processing worker config
 ```
