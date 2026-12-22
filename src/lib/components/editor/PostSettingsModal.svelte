@@ -39,7 +39,7 @@
 </script>
 
 <Modal bind:open title="Post Settings" width="min(640px, 100vw - 2rem)">
-	{#snippet headerEnd()}
+	{#snippet header_end()}
 		{#if canDelete}
 			<Button
 				size="0"

@@ -781,9 +781,9 @@
 	class="media-modal"
 	width="min(1200px, 100vw - 2rem)"
 	height="min(86vh, 880px)"
-	maxWidth="100vw"
-	maxHeight="calc(100svh - 1.5rem)">
-	{#snippet headerStart()}
+	max_width="100vw"
+	max_height="calc(100svh - 1.5rem)">
+	{#snippet header_start()}
 		{#if multiple}
 			<!-- Desktop: the toggle sits in the (top) header just after the title.
 			     On mobile this is hidden and the toggle floats above the bottom bar
@@ -791,7 +791,7 @@
 			<div class="mode-tabs mode-tabs-header">{@render modeToggle()}</div>
 		{/if}
 	{/snippet}
-	{#snippet headerEnd()}
+	{#snippet header_end()}
 		{#if multiple}
 			<div class="header-actions">
 				{#if selected.length}
@@ -906,7 +906,7 @@
 					size="0"
 					transparent
 					tooltip="View settings"
-					popoverPlacement="bottom-end"
+					popover_placement="bottom-end"
 					menu={viewSettings}>
 					<svg
 						viewBox="0 0 24 24"

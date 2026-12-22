@@ -340,8 +340,8 @@
 					<Button
 						transparent
 						icon
-						popoverPlacement="bottom-end"
-						popoverCloseOnInsideClick
+						popover_placement="bottom-end"
+						popover_close_on_inside_click
 						aria-label="More actions for {post.title}"
 						disabled={busySlug === post.slug}>
 						<svg

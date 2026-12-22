@@ -101,7 +101,7 @@
 	bind:open
 	title=""
 	closable
-	disableCloseIcon
+	disable_close_icon
 	width="min(480px, 100vw - 2rem)"
 	onclose={() => {
 		handleCancel();

@@ -203,7 +203,7 @@
 			size="0"
 			transparent
 			tooltip="Gallery settings"
-			popoverPlacement="bottom-start"
+			popover_placement="bottom-start"
 			menu={settingsMenu}>
 			<svg
 				viewBox="0 0 24 24"

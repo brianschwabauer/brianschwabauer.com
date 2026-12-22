@@ -141,8 +141,8 @@
 	class="video-modal"
 	width="min(1000px, 100vw - 2rem)"
 	height="min(80vh, 760px)"
-	maxWidth="100vw"
-	maxHeight="calc(100svh - 1.5rem)">
+	max_width="100vw"
+	max_height="calc(100svh - 1.5rem)">
 	<div class="library">
 		<div class="toolbar">
 			<div class="search">

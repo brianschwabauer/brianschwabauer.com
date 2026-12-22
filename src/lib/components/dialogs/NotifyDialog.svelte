@@ -78,9 +78,9 @@
 	bind:open
 	title=""
 	closable
-	disableCloseIcon
+	disable_close_icon
 	width="400px"
-	maxWidth="calc(100vw - 2rem)"
+	max_width="calc(100vw - 2rem)"
 	onclose={() => {
 		handleDismiss();
 		return true;
@@ -96,7 +96,7 @@
 			<Button
 				accent={tone !== 'error'}
 				error={tone === 'error'}
-				fullWidth
+				full_width
 				onclick={handleDismiss}>
 				{dismissText}
 			</Button>
