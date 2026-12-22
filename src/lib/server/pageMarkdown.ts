@@ -436,6 +436,8 @@ class Converter {
 		const tag = el.tag;
 		if (/^h[1-6]$/.test(tag)) {
 			let text = collapse(this.inline({ ...el, tag: 'span' }));
+			// A heading that's only a logo: its alt text is the heading.
+			if (!text) text = collapse(find(el, (c) => c.tag === 'img')?.attrs.alt ?? '');
 			if (text && this.cardHeading?.el === el) {
 				text = `[${text}](${this.cardHeading.href})`;
 				this.cardHeading.used = true;
