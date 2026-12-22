@@ -8,6 +8,7 @@
 	import PinScrub from '../primitives/PinScrub.svelte';
 	import PinDrift from '../primitives/PinDrift.svelte';
 	import RobotStage from '../primitives/RobotStage.svelte';
+	import StopMotion from '../primitives/StopMotion.svelte';
 	import {
 		Carousel,
 		type CarouselItem,
@@ -19,6 +20,8 @@
 
 	// The Extended Cut shows every scene; the home page runs the shorter cut.
 	const extended = isExtendedCut();
+	/** No WebGL: the clay set can't be drawn, so its copy goes too. */
+	let set_failed = $state(false);
 
 	// The whole Calamity shot list — the VFX frames first, then the behind-the-
 	// scenes shots of how the city was built and lit. They used to sit outside the
@@ -446,6 +449,21 @@
 				</Reveal>
 			</div>
 
+			{#if extended && !set_failed}
+				<div class="one-second">
+					<Reveal>
+						<h4>Animate one second of it</h4>
+						<p>
+							Move the monster a little, take a picture, and do it again. Twelve pictures
+							make a second.
+						</p>
+					</Reveal>
+					<Reveal variant="up" delay={100}>
+						<StopMotion bind:failed={set_failed} />
+					</Reveal>
+				</div>
+			{/if}
+
 			<!-- The home page shows these through the reel above; the grid is the
 			     Extended Cut's. The lightbox stays mounted on both, so `?media=`
 			     links resolve either way. -->
@@ -697,6 +715,23 @@
 	}
 	.storyboard {
 		margin: 2rem 0;
+	}
+
+	.one-second {
+		max-width: 60rem;
+		margin: clamp(3rem, 8vh, 5rem) auto;
+
+		h4 {
+			margin: 0 0 0.4rem;
+			font-size: clamp(1.4rem, 2.6vw, 2rem);
+			font-weight: 800;
+		}
+		p {
+			max-width: 36rem;
+			margin: 0 0 1.5rem;
+			font-size: clamp(1.05rem, 1.5vw, 1.2rem);
+			line-height: 1.6;
+		}
 	}
 
 	/* The home page's Calamity reel: one 3:2 frame, the arrows on its edges and
