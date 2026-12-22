@@ -41,6 +41,8 @@
 			page.url.pathname === '/hall-view',
 	);
 	const isAdminPage = $derived(page.url.pathname.startsWith('/admin'));
+	// Boxy McSquares fills the screen and has its own way home.
+	const isFullScreenPage = $derived(page.url.pathname === '/games/boxy-mcsquares');
 
 	// Routes that must never reach a search index: the admin surface, the
 	// sign-in page, and the archive (admin-gated, and its URLs shouldn't
@@ -133,10 +135,10 @@
 </svelte:head>
 
 <div class="app">
-	{#if !isAdminPage}
+	{#if !isAdminPage && !isFullScreenPage}
 		<Header invertLogo={isDarkPage} />
 	{/if}
-	<main class:flush={isStoryPage} class:admin={isAdminPage}>
+	<main class:flush={isStoryPage || isFullScreenPage} class:admin={isAdminPage}>
 		{@render children()}
 	</main>
 	{#if !isAdminPage}

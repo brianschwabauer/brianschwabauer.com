@@ -1,29 +1,35 @@
 <script lang="ts">
 	import { ripple } from '@delightstack/utilities';
-	import { GAMES, type GameInfo, type GameSlug } from '#lib/games/catalog.ts';
+	import { BOXY, GAMES, type GameInfo, type GameSlug } from '#lib/games/catalog.ts';
 	import { isPlainClick } from './game-modal.ts';
+
+	type Card = Pick<GameInfo, 'title' | 'year' | 'accent'> & {
+		slug: GameSlug | typeof BOXY.slug;
+	};
+	const CARDS: Card[] = [BOXY, ...GAMES];
 
 	let {
 		current,
 		onpick,
 	}: {
 		/** The game on screen: shown in the row, marked as playing, not a link. */
-		current: GameSlug;
+		current: Card['slug'];
 		/**
 		 * Switch games without leaving the page (the home page's modal). The
-		 * cards stay real links, so only a plain left click lands here.
+		 * cards stay real links, so only a plain left click lands here. Boxy
+		 * McSquares has its own page, so it's always a link.
 		 */
 		onpick?: (slug: GameSlug) => void;
 	} = $props();
 
-	function pick(event: MouseEvent, slug: GameSlug) {
-		if (!onpick || !isPlainClick(event)) return;
+	function pick(event: MouseEvent, slug: Card['slug']) {
+		if (!onpick || slug === BOXY.slug || !isPlainClick(event)) return;
 		event.preventDefault();
 		onpick(slug);
 	}
 </script>
 
-{#snippet face(game: GameInfo, active: boolean)}
+{#snippet face(game: Card, active: boolean)}
 	<span class="thumb">
 		<img
 			src="/games/{game.slug}/og.jpg"
@@ -44,7 +50,7 @@
 
 <nav aria-label="Games">
 	<ul>
-		{#each GAMES as game (game.slug)}
+		{#each CARDS as game (game.slug)}
 			<li style:--accent={game.accent}>
 				{#if game.slug === current}
 					<div class="card active" aria-current="page">
@@ -67,13 +73,13 @@
 <style>
 	nav {
 		width: 100%;
-		max-width: 62rem;
+		max-width: 70rem;
 		margin-inline: auto;
 	}
 
 	ul {
 		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-template-columns: repeat(4, minmax(0, 1fr));
 		gap: var(--space-3);
 		margin: 0;
 		padding: 0;
@@ -203,8 +209,14 @@
 		}
 	}
 
+	@media (max-width: 860px) {
+		ul {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
 	/* A phone stacks the row into a list: a small thumbnail beside the words,
-	   so all three fit on a screen without scrolling sideways. */
+	   so all four fit on a screen without scrolling sideways. */
 	@media (max-width: 640px) {
 		ul {
 			grid-template-columns: minmax(0, 1fr);

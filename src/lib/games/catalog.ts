@@ -71,6 +71,21 @@ export const GAMES: GameInfo[] = [
 	},
 ];
 
+/**
+ * Boxy McSquares: not a Flash rebuild and not played on GamePlayer's stage, so
+ * it has its own full-screen page and only shares the listings.
+ */
+export const BOXY = {
+	slug: 'boxy-mcsquares',
+	title: 'Boxy McSquares',
+	year: '2026',
+	blurb:
+		'Dr. Curvy has trapped the McSquares in your screen. Tap any square nothing is covering to rescue it, before the pile fills up.',
+	description:
+		'Play Boxy McSquares, a fast tapping game by Brian Schwabauer, 13 years in the making: rescue the McSquares from the pile before Dr. Curvy fills your screen.',
+	accent: '#21b4ff',
+} as const;
+
 export function findGame(slug: string) {
 	return GAMES.find((game) => game.slug === slug);
 }

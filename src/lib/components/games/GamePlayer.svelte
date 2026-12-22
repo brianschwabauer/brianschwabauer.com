@@ -6,7 +6,7 @@
 
 	/**
 	 * One game, playable: its title and blurb, the stage, and the row of all
-	 * three games. Rendered by /games/[slug] and by the home page's modal.
+	 * the games. Rendered by /games/[slug] and by the home page's modal.
 	 */
 	let {
 		info,
