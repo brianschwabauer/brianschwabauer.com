@@ -3,6 +3,7 @@
 	import YearMark from '../primitives/YearMark.svelte';
 	import Reveal from '../primitives/Reveal.svelte';
 	import LazyMedia from '../primitives/LazyMedia.svelte';
+	import KeyPuller from '../primitives/KeyPuller.svelte';
 	import PeekGallery from '../primitives/PeekGallery.svelte';
 	import PlayFilm from '../primitives/PlayFilm.svelte';
 	import { openGame } from '#lib/components/games/game-modal.ts';
@@ -201,6 +202,9 @@
 	];
 
 	let gallery = $state<ReturnType<typeof LightboxGallery>>();
+
+	/** The keyer needs WebGL; without it the whole block goes. */
+	let can_key = $state(true);
 </script>
 
 <SectionShell id="green-screen" year="2007" label="Green Screen" theme="green">
@@ -256,6 +260,22 @@
 				</div>
 			</Reveal>
 		</div>
+
+		{#if extended && can_key}
+			<div class="key-lab">
+				<Reveal>
+					<h3 class="sub">Pull your own key</h3>
+					<p>
+						This is raw footage from a later XYZ News, shot in front of a green blanket.
+						Pick a color and it's gone from the picture. Pick the blanket and I'm in a
+						newsroom. Pick my shirt and we have a problem.
+					</p>
+				</Reveal>
+				<Reveal variant="right" delay={100}>
+					<KeyPuller bind:supported={can_key} />
+				</Reveal>
+			</div>
+		{/if}
 
 		<div
 			bind:this={pacTunnel}
@@ -573,6 +593,23 @@
 		}
 	}
 
+	/* The picture is the point here, so it takes most of the row. */
+	.key-lab {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 2.3fr);
+		gap: 1.5rem clamp(1.5rem, 4vw, 3rem);
+		align-items: center;
+		margin-bottom: 4rem;
+
+		p {
+			max-width: 36rem;
+			line-height: 1.6;
+			font-size: clamp(1.05rem, 1.5vw, 1.2rem);
+		}
+		@media (max-width: 900px) {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
 	.key-card {
 		position: relative;
 	}
