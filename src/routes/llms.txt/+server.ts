@@ -55,6 +55,7 @@ ${PAGE_FILMS.map((f) => {
 ${[BOXY, ...GAMES].map((g) => line(`${g.title} (${g.year})`, `/games/${g.slug}`, g.description)).join('\n')}
 ${line('Hall View (2010)', '/hall-view', 'A Street View–style walk through his high school: a 360° panorama at every hallway junction, rebuilt to run in the browser.')}
 ${line('KSMS Central Command (2010)', '/ksms', 'The Flash website he built for his high school’s broadcasting class, rebuilt with its elevator intro and its wall of student videos.')}
+${line('PickVid (2014)', '/pickvid', 'A demo of his video-making party game: friends answer silly prompts with photos, and the app cuts them into a movie trailer.')}
 
 ## Blog posts
 

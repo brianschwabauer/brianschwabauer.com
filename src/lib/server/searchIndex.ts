@@ -293,6 +293,18 @@ const HOME_SECTIONS: SearchEntry[] = [
 		url: '/ksms',
 		image: plainImage('/ksms/og.jpg'),
 	},
+	// The movie-trailer party game, acted out at /pickvid.
+	{
+		type: 'page',
+		title: 'PickVid',
+		summary:
+			'You and your friends each take silly pictures, and the app turns them into a movie trailer.',
+		body: 'A demo of PickVid, a college group project from 2014: photo prompts, a shared pool of pictures, and a hollywood-style trailer with your friends as the cast.',
+		tags: ['App', 'Phone', '2014'],
+		date: new Date('2014-05-12').getTime(),
+		url: '/pickvid',
+		image: plainImage('/pickvid/og.jpg'),
+	},
 	// The films with their own page. Title and one line only, so the index
 	// stays small; a search for the title is what has to land here.
 	...PAGE_FILMS.map((film): SearchEntry => ({

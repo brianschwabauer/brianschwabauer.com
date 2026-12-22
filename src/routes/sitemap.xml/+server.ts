@@ -19,7 +19,7 @@ export const GET: RequestHandler = async ({ url }) => {
 			(game) =>
 				`\t<url>\n\t\t<loc>${siteUrl}/games/${game.slug}</loc>\n\t\t<priority>0.5</priority>\n\t</url>`,
 		),
-		...['hall-view', 'ksms'].map(
+		...['hall-view', 'ksms', 'pickvid'].map(
 			(path) =>
 				`\t<url>\n\t\t<loc>${siteUrl}/${path}</loc>\n\t\t<priority>0.5</priority>\n\t</url>`,
 		),

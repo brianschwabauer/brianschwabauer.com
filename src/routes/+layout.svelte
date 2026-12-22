@@ -39,7 +39,8 @@
 			page.url.pathname.startsWith('/games/') ||
 			page.url.pathname.startsWith('/films/') ||
 			page.url.pathname === '/hall-view' ||
-			page.url.pathname === '/ksms',
+			page.url.pathname === '/ksms' ||
+			page.url.pathname === '/pickvid',
 	);
 	const isAdminPage = $derived(page.url.pathname.startsWith('/admin'));
 	// Boxy McSquares fills the screen and has its own way home.
@@ -71,7 +72,8 @@
 			path.startsWith('/games/') ||
 			path.startsWith('/films/') ||
 			path === '/hall-view' ||
-			path === '/ksms'
+			path === '/ksms' ||
+			path === '/pickvid'
 		) {
 			theme.forceTheme('dark');
 		} else {
