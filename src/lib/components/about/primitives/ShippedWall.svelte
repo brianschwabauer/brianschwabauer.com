@@ -30,6 +30,7 @@
 	import LightboxGallery from './LightboxGallery.svelte';
 	import { type GalleryItem } from '@delightstack/components/media';
 	import { imgSrcset } from '../media-variants';
+	import { markOffscreen } from './offscreen';
 
 	const CDN = 'https://cdn.brianschwabauer.com/media/';
 	/** Must match the `scale` on `.wall` — the visible slice of a column is the
@@ -182,7 +183,8 @@
 				<div
 					bind:this={stage_el}
 					class="stage"
-					class:pinned={progress > 0 && progress < 1}>
+					class:pinned={progress > 0 && progress < 1}
+					{@attach markOffscreen}>
 					<div
 						class="wall"
 						style:--wall-columns={columns.length}
@@ -330,6 +332,14 @@
 	}
 	.print.loading img {
 		opacity: 0;
+	}
+	/* The captures only load once the wall is near, so until then every print is
+	   "loading" for as long as the page is open. Its shimmer, and the spinner the
+	   global `.loading` puts on ::after, hold while the wall is out of view (see
+	   markOffscreen). */
+	.stage:global([data-offscreen]) .print.loading,
+	.stage:global([data-offscreen]) .print.loading::after {
+		animation-play-state: paused;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.print.loading {
