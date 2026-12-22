@@ -23,6 +23,10 @@
 	// game's copy into the home page's initial JS just to check a param.
 	const BOXY = 'boxy-mcsquares';
 	const SLUGS: readonly AnyGameSlug[] = [
+		'bear-bus-bash',
+		'scott-hirons-experience',
+		'flava-g',
+		'search-for-the-treasure',
 		'pac-attack',
 		'shooter-pilot',
 		'street-fighter',

@@ -1,5 +1,5 @@
 /**
- * The small runtime the three Flash rebuilds share: a fixed-timestep loop at
+ * The small runtime the Flash rebuilds share: a fixed-timestep loop at
  * the original frame rate, and an input model that turns keys and touch into
  * the "is this held" / "did this just fire" questions Flash code asked.
  *
@@ -8,7 +8,9 @@
  * between, the way Flash only repainted once per frame.
  */
 
-export type Action = 'left' | 'right' | 'up' | 'down' | 'confirm';
+export type Direction = 'left' | 'right' | 'up' | 'down';
+export type NumberKey = `key${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9}`;
+export type Action = Direction | NumberKey | 'confirm' | 'fire' | 'boost' | 'pause';
 
 export type StagePointer = {
 	type: 'move' | 'down' | 'up' | 'leave';
@@ -36,6 +38,8 @@ export interface Game {
 	cursor?(): string;
 	/** Told when the loop starts and stops, for anything with its own clock (video). */
 	setRunning?(running: boolean): void;
+	/** Games with sound. A game's own mute button may change it too. */
+	muted?: boolean;
 	destroy(): void;
 }
 

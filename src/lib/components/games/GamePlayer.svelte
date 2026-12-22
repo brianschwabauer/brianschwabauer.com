@@ -23,7 +23,11 @@
 	} = $props();
 
 	// Each game is its own chunk, fetched only when that game is shown.
-	const LOADERS: Record<GameSlug, () => Promise<{ default: () => Game }>> = {
+	type StageSlug = Exclude<GameSlug, 'search-for-the-treasure'>;
+	const LOADERS: Record<StageSlug, () => Promise<{ default: () => Game }>> = {
+		'bear-bus-bash': () => import('#lib/games/bear-bus-bash.ts'),
+		'scott-hirons-experience': () => import('#lib/games/scott-hirons-experience.ts'),
+		'flava-g': () => import('#lib/games/flava-g.ts'),
 		'pac-attack': () => import('#lib/games/pac-attack.ts'),
 		'shooter-pilot': () => import('#lib/games/shooter-pilot.ts'),
 		'street-fighter': () => import('#lib/games/street-fighter.ts'),
@@ -42,7 +46,14 @@
 	<!-- Keyed so switching games tears the old one down (loop, video, art)
 	     and mounts a fresh stage on the new game's poster. -->
 	{#key info.slug}
-		<GameStage {info} load={LOADERS[info.slug]} />
+		{#if info.slug === 'search-for-the-treasure'}
+			<!-- A film with menus, so it has a stage of its own. -->
+			{#await import('./TreasureStage.svelte') then { default: TreasureStage }}
+				<TreasureStage {info} />
+			{/await}
+		{:else}
+			<GameStage {info} load={LOADERS[info.slug]} />
+		{/if}
 	{/key}
 
 	<div class="row">

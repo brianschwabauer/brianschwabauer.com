@@ -10,6 +10,7 @@
 		type StagePointer,
 	} from '#lib/games/engine.ts';
 	import type { GameInfo } from '#lib/games/catalog.ts';
+	import type { Attachment } from 'svelte/attachments';
 
 	let {
 		info,
@@ -32,6 +33,10 @@
 		Enter: 'confirm',
 		Space: 'confirm',
 	};
+	const actionOf = (code: string): Action | undefined =>
+		info.bindings?.[code] ?? KEY_ACTIONS[code];
+	/** Starts and resumes, whatever the game itself uses these two for. */
+	const isStartKey = (code: string) => code === 'Enter' || code === 'Space';
 
 	let stage = $state<HTMLDivElement>();
 	let canvas = $state<HTMLCanvasElement>();
@@ -44,6 +49,7 @@
 	let offscreen = $state(false);
 	let window_blurred = $state(false);
 	let cursor = $state('default');
+	let muted = $state(false);
 	let lit = $state<Record<'left' | 'right' | 'up' | 'down', boolean>>({
 		left: false,
 		right: false,
@@ -68,6 +74,13 @@
 		ctx.imageSmoothingQuality = 'high';
 		game.draw(ctx);
 		cursor = game.cursor?.() ?? 'default';
+		muted = !!game.muted;
+	}
+
+	function toggleMute() {
+		if (!game) return;
+		game.muted = muted = !game.muted;
+		stage?.focus({ preventScroll: true });
 	}
 
 	function start() {
@@ -117,8 +130,13 @@
 				console.error('Game failed to load', e);
 				if (!cancelled) status = 'error';
 			});
+		// The browser can lose a canvas's pixels (a graphics driver reset). A paused
+		// game has no next frame to paint over it.
+		const repaint = () => requestAnimationFrame(paint);
+		el.addEventListener('contextrestored', repaint);
 		return () => {
 			cancelled = true;
+			el.removeEventListener('contextrestored', repaint);
 			loop?.stop();
 			game?.setRunning?.(false);
 			game?.destroy();
@@ -213,16 +231,16 @@
 			stage?.blur();
 			return;
 		}
-		const action = KEY_ACTIONS[e.code];
+		const action = actionOf(e.code);
 		if (!action) return;
 		// The game has the keyboard while it has focus: no page scroll.
 		e.preventDefault();
 		if (status !== 'playing') {
-			if (action === 'confirm') start();
+			if (isStartKey(e.code)) start();
 			return;
 		}
 		if (show_paused) {
-			if (action === 'confirm') resume();
+			if (isStartKey(e.code)) resume();
 			return;
 		}
 		// Held keys repeat on the game's own clock, not the OS's.
@@ -230,7 +248,7 @@
 	}
 
 	function onKeyup(e: KeyboardEvent) {
-		const action = KEY_ACTIONS[e.code];
+		const action = actionOf(e.code);
 		if (action) input.release(action, `key:${e.code}`);
 	}
 
@@ -313,6 +331,27 @@
 		fingers.delete(e.pointerId);
 		syncLit();
 	}
+
+	/** A touch button that holds its action while a finger is on it. */
+	const holds =
+		(action: Action): Attachment<HTMLButtonElement> =>
+		(el) => {
+			const down = (e: PointerEvent) => {
+				e.preventDefault();
+				el.setPointerCapture(e.pointerId);
+				if (status === 'ready') start();
+				input.press(action, `button:${e.pointerId}`);
+			};
+			const up = (e: PointerEvent) => input.releaseSource(`button:${e.pointerId}`);
+			el.addEventListener('pointerdown', down);
+			el.addEventListener('pointerup', up);
+			el.addEventListener('pointercancel', up);
+			return () => {
+				el.removeEventListener('pointerdown', down);
+				el.removeEventListener('pointerup', up);
+				el.removeEventListener('pointercancel', up);
+			};
+		};
 </script>
 
 <div
@@ -404,29 +443,65 @@
 						stroke-linejoin="round" />
 				</svg>
 			</Button>
+			{#if info.sound}
+				<Button
+					icon
+					translucent
+					tooltip={muted ? 'Unmute' : 'Mute'}
+					aria-label={muted ? 'Unmute' : 'Mute'}
+					disabled={status === 'loading' || status === 'error'}
+					onclick={toggleMute}>
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" />
+						<path
+							d={muted
+								? 'M15.5 9.5l5 5M20.5 9.5l-5 5'
+								: 'M15 9.2a4 4 0 0 1 0 5.6M17.5 6.7a7.5 7.5 0 0 1 0 10.6'}
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round" />
+					</svg>
+				</Button>
+			{/if}
 		</div>
 		<p class="hint keys">{info.keys}</p>
 		<p class="hint touch" data-md="skip">{info.touch}</p>
 	</div>
 
-	<div
-		bind:this={pad}
-		class="pad"
-		role="group"
-		aria-label="Direction pad"
-		onpointerdown={padDown}
-		onpointermove={padMove}
-		onpointerup={padUp}
-		onpointercancel={padUp}
-		oncontextmenu={(e) => e.preventDefault()}
-		{@attach ripple()}>
-		{#each ['up', 'right', 'down', 'left'] as const as dir (dir)}
-			<span class="arrow {dir}" class:lit={lit[dir]} aria-hidden="true">
-				<svg viewBox="0 0 24 24">
-					<polygon points="6,15 12,8 18,15" fill="currentColor" />
-				</svg>
-			</span>
-		{/each}
+	<div class="touch-controls" class:padless={info.padless}>
+		<div
+			bind:this={pad}
+			class="pad"
+			role="group"
+			aria-label="Direction pad"
+			onpointerdown={padDown}
+			onpointermove={padMove}
+			onpointerup={padUp}
+			onpointercancel={padUp}
+			oncontextmenu={(e) => e.preventDefault()}
+			{@attach ripple()}>
+			{#each ['up', 'right', 'down', 'left'] as const as dir (dir)}
+				<span class="arrow {dir}" class:lit={lit[dir]} aria-hidden="true">
+					<svg viewBox="0 0 24 24">
+						<polygon points="6,15 12,8 18,15" fill="currentColor" />
+					</svg>
+				</span>
+			{/each}
+		</div>
+		{#if info.buttons}
+			<div class="acts">
+				{#each info.buttons as button (button.action)}
+					<button
+						type="button"
+						class="act"
+						{@attach holds(button.action)}
+						{@attach ripple()}>
+						{button.label}
+					</button>
+				{/each}
+			</div>
+		{/if}
 	</div>
 </div>
 
@@ -520,8 +595,69 @@
 		display: none;
 	}
 
-	.pad {
+	.touch-controls {
 		display: none;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: var(--space-4) var(--space-5);
+		width: 100%;
+	}
+	.acts {
+		display: grid;
+		gap: var(--space-3);
+	}
+	.padless {
+		.pad {
+			display: none;
+		}
+		/* No pad to share the row with, so the buttons make a flat keypad that
+		   fits on screen under the stage. */
+		.acts {
+			grid-template-columns: repeat(3, 1fr);
+			gap: var(--space-2);
+			width: min(100%, 24rem);
+		}
+		.act {
+			min-width: 0;
+			aspect-ratio: auto;
+			height: 3.25rem;
+			border-radius: 12px;
+			@supports (corner-shape: squircle) {
+				corner-shape: squircle;
+				border-radius: 24px;
+			}
+		}
+	}
+	.act {
+		position: relative;
+		overflow: hidden;
+		min-width: 5.5rem;
+		aspect-ratio: 1;
+		padding: var(--space-3);
+		border: 1px solid oklch(from var(--accent) l c h / 0.35);
+		border-radius: 50%;
+		background: oklch(from var(--accent) l c h / 0.08);
+		color: oklch(from var(--accent) max(l, 0.82) calc(c * 0.6) h);
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+		touch-action: none;
+		transition:
+			background 250ms ease,
+			scale 150ms ease;
+		&:hover {
+			transition: scale 150ms ease;
+			background: oklch(from var(--accent) l c h / 0.16);
+		}
+		&:active {
+			transition: scale 150ms ease;
+			background: oklch(from var(--accent) l c h / 0.3);
+			scale: 0.95;
+		}
+	}
+
+	.pad {
 		position: relative;
 		width: min(11rem, 46vw);
 		aspect-ratio: 1;
@@ -571,8 +707,8 @@
 	}
 
 	@media (pointer: coarse) {
-		.pad {
-			display: block;
+		.touch-controls {
+			display: flex;
 		}
 		.keys {
 			display: none;
@@ -583,6 +719,12 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
+		.act {
+			transition-property: background;
+			&:active {
+				scale: none;
+			}
+		}
 		.arrow {
 			transition-property: color;
 			&.lit {
