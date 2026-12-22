@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Kind } from '#lib/games/boxy.ts';
-	import { drawSquare, type Look } from '#lib/games/boxy-art.ts';
+	import { drawSquare, type Look, type Place } from '#lib/games/boxy-art.ts';
 
 	/**
 	 * The family, drifting around behind Boxy McSquares' menus. They have the
@@ -10,9 +10,11 @@
 
 	let {
 		menu,
+		place,
 	}: {
 		/** The menu on screen, if any. Its children are what gets bounced off. */
 		menu?: HTMLElement;
+		place: Place;
 	} = $props();
 
 	// Shares of the screen's size, the square root of its area, so the scene is
@@ -28,16 +30,16 @@
 	const EXIT_MS = 160;
 	const SQUASH_MS = 190;
 
-	/** One of everybody; a plain square's looks come from its `id`. */
-	const FAMILY: { id: number; kind: Kind; scale: number }[] = [
-		{ id: 0, kind: 'plain', scale: 1.05 },
-		{ id: 5, kind: 'plain', scale: 0.9 },
-		{ id: 9, kind: 'grin', scale: 1.15 },
-		{ id: 2, kind: 'plain', scale: 0.85 },
-		{ id: 11, kind: 'shades', scale: 1 },
-		{ id: 3, kind: 'plain', scale: 1.1 },
-		{ id: 13, kind: 'scaredy', scale: 0.95 },
-		{ id: 4, kind: 'plain', scale: 0.8 },
+	/** Boxy, each of the characters, and some relatives. */
+	const FAMILY: { kind: Kind; scale: number }[] = [
+		{ kind: 'plain', scale: 1.05 },
+		{ kind: 'plain', scale: 0.9 },
+		{ kind: 'grin', scale: 1.15 },
+		{ kind: 'plain', scale: 0.85 },
+		{ kind: 'shades', scale: 1 },
+		{ kind: 'plain', scale: 1.1 },
+		{ kind: 'scaredy', scale: 0.95 },
+		{ kind: 'plain', scale: 0.8 },
 	];
 
 	interface Drifter extends Look {
@@ -108,7 +110,7 @@
 	}
 
 	/** Somewhere open, as far from the others as a few guesses can find. */
-	function place(s: Drifter, others: Drifter[], entered_at: number) {
+	function settle(s: Drifter, others: Drifter[], entered_at: number) {
 		const half = s.size / 2;
 		let best = -1;
 		s.entered_at = Infinity;
@@ -139,6 +141,7 @@
 				const pace = SPEED * (0.8 + Math.random() * 0.4);
 				return {
 					...member,
+					face: i === 0 ? 0 : Math.floor(Math.random() * 2 ** 32),
 					size: 0,
 					// All around the wheel, with neighbors in the list far apart.
 					hue: (hue + i * 135) % 360,
@@ -156,7 +159,7 @@
 			});
 		}
 		resize();
-		family.forEach((s, i) => place(s, family.slice(0, i), now + i * STAGGER_MS));
+		family.forEach((s, i) => settle(s, family.slice(0, i), now + i * STAGGER_MS));
 	}
 
 	function resize() {
@@ -184,7 +187,7 @@
 		const ratio = ctx.canvas.width / width;
 		ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 		ctx.clearRect(0, 0, width, height);
-		for (const s of family) {
+		for (const [i, s] of family.entries()) {
 			const age = (now - s.entered_at) / ENTRANCE_MS;
 			if (age <= 0) continue;
 			const scale = (age >= 1 ? 1 : Math.max(backOut(age), 0)) * presence;
@@ -206,7 +209,7 @@
 					mood: 'calm',
 					look_x: s.look_x,
 					look_y: s.look_y,
-					blink: (now + s.id * 791) % 3700 < 130,
+					blink: (now + i * 791) % 3700 < 130,
 				},
 				{
 					x: s.x,
@@ -214,6 +217,7 @@
 					scale_x: scale * (1 + squash),
 					scale_y: scale * (1 - squash),
 					now,
+					place,
 				},
 			);
 		}
@@ -277,7 +281,7 @@
 					s.y > height - half ||
 					blocked(s.x, s.y, half);
 				if (stranded) {
-					place(
+					settle(
 						s,
 						family.filter((other) => other !== s),
 						calm ? -1e6 : now,

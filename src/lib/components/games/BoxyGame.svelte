@@ -5,17 +5,25 @@
 	import {
 		ARENA_H,
 		ARENA_W,
-		BOSS_EVERY,
 		CORNER,
-		CREW_FROM,
-		DEBUTS,
 		MAX_SQUARES,
 		Run,
 		TICKS_PER_SECOND,
 		type Ball,
+		type Debut,
 		type Square,
+		type Trick,
+		type Twist,
 	} from '#lib/games/boxy.ts';
-	import { drawBall, drawSquare, faceColor, type Mood } from '#lib/games/boxy-art.ts';
+	import {
+		DAY,
+		drawBall,
+		drawSquare,
+		faceColor,
+		PLACES,
+		type Mood,
+		type Place,
+	} from '#lib/games/boxy-art.ts';
 	import { Sound } from '#lib/games/boxy-sound.ts';
 	import BoxyDrift from './BoxyDrift.svelte';
 
@@ -52,10 +60,26 @@
 	/** Everyone panics when this few squares fit. */
 	const DANGER_ROOM = 6;
 
-	const CHARACTERS = {
-		grin: { name: 'Big Grin', trait: 'Splits in two when you tap him.' },
-		shades: { name: 'Shades', trait: 'Climbs back on top of the pile.' },
-		scaredy: { name: 'Scaredy', trait: 'Bolts when you rescue a neighbor.' },
+	/** Said the first time you ever reach that wave. */
+	const DEBUT_LINES: Record<Debut, { title: string; text: string }> = {
+		grin: { title: 'Big Grin', text: 'Splits in two when you tap him.' },
+		shades: { title: 'Shades', text: 'Climbs back on top of the pile.' },
+		scaredy: { title: 'Scaredy', text: 'Bolts when you rescue a neighbor.' },
+		boss: { title: 'Dr. Curvy', text: 'He chases your taps. Don’t hit him!' },
+		crew: { title: 'Dr. Curvy’s crew', text: 'Don’t tap the circles.' },
+	};
+	const TWIST_NAMES: Record<Twist, string> = {
+		tiny: 'Tiny McSquares!',
+		giants: 'Giants!',
+		conga: 'Conga line!',
+		gravity: 'Gravity!',
+		big: 'Big Boxy!',
+		whirl: 'Whirlpool!',
+	};
+	const TRICK_LINES: Record<Trick, string> = {
+		chase: 'And he’s after your finger.',
+		decoys: 'And he brought fakes.',
+		bounce: 'And he’s bouncing off the walls.',
 	};
 
 	let canvas = $state<HTMLCanvasElement>();
@@ -68,6 +92,11 @@
 	let new_best = $state(false);
 	let best = $state(0);
 	let muted = $state(false);
+	/** The furthest wave ever reached: everyone up to there has been introduced. */
+	let seen = 0;
+	let place = $state.raw<Place>(DAY);
+	/** Where the run goes next, last first. */
+	let route: Place[] = [];
 
 	// The run's numbers, copied out after each frame for the page to show.
 	let score = $state(0);
@@ -76,6 +105,8 @@
 	let pile = $state(0);
 	let multiplier = $state(1);
 	let best_streak = $state(0);
+	/** The heap's at the bottom, where the multiplier usually sits. */
+	let heaped = $state(false);
 
 	interface Banner {
 		title: string;
@@ -117,10 +148,6 @@
 	let shakes = new Map<number, number>();
 	let outlines = new Map<number, number>();
 	let hops = new Map<number, number>();
-	let bounces = new Map<
-		number,
-		{ vx: number; vy: number; at: number; sideways: boolean }
-	>();
 	let laughed_at = -Infinity;
 	let jolted_at = -Infinity;
 	/** What everyone's eyes follow, and where they've got to. */
@@ -131,7 +158,7 @@
 	);
 
 	function deal() {
-		run = new Run(crypto.getRandomValues(new Uint32Array(1))[0]);
+		run = new Run(crypto.getRandomValues(new Uint32Array(1))[0], seen);
 		pops = [];
 		labels = [];
 		rings = [];
@@ -139,7 +166,6 @@
 		shakes = new Map();
 		outlines = new Map();
 		hops = new Map();
-		bounces = new Map();
 		laughed_at = jolted_at = -Infinity;
 		moves_at = 0;
 		calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -152,6 +178,10 @@
 		new_best = false;
 		sound.unlock();
 		deal();
+		// Your first run is on home ground. After that it could start anywhere.
+		route = [];
+		if (seen === 0) place = DAY;
+		else travel();
 		status = 'playing';
 		scrollTo({ top: 0, behavior: 'instant' });
 		if (best === 0) {
@@ -161,8 +191,21 @@
 				ms: 6000,
 			});
 		} else {
-			say({ title: 'Wave 1', ms: 900 });
+			announceWave();
 		}
+	}
+
+	/** On to the next place, in a new order each time around. */
+	function travel() {
+		if (route.length === 0) {
+			const others = PLACES.filter((p) => p !== place);
+			for (let i = others.length - 1; i > 0; i--) {
+				const j = Math.floor(Math.random() * (i + 1));
+				[others[i], others[j]] = [others[j], others[i]];
+			}
+			route = others;
+		}
+		place = route.pop() ?? DAY;
 	}
 
 	function pause() {
@@ -196,7 +239,7 @@
 
 	function save() {
 		try {
-			localStorage.setItem(STORE_KEY, JSON.stringify({ best, muted }));
+			localStorage.setItem(STORE_KEY, JSON.stringify({ best, muted, seen }));
 		} catch {
 			// Storage is blocked: the best lasts until the page closes.
 		}
@@ -218,19 +261,14 @@
 		if (next) banner_timer = setTimeout(() => (banner = null), next.ms);
 	}
 
-	function announceWave(n: number) {
-		const debut = DEBUTS[n];
-		if (n === BOSS_EVERY) {
-			say({ title: 'Dr. Curvy', text: 'He chases your taps. Don’t hit him!', ms: 3200 });
-		} else if (n % BOSS_EVERY === 0) {
-			say({ title: 'Dr. Curvy’s back!', ms: 1600 });
-		} else if (debut) {
-			say({ title: CHARACTERS[debut].name, text: CHARACTERS[debut].trait, ms: 2800 });
-		} else if (n === CREW_FROM) {
-			say({ title: 'Dr. Curvy’s crew', text: 'Don’t tap the circles.', ms: 2800 });
-		} else {
-			say({ title: `Wave ${n}`, ms: 900 });
-		}
+	function announceWave() {
+		if (!run) return;
+		const { debut, boss, twist, trick } = run.settings;
+		if (debut) say({ ...DEBUT_LINES[debut], ms: 3000 });
+		else if (boss)
+			say({ title: 'Dr. Curvy’s back!', text: TRICK_LINES[trick], ms: 2200 });
+		else if (twist) say({ title: TWIST_NAMES[twist], ms: 1500 });
+		else say({ title: `Wave ${run.wave}`, ms: 900 });
 	}
 
 	function sync() {
@@ -241,6 +279,7 @@
 		pile = run.squares.length;
 		multiplier = run.multiplier;
 		best_streak = run.best_streak;
+		heaped = run.settings.twist === 'gravity';
 	}
 
 	function arenaPoint(e: PointerEvent, el: HTMLCanvasElement) {
@@ -309,15 +348,29 @@
 			} else if (event.type === 'cleared') {
 				const boss = event.balls.some((ball) => ball.boss);
 				for (const ball of event.balls) exits.push({ ball, at: now });
-				if (boss) sound.bossBeaten();
-				else sound.cleared(event.perfect);
+				if (boss) {
+					sound.bossBeaten();
+					// That's this place freed.
+					travel();
+				} else sound.cleared(event.perfect);
+				const bonus = `+${count(event.bonus)}`;
 				say({
-					title: boss ? 'Dr. Curvy got away!' : event.perfect ? 'Perfect!' : 'Cleared!',
-					text: `+${event.bonus.toLocaleString('en-US')}`,
+					title: boss
+						? 'Dr. Curvy got away!'
+						: event.skips
+							? 'Too easy!'
+							: event.perfect
+								? 'Perfect!'
+								: 'Cleared!',
+					text: event.skips ? `${bonus} · Skipping wave ${run.wave + 1}` : bonus,
 					ms: 1100,
 				});
 			} else if (event.type === 'wave') {
-				announceWave(run.wave);
+				announceWave();
+				if (run.wave > seen) {
+					seen = run.wave;
+					save();
+				}
 				if (run.settings.boss) sound.boss();
 			} else {
 				finish();
@@ -413,21 +466,10 @@
 				scale_x += hop;
 				scale_y += hop;
 
-				// A turned-around velocity means a wall: squash against it.
-				let bounce = bounces.get(s.id);
-				if (!bounce) {
-					bounce = { vx: s.vx, vy: s.vy, at: -Infinity, sideways: false };
-					bounces.set(s.id, bounce);
-				}
-				if (s.vx !== bounce.vx || s.vy !== bounce.vy) {
-					bounce.sideways = s.vx !== bounce.vx;
-					bounce.vx = s.vx;
-					bounce.vy = s.vy;
-					bounce.at = now;
-				}
-				const squash = pulse(bounce.at, now, SQUASH_MS) * 0.09;
-				scale_x *= 1 + (bounce.sideways ? -squash : squash);
-				scale_y *= 1 + (bounce.sideways ? squash : -squash);
+				const bumped = ((run.tick - s.bumped + blend) * TICK_MS) / SQUASH_MS;
+				const squash = bumped < 1 ? Math.sin(Math.max(bumped, 0) * Math.PI) * 0.09 : 0;
+				scale_x *= 1 + (s.bumped_sideways ? -squash : squash);
+				scale_y *= 1 + (s.bumped_sideways ? squash : -squash);
 			}
 
 			const dx = gaze.x - x;
@@ -450,6 +492,7 @@
 					outline:
 						now - (outlines.get(s.id) ?? -Infinity) < SHOCK_MS ? '#fff' : undefined,
 					now,
+					place,
 				},
 			);
 		}
@@ -461,7 +504,9 @@
 			const laughing = now - laughed_at < LAUGH_MS;
 			drawBall(ctx, ball, {
 				x,
-				y: y + (laughing && ball.boss && !calm ? Math.sin(now / 38) * 7 : 0),
+				y:
+					y +
+					(laughing && !calm && (ball.boss || ball.decoy) ? Math.sin(now / 38) * 7 : 0),
 				scale: 1,
 				roll: calm ? 0 : x / ball.radius,
 				look_x: (gaze.x - x) / distance,
@@ -510,12 +555,12 @@
 					ctx,
 					square,
 					{ mood: 'joy', look_x: 0, look_y: 0, blink: false },
-					{ x: square.x, y: square.y, scale_x: swell, scale_y: swell, now },
+					{ x: square.x, y: square.y, scale_x: swell, scale_y: swell, now, place },
 				);
 			}
 			const seconds = (now - at) / 1000;
 			ctx.globalAlpha = Math.max(1 - t / 2, 0);
-			ctx.fillStyle = faceColor(square);
+			ctx.fillStyle = faceColor(square, place);
 			for (const c of chunks) {
 				ctx.beginPath();
 				ctx.roundRect(
@@ -552,6 +597,7 @@
 			const stored: unknown = JSON.parse(localStorage.getItem(STORE_KEY) ?? 'null');
 			if (stored && typeof stored === 'object') {
 				if ('best' in stored && typeof stored.best === 'number') best = stored.best;
+				if ('seen' in stored && typeof stored.seen === 'number') seen = stored.seen;
 				if ('muted' in stored) sound.muted = muted = stored.muted === true;
 			}
 		} catch {
@@ -650,10 +696,15 @@
 <svelte:window onblur={pause} onkeydown={onKeydown} />
 <svelte:document onvisibilitychange={() => document.hidden && pause()} />
 
-<section class="game" class:covered aria-label="Boxy McSquares">
+<section class="game" class:covered data-place={place.name} aria-label="Boxy McSquares">
 	<div class="backdrop" aria-hidden="true">
 		{#each { length: 9 }, i (i)}<i></i>{/each}
 	</div>
+	{#key place}
+		<div class="flecks" aria-hidden="true">
+			{#each { length: 24 }, i (i)}<i style:--n={i}></i>{/each}
+		</div>
+	{/key}
 
 	<header data-md="skip">
 		<p class="score">
@@ -702,7 +753,11 @@
 
 		{#if multiplier > 1 && status === 'playing'}
 			{#key multiplier}
-				<p class="multiplier" data-md="skip" style:--heat={multiplier}>
+				<p
+					class="multiplier"
+					class:raised={heaped}
+					data-md="skip"
+					style:--heat={multiplier}>
 					×{multiplier}
 					<span bind:this={streak_bar}></span>
 				</p>
@@ -719,7 +774,7 @@
 		{/if}
 	</div>
 
-	<BoxyDrift {menu} />
+	<BoxyDrift {menu} {place} />
 
 	{#if covered}
 		<div class="menu" class:title={status === 'ready'} bind:this={menu}>
@@ -826,6 +881,19 @@
 		scrollbar-gutter: auto;
 		scrollbar-width: none;
 	}
+	/* What shows past the edge when a phone overscrolls. */
+	:global(html:has(.game[data-place='night'])) {
+		background: #1c2150;
+	}
+	:global(html:has(.game[data-place='candy'])) {
+		background: #ffdcee;
+	}
+	:global(html:has(.game[data-place='sea'])) {
+		background: #0f6f8c;
+	}
+	:global(html:has(.game[data-place='sunset'])) {
+		background: #ffb48a;
+	}
 
 	.game {
 		/* The arena is as large as the screen allows at 9:16, under the bar. */
@@ -834,6 +902,12 @@
 		--clock: 8px;
 		--gap: var(--space-2);
 		--navy: oklch(0.32 0.17 270);
+		/* The place: its sky, the words on it, the arena, and the soft shapes. */
+		--sky: #d5e2ff;
+		--text: var(--navy);
+		--pip: oklch(0.6 0.2 268);
+		--cheer: oklch(0.52 0.24 325);
+		--panel: rgb(255 255 255 / 0.6);
 		--width: min(
 			100vw - var(--gutter) * 2,
 			(100svh - var(--gutter) * 2 - var(--bar) - var(--clock) - var(--gap) * 2) * 9 / 16
@@ -849,8 +923,11 @@
 		gap: var(--gap);
 		min-height: 100svh;
 		padding: var(--gutter);
-		background: #d5e2ff;
-		color: var(--navy);
+		background: var(--sky);
+		color: var(--text);
+		transition:
+			background-color 900ms ease,
+			color 900ms ease;
 		color-scheme: light;
 		font-family: 'Nunito Sans', var(--font-sans);
 		user-select: none;
@@ -872,43 +949,178 @@
 			background: var(--c);
 			filter: blur(18px);
 			opacity: 0.9;
+			transition: background-color 900ms ease;
 			&:nth-child(1) {
-				--c: #b6f5c3;
+				--c: var(--soft-1);
 				inset: 4% auto auto 3%;
 			}
 			&:nth-child(2) {
-				--c: #ffd9ae;
+				--c: var(--soft-2);
 				inset: -5% auto auto 62%;
 			}
 			&:nth-child(3) {
-				--c: #e6b8ff;
+				--c: var(--soft-3);
 				inset: 16% auto auto 78%;
 			}
 			&:nth-child(4) {
-				--c: #ffb9b9;
+				--c: var(--soft-4);
 				inset: 24% auto auto 15%;
 			}
 			&:nth-child(5) {
-				--c: #b3ecff;
+				--c: var(--soft-5);
 				inset: 47% auto auto -4%;
 			}
 			&:nth-child(6) {
-				--c: #fff0a8;
+				--c: var(--soft-6);
 				inset: 45% auto auto 88%;
 			}
 			&:nth-child(7) {
-				--c: #b5c4ff;
+				--c: var(--soft-7);
 				inset: 66% auto auto 70%;
 			}
 			&:nth-child(8) {
-				--c: #ffbdf0;
+				--c: var(--soft-8);
 				inset: 72% auto auto 8%;
 			}
 			&:nth-child(9) {
-				--c: #aef3e8;
+				--c: var(--soft-9);
 				inset: 80% auto auto 84%;
 			}
 		}
+	}
+
+	/* What's in the air: stars, sprinkles or bubbles. Square ones. */
+	.flecks {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		overflow: hidden;
+		animation: appear 900ms ease;
+
+		i {
+			/* Scattered by stepping around the unit square at irrational strides. */
+			--x: calc(mod(var(--n) * 0.618 + 0.13, 1) * 100%);
+			--y: calc(mod(var(--n) * 0.414 + 0.07, 1) * 100%);
+			--size: calc(4px + mod(var(--n) * 7, 5) * 1px);
+			display: none;
+			position: absolute;
+			left: var(--x);
+			top: var(--y);
+			width: var(--size);
+			height: var(--size);
+			border-radius: 25%;
+		}
+	}
+
+	[data-place='night'] .flecks i {
+		display: block;
+		background: #fff;
+		animation: twinkle calc(2.4s + mod(var(--n) * 1.7, 3) * 1s) ease-in-out
+			calc(var(--n) * -0.7s) infinite alternate;
+	}
+	@keyframes twinkle {
+		from {
+			opacity: 0.85;
+		}
+		to {
+			opacity: 0.2;
+		}
+	}
+
+	[data-place='candy'] .flecks i {
+		display: block;
+		width: 22px;
+		height: 7px;
+		border-radius: 4px;
+		background: oklch(0.75 0.15 calc(var(--n) * 137));
+		opacity: 0.7;
+		rotate: calc(var(--n) * 47deg);
+	}
+
+	[data-place='sea'] .flecks i {
+		display: block;
+		--size: calc(10px + mod(var(--n) * 7, 5) * 5px);
+		top: 100%;
+		border: 2px solid rgb(255 255 255 / 0.45);
+		background: rgb(255 255 255 / 0.1);
+		animation: rise calc(11s + mod(var(--n) * 3.7, 9) * 1s) linear calc(var(--n) * -1.9s)
+			infinite;
+	}
+	@keyframes rise {
+		to {
+			transform: translateY(-110svh) rotate(120deg);
+		}
+	}
+
+	.game {
+		--soft-1: #b6f5c3;
+		--soft-2: #ffd9ae;
+		--soft-3: #e6b8ff;
+		--soft-4: #ffb9b9;
+		--soft-5: #b3ecff;
+		--soft-6: #fff0a8;
+		--soft-7: #b5c4ff;
+		--soft-8: #ffbdf0;
+		--soft-9: #aef3e8;
+	}
+	.game[data-place='night'] {
+		--sky: #1c2150;
+		--text: #e9ecff;
+		--pip: oklch(0.76 0.13 262);
+		--cheer: oklch(0.82 0.16 340);
+		--panel: rgb(255 255 255 / 0.09);
+		--soft-1: #2b3a86;
+		--soft-2: #3d2a7a;
+		--soft-3: #4a2f86;
+		--soft-4: #1f4a80;
+		--soft-5: #2a2f78;
+		--soft-6: #5a2f7c;
+		--soft-7: #24418a;
+		--soft-8: #46287a;
+		--soft-9: #1d5578;
+	}
+	.game[data-place='candy'] {
+		--sky: #ffdcee;
+		--text: oklch(0.36 0.17 345);
+		--soft-1: #ffb3d9;
+		--soft-2: #fff3b8;
+		--soft-3: #c9b6ff;
+		--soft-4: #ffc9a8;
+		--soft-5: #b8f0e0;
+		--soft-6: #ffa8c8;
+		--soft-7: #fffdf0;
+		--soft-8: #b9dcff;
+		--soft-9: #ffb8e6;
+	}
+	.game[data-place='sea'] {
+		--sky: #0f6f8c;
+		--text: #f0fdff;
+		--pip: oklch(0.92 0.11 200);
+		--cheer: oklch(0.9 0.15 100);
+		--panel: rgb(255 255 255 / 0.16);
+		--soft-1: #1b8fa6;
+		--soft-2: #0c5a80;
+		--soft-3: #2aa79b;
+		--soft-4: #0d6b94;
+		--soft-5: #23b0a8;
+		--soft-6: #0a4d74;
+		--soft-7: #168a9c;
+		--soft-8: #0e5f86;
+		--soft-9: #33bda6;
+	}
+	.game[data-place='sunset'] {
+		--sky: #ffb48a;
+		--text: oklch(0.32 0.14 345);
+		--panel: rgb(255 255 255 / 0.42);
+		--soft-1: #ff8f7a;
+		--soft-2: #ffd07a;
+		--soft-3: #f57fa0;
+		--soft-4: #ffc48a;
+		--soft-5: #ff9a66;
+		--soft-6: #d873b8;
+		--soft-7: #ff7f8a;
+		--soft-8: #ffdf94;
+		--soft-9: #b56ac0;
 	}
 
 	/* A menu has the screen to itself. The game keeps its place underneath, and is
@@ -954,11 +1166,11 @@
 		i {
 			aspect-ratio: 1;
 			border-radius: 2.5px;
-			background: oklch(from var(--navy) l c h / 0.16);
+			background: oklch(from var(--text) l c h / 0.2);
 			transition: background 300ms ease;
 		}
 		.filled {
-			background: oklch(0.6 0.2 268);
+			background: var(--pip);
 			transition: none;
 		}
 		&.danger .filled {
@@ -968,7 +1180,7 @@
 
 	.clock {
 		border-radius: var(--radius-full);
-		background: oklch(from var(--navy) l c h / 0.14);
+		background: oklch(from var(--text) l c h / 0.18);
 		overflow: hidden;
 
 		div {
@@ -984,8 +1196,9 @@
 		position: relative;
 		aspect-ratio: 9 / 16;
 		border-radius: var(--radius);
-		background: rgb(255 255 255 / 0.6);
+		background: var(--panel);
 		overflow: hidden;
+		transition: background-color 900ms ease;
 
 		@supports (corner-shape: squircle) {
 			corner-shape: squircle;
@@ -1025,6 +1238,9 @@
 		pointer-events: none;
 		animation: pop 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
 
+		&.raised {
+			inset: var(--space-3) auto auto var(--space-3);
+		}
 		span {
 			height: 4px;
 			border-radius: 2px;
@@ -1050,6 +1266,7 @@
 		padding: 0.55em 1.1em 0.75em;
 		border-radius: var(--radius-xl);
 		background: #fff;
+		color: var(--navy);
 		box-shadow: inset 0 -5px 0 oklch(0.88 0.04 270);
 		text-align: center;
 		text-wrap: balance;
@@ -1118,7 +1335,7 @@
 
 	.new-best {
 		margin: 0 0 calc(var(--space-3) * -1);
-		color: oklch(0.52 0.24 325);
+		color: var(--cheer);
 		font-size: 1.75rem;
 		font-weight: 900;
 		animation: pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -1162,7 +1379,7 @@
 		gap: 0.4em;
 		padding: 0.6em 1em;
 		border-radius: var(--radius-lg);
-		color: var(--navy);
+		color: inherit;
 		font-weight: 800;
 		text-decoration: none;
 		white-space: nowrap;
@@ -1175,14 +1392,14 @@
 			transition:
 				translate 200ms ease,
 				scale 200ms ease;
-			background: rgb(255 255 255 / 0.7);
+			background: oklch(from var(--text) l c h / 0.12);
 		}
 		&:active {
 			translate: 0 2px;
 			scale: 0.97;
 		}
 		&:focus-visible {
-			outline: 3px solid var(--navy);
+			outline: 3px solid var(--text);
 		}
 		svg {
 			width: 1.1em;
@@ -1216,7 +1433,7 @@
 		--lip: 1px;
 	}
 	.game :global(.boxy-chunk > :is(button, a):focus-visible) {
-		outline: 3px solid var(--navy);
+		outline: 3px solid var(--text);
 		outline-offset: 2px;
 	}
 	.game :global(.boxy-chunk.big) {
@@ -1330,7 +1547,8 @@
 			border-radius: inherit;
 			corner-shape: inherit;
 		}
-		.multiplier {
+		.multiplier,
+		.multiplier.raised {
 			inset: auto calc(100% + var(--space-4)) 0 auto;
 		}
 		.banner {
@@ -1344,7 +1562,8 @@
 	@media (prefers-reduced-motion: reduce) {
 		.multiplier,
 		.banner,
-		.new-best {
+		.new-best,
+		.flecks i {
 			animation: none;
 		}
 	}

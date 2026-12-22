@@ -27,7 +27,28 @@ export interface Pose {
 }
 
 /** What a square looks like, wherever it's drawn. */
-export type Look = Pick<Square, 'id' | 'kind' | 'size' | 'hue' | 'shade'>;
+export type Look = Pick<Square, 'kind' | 'face' | 'size' | 'hue' | 'shade'>;
+
+/** Where a stretch of the run is set. The page's styles have the scenery. */
+export interface Place {
+	name: 'day' | 'night' | 'candy' | 'sea' | 'sunset';
+	/** The squares' lightness, how far it strays, and their color strength. */
+	l: number;
+	stray: number;
+	c: number;
+	/** Fits the wheel of hues to the place. */
+	hue: (h: number) => number;
+}
+
+export const DAY: Place = { name: 'day', l: 0.76, stray: 0.035, c: 0.15, hue: (h) => h };
+export const PLACES: Place[] = [
+	DAY,
+	{ name: 'night', l: 0.72, stray: 0.05, c: 0.19, hue: (h) => h },
+	{ name: 'candy', l: 0.84, stray: 0.03, c: 0.11, hue: (h) => h },
+	// Coral reef colors: no blues, which the water has plenty of.
+	{ name: 'sea', l: 0.78, stray: 0.05, c: 0.16, hue: (h) => (290 + h * 0.8) % 360 },
+	{ name: 'sunset', l: 0.74, stray: 0.07, c: 0.17, hue: (h) => (260 + h * 0.8) % 360 },
+];
 
 interface Palette {
 	face: string;
@@ -37,28 +58,37 @@ interface Palette {
 	/** Bottom of the eyeball. */
 	lid: string;
 	ink: string;
+	/** A hat or a bow, its darker parts, and its trim. */
+	hat: string;
+	hat_edge: string;
+	trim: string;
 }
 
-const palettes = new WeakMap<Look, Palette>();
+const palettes = new WeakMap<Look, { place: Place; palette: Palette }>();
 
-function paletteOf(s: Look) {
-	let palette = palettes.get(s);
-	if (!palette) {
-		const l = 0.76 + s.shade * 0.035;
-		palette = {
-			face: `oklch(${l} 0.15 ${s.hue})`,
-			edge: `oklch(${l - 0.17} 0.14 ${s.hue})`,
-			shade: `oklch(${l - 0.15} 0.14 ${s.hue})`,
-			lid: `oklch(0.91 0.05 ${s.hue})`,
-			ink: `oklch(0.2 0.05 ${s.hue})`,
-		};
-		palettes.set(s, palette);
-	}
+function paletteOf(s: Look, place: Place) {
+	const known = palettes.get(s);
+	if (known?.place === place) return known.palette;
+	const l = place.l + s.shade * place.stray;
+	// Boxy himself is blue wherever he goes.
+	const h = s.face === 0 && s.kind === 'plain' ? 243 : place.hue(s.hue);
+	const accent = (h + 130 + (s.face % 5) * 25) % 360;
+	const palette = {
+		face: `oklch(${l} ${place.c} ${h})`,
+		edge: `oklch(${l - 0.17} ${place.c * 0.93} ${h})`,
+		shade: `oklch(${l - 0.15} ${place.c * 0.93} ${h})`,
+		lid: `oklch(0.91 0.05 ${h})`,
+		ink: `oklch(0.2 0.05 ${h})`,
+		hat: `oklch(0.6 0.17 ${accent})`,
+		hat_edge: `oklch(0.47 0.15 ${accent})`,
+		trim: `oklch(0.94 0.05 ${accent})`,
+	};
+	palettes.set(s, { place, palette });
 	return palette;
 }
 
-export function faceColor(s: Look) {
-	return paletteOf(s).face;
+export function faceColor(s: Look, place: Place) {
+	return paletteOf(s, place).face;
 }
 
 type Ctx = CanvasRenderingContext2D;
@@ -88,11 +118,13 @@ interface Eyes {
 	rx: number;
 	ry: number;
 	pupil: number;
+	/** Which of the two to draw, when it isn't both. */
+	sides?: number[];
 }
 
 function drawEyes(ctx: Ctx, p: Palette, pose: Pose, eyes: Eyes) {
-	const { gap, y, rx, ry, pupil } = eyes;
-	for (const side of [-1, 1]) {
+	const { gap, y, rx, ry, pupil, sides = [-1, 1] } = eyes;
+	for (const side of sides) {
 		const x = gap * side;
 		if (pose.mood === 'joy') {
 			// Squeezed shut, smiling.
@@ -192,48 +224,63 @@ function drawReaction(ctx: Ctx, p: Palette, mood: Mood, brow_y: number, gap: num
 	}
 }
 
-/** Who a plain square is. Looks only: they all behave the same. */
-function drawPlain(ctx: Ctx, p: Palette, pose: Pose, who: number) {
-	const { mood } = pose;
-	const eyes = { gap: 21, y: -9, rx: 17.5, ry: 19, pupil: mood === 'shocked' ? 6 : 9 };
-	const reacting = mood !== 'calm' && mood !== 'hopeful';
+// What a plain square can be made of. The first of each is Boxy's. Sunglasses,
+// the giant grin and the sweat stay off this list: they mean something.
+const EYES = ['big', 'specs', 'lashes', 'cyclops', 'sleepy', 'wide', 'patch'] as const;
+const MOUTHS = [
+	'open',
+	'smirk',
+	'smile',
+	'lips',
+	'buck',
+	'tongue',
+	'fang',
+	'cat',
+	'flat',
+] as const;
+const BROWS = ['soft', 'raised', 'thick', 'none'] as const;
+const EXTRAS = [
+	'none',
+	'freckles',
+	'none',
+	'mustache',
+	'beanie',
+	'none',
+	'cap',
+	'blush',
+	'none',
+	'crown',
+	'none',
+	'headband',
+	'fringe',
+	'none',
+	'bow',
+] as const;
+const HATS: readonly string[] = ['beanie', 'cap', 'crown', 'headband', 'fringe'];
 
-	if (who === 1) {
-		// Specs: eyes behind square glasses.
-		eyes.rx = 12;
-		eyes.ry = 13;
-		eyes.pupil *= 0.8;
-	}
-	drawEyes(ctx, p, pose, eyes);
+/** What this face is made of. Every part comes from its own digits of `face`. */
+function featuresOf(face: number) {
+	let left = face;
+	const pick = <T>(from: readonly T[]) => {
+		const part = from[left % from.length];
+		left = Math.floor(left / from.length);
+		return part;
+	};
+	const eyes = pick(EYES);
+	const extra = pick(EXTRAS);
+	const mouth = pick(MOUTHS);
+	const brows = pick(BROWS);
+	return { eyes, extra, mouth, brows };
+}
 
-	if (who === 1) {
-		ctx.lineWidth = 4;
-		ctx.strokeStyle = p.ink;
-		for (const side of [-1, 1]) {
-			ctx.beginPath();
-			ctx.roundRect(21 * side - 16.5, -26, 33, 33, 8);
-			ctx.stroke();
-			line(ctx, p.ink, 4, [37.5 * side, -14, 48 * side, -18]);
-		}
-		line(ctx, p.ink, 4, [-4.5, -12, 0, -16, 4.5, -12]);
-	} else if (who === 2 && mood !== 'joy') {
-		// Lashes, swept outward.
-		for (const side of [-1, 1]) {
-			for (const [x, y, dx, dy] of [
-				[34, -20, 9, -6],
-				[37.5, -13, 9.5, -1.5],
-				[29, -26, 7, -9],
-			]) {
-				line(ctx, p.ink, 3, [x * side, y, (x + dx) * side, y + dy]);
-			}
-		}
-	}
-
-	if (reacting) {
-		drawReaction(ctx, p, mood, who === 1 ? -33 : -34, 21);
-	} else if (who === 1) {
-		smile(ctx, p, 22, 11, 9);
-	} else if (who === 2) {
+function drawMouth(ctx: Ctx, p: Palette, mouth: (typeof MOUTHS)[number]) {
+	if (mouth === 'open') {
+		openMouth(ctx, p, 18, 23, 16);
+	} else if (mouth === 'smirk') {
+		line(ctx, p.ink, 4.5, [-13, 25, 6, 34, 17, 19]);
+	} else if (mouth === 'smile') {
+		smile(ctx, p, 22, 13, 11);
+	} else if (mouth === 'lips') {
 		ctx.beginPath();
 		ctx.moveTo(-13, 25);
 		ctx.quadraticCurveTo(-5, 17, 0, 21);
@@ -242,16 +289,223 @@ function drawPlain(ctx: Ctx, p: Palette, pose: Pose, who: number) {
 		ctx.fillStyle = 'oklch(0.55 0.2 18)';
 		ctx.fill();
 		line(ctx, p.ink, 1.8, [-11, 25, 0, 27.5, 11, 25]);
-	} else if (who === 3) {
-		// One brow up, and a smile to match.
-		line(ctx, p.shade, 4.5, [-31, -33, -21, -38, -11, -32]);
-		line(ctx, p.shade, 4.5, [10, -36, 20, -45, 32, -38]);
-		line(ctx, p.ink, 4.5, [-13, 25, 6, 34, 17, 19]);
+	} else if (mouth === 'buck') {
+		// Two big front teeth.
+		ctx.fillStyle = '#fff';
+		ctx.strokeStyle = p.ink;
+		ctx.lineWidth = 2;
+		for (const x of [-7.5, 0]) {
+			ctx.beginPath();
+			ctx.roundRect(x, 24, 7.5, 11, [0, 0, 2.5, 2.5]);
+			ctx.fill();
+			ctx.stroke();
+		}
+		smile(ctx, p, 21, 15, 7);
+	} else if (mouth === 'tongue') {
+		ctx.beginPath();
+		ctx.roundRect(1, 24, 12, 14, [0, 0, 6, 6]);
+		ctx.fillStyle = 'oklch(0.68 0.18 22)';
+		ctx.fill();
+		line(ctx, 'oklch(0.55 0.18 22)', 1.8, [7, 26, 7, 32]);
+		smile(ctx, p, 21, 15, 9);
+	} else if (mouth === 'fang') {
+		ctx.beginPath();
+		ctx.moveTo(5, 24.5);
+		ctx.lineTo(13, 23);
+		ctx.lineTo(9.5, 33);
+		ctx.closePath();
+		ctx.fillStyle = '#fff';
+		ctx.fill();
+		smile(ctx, p, 21, 16, 8);
+	} else if (mouth === 'cat') {
+		line(ctx, p.ink, 4, [-14, 21, -7, 32, 0, 22]);
+		line(ctx, p.ink, 4, [0, 22, 7, 32, 14, 21]);
 	} else {
-		drawBrows(ctx, p.shade, 21, -33, 0);
-		openMouth(ctx, p, 18, 23, 16);
+		line(ctx, p.ink, 4.5, [-10, 26, 10, 26]);
 	}
-	if (mood === 'hopeful' && who === 1) drawBrows(ctx, p.shade, 21, -34, 1);
+}
+
+/**
+ * Everything worn on the head stays inside the square: what sticks out over a
+ * neighbor would look like it's covering them.
+ */
+function drawHat(ctx: Ctx, p: Palette, hat: string) {
+	ctx.save();
+	// The face's own outline, less a hair.
+	ctx.beginPath();
+	ctx.roundRect(-48, -46, 96, 92, 18);
+	ctx.clip();
+	ctx.fillStyle = p.hat;
+	if (hat === 'beanie') {
+		ctx.fillRect(-50, -50, 100, 18);
+		for (const x of [-32, -16, 0, 16, 32])
+			line(ctx, p.hat_edge, 2, [x, -50, x * 1.06, -36]);
+		ctx.beginPath();
+		ctx.roundRect(-50, -36, 100, 9, 3);
+		ctx.fillStyle = p.trim;
+		ctx.fill();
+	} else if (hat === 'cap') {
+		ctx.fillRect(-50, -50, 100, 19);
+		line(ctx, p.hat_edge, 2, [-12, -50, -17, -40, -16, -32]);
+		// The brim, pulled to one side.
+		ctx.beginPath();
+		ctx.roundRect(-8, -35, 60, 9, [4, 0, 0, 5]);
+		ctx.fillStyle = p.hat_edge;
+		ctx.fill();
+	} else if (hat === 'crown') {
+		ctx.beginPath();
+		ctx.moveTo(-34, -28);
+		ctx.lineTo(-34, -44);
+		ctx.lineTo(-19, -35);
+		ctx.lineTo(0, -45.5);
+		ctx.lineTo(19, -35);
+		ctx.lineTo(34, -44);
+		ctx.lineTo(34, -28);
+		ctx.closePath();
+		ctx.fillStyle = 'oklch(0.87 0.16 92)';
+		ctx.fill();
+		ctx.strokeStyle = 'oklch(0.63 0.13 75)';
+		ctx.lineWidth = 2;
+		ctx.stroke();
+		for (const x of [-20, 0, 20])
+			ellipse(ctx, x, -31.5, 2.4, 2.4, x ? p.hat : 'oklch(0.6 0.2 20)');
+	} else if (hat === 'headband') {
+		ctx.fillRect(-50, -39, 100, 10);
+		line(ctx, p.trim, 2.2, [-50, -34, 50, -34]);
+	} else {
+		// A fringe.
+		ctx.fillStyle = p.ink;
+		ctx.beginPath();
+		ctx.moveTo(-50, -52);
+		ctx.lineTo(-50, -26);
+		for (const x of [-33, -16.5, 0, 16.5, 33, 50])
+			ctx.quadraticCurveTo(x - 6, -22, x, x === 0 ? -35 : -31);
+		ctx.lineTo(50, -52);
+		ctx.fill();
+	}
+	ctx.restore();
+}
+
+function drawBow(ctx: Ctx, p: Palette) {
+	ctx.save();
+	ctx.translate(29, -36);
+	ctx.rotate(0.35);
+	for (const side of [-1, 1]) {
+		ctx.beginPath();
+		ctx.moveTo(0, 0);
+		ctx.quadraticCurveTo(7 * side, -11, 14 * side, -7);
+		ctx.quadraticCurveTo(16 * side, 0, 14 * side, 7);
+		ctx.quadraticCurveTo(7 * side, 11, 0, 0);
+		ctx.fillStyle = p.hat;
+		ctx.fill();
+	}
+	ellipse(ctx, 0, 0, 4, 4.5, p.hat_edge);
+	ctx.restore();
+}
+
+/** A plain square. Looks only: they all behave the same. */
+function drawPlain(ctx: Ctx, p: Palette, pose: Pose, face: number) {
+	const { mood } = pose;
+	const part = featuresOf(face);
+	const reacting = mood !== 'calm' && mood !== 'hopeful';
+	const hatted = HATS.includes(part.extra);
+	const y = hatted ? -5 : -9;
+	const shock = mood === 'shocked' ? 0.65 : 1;
+
+	const eyes: Eyes = { gap: 21, y, rx: 17.5, ry: hatted ? 17 : 19, pupil: 9 * shock };
+	if (part.eyes === 'specs') Object.assign(eyes, { rx: 12, ry: 13, pupil: 7.2 * shock });
+	else if (part.eyes === 'cyclops')
+		Object.assign(eyes, { gap: 0, rx: 23, ry: 22, pupil: 11 * shock, sides: [1] });
+	else if (part.eyes === 'wide')
+		Object.assign(eyes, { gap: 28, rx: 12, ry: 14, pupil: 7 * shock });
+	else if (part.eyes === 'patch') eyes.sides = [-1];
+
+	if (part.extra === 'blush') {
+		for (const side of [-1, 1])
+			ellipse(ctx, 34 * side, 17, 8, 5, 'oklch(0.7 0.2 10 / 0.6)');
+	} else if (part.extra === 'freckles') {
+		for (const side of [-1, 1])
+			for (const [x, dy] of [
+				[27, 15],
+				[34, 19],
+				[37, 12],
+			])
+				ellipse(ctx, x * side, dy, 1.9, 1.9, p.shade);
+	}
+
+	drawEyes(ctx, p, pose, eyes);
+
+	if (part.eyes === 'specs') {
+		ctx.lineWidth = 4;
+		ctx.strokeStyle = p.ink;
+		for (const side of [-1, 1]) {
+			ctx.beginPath();
+			ctx.roundRect(21 * side - 16.5, y - 17, 33, 33, 8);
+			ctx.stroke();
+			line(ctx, p.ink, 4, [37.5 * side, y - 5, 46 * side, y - 8]);
+		}
+		line(ctx, p.ink, 4, [-4.5, y - 3, 0, y - 7, 4.5, y - 3]);
+	} else if (part.eyes === 'lashes' && mood !== 'joy') {
+		// Swept outward.
+		for (const side of [-1, 1]) {
+			for (const [x, dy, dx, up] of [
+				[34, -11, 9, -6],
+				[37.5, -4, 9, -1.5],
+				[29, -17, 7, hatted ? -5 : -9],
+			]) {
+				line(ctx, p.ink, 3, [x * side, y + dy, (x + dx) * side, y + dy + up]);
+			}
+		}
+	} else if (part.eyes === 'sleepy' && !reacting && !pose.blink) {
+		// Lids at half mast, in the face's own color.
+		for (const side of [-1, 1]) {
+			ctx.save();
+			ctx.beginPath();
+			ctx.ellipse(21 * side, y, 18.2, eyes.ry + 0.7, 0, 0, Math.PI * 2);
+			ctx.clip();
+			ctx.fillStyle = p.shade;
+			ctx.fillRect(21 * side - 20, y - 22, 40, 20);
+			ctx.restore();
+		}
+	} else if (part.eyes === 'patch') {
+		line(ctx, p.ink, 3.5, [-46, y - 22, 46, y - 9]);
+		ctx.beginPath();
+		ctx.roundRect(4, y - 16, 34, 31, [6, 6, 15, 15]);
+		ctx.fillStyle = p.ink;
+		ctx.fill();
+	}
+
+	if (hatted) drawHat(ctx, p, part.extra);
+
+	const brow_gap = part.eyes === 'cyclops' ? 11 : part.eyes === 'wide' ? 27 : 21;
+	const brow_y = hatted ? -26 : part.eyes === 'specs' ? -33 : -34;
+	if (reacting) {
+		drawReaction(ctx, p, mood, brow_y, brow_gap);
+	} else {
+		if (!hatted && part.eyes !== 'specs') {
+			if (part.brows === 'soft') {
+				drawBrows(ctx, p.shade, brow_gap, -33, 0);
+			} else if (part.brows === 'thick') {
+				drawBrows(ctx, p.ink, brow_gap, -33, 0, 7);
+			} else if (part.brows === 'raised' && part.eyes !== 'cyclops') {
+				line(ctx, p.shade, 4.5, [-31, -33, -21, -38, -11, -32]);
+				line(ctx, p.shade, 4.5, [10, -36, 20, -44, 32, -38]);
+			}
+		}
+		drawMouth(ctx, p, part.mouth);
+	}
+	if (part.extra === 'bow') drawBow(ctx, p);
+	if (part.extra === 'mustache' && mood !== 'shocked') {
+		// Bushy and straight: the curls are Dr. Curvy's.
+		ctx.beginPath();
+		ctx.moveTo(0, 11);
+		ctx.quadraticCurveTo(12, 9, 20, 20);
+		ctx.quadraticCurveTo(9, 21, 0, 18);
+		ctx.quadraticCurveTo(-9, 21, -20, 20);
+		ctx.quadraticCurveTo(-12, 9, 0, 11);
+		ctx.fillStyle = p.ink;
+		ctx.fill();
+	}
 }
 
 function drawShades(ctx: Ctx, p: Palette, pose: Pose) {
@@ -368,10 +622,11 @@ export interface SquareStyle {
 	scale_y: number;
 	outline?: string;
 	now: number;
+	place: Place;
 }
 
 export function drawSquare(ctx: Ctx, s: Look, pose: Pose, style: SquareStyle) {
-	const p = paletteOf(s);
+	const p = paletteOf(s, style.place);
 	const { size } = s;
 	const half = size / 2;
 	const line_width = style.outline ? size * 0.045 : size * 0.02;
@@ -404,7 +659,7 @@ export function drawSquare(ctx: Ctx, s: Look, pose: Pose, style: SquareStyle) {
 	if (s.kind === 'shades') drawShades(ctx, p, pose);
 	else if (s.kind === 'grin') drawGrin(ctx, p, pose);
 	else if (s.kind === 'scaredy') drawScaredy(ctx, p, pose, style.now);
-	else drawPlain(ctx, p, pose, s.id % 4);
+	else drawPlain(ctx, p, pose, s.face);
 	ctx.restore();
 }
 
@@ -414,6 +669,9 @@ const CURVY = {
 	shade: 'oklch(0.3 0.13 305)',
 	lid: 'oklch(0.86 0.09 130)',
 	ink: 'oklch(0.17 0.05 305)',
+	hat: '',
+	hat_edge: '',
+	trim: '',
 } satisfies Palette;
 
 /** `roll` in radians: his crew tumble as they go; he never would. */
@@ -435,7 +693,8 @@ export function drawBall(
 	ctx.translate(style.x, style.y);
 	ctx.scale((ball.radius / 50) * style.scale, (ball.radius / 50) * style.scale);
 	ellipse(ctx, 0, 0, 50, 50, p.edge);
-	ellipse(ctx, 0, ball.boss ? -1.5 : 0, 47.5, ball.boss ? 46 : 47.5, p.face);
+	const crew = !ball.boss && !ball.decoy;
+	ellipse(ctx, 0, crew ? 0 : -1.5, 47.5, crew ? 47.5 : 46, p.face);
 	ctx.lineCap = 'round';
 	ctx.lineJoin = 'round';
 	const pose: Pose = {
@@ -445,7 +704,7 @@ export function drawBall(
 		blink: false,
 	};
 
-	if (!ball.boss) {
+	if (crew) {
 		ctx.rotate(style.roll);
 		drawEyes(
 			ctx,
@@ -463,13 +722,15 @@ export function drawBall(
 	const laugh = style.laughing;
 	drawEyes(ctx, p, pose, { gap: 16.5, y: -8, rx: 12.5, ry: 13.5, pupil: 5 });
 	for (const side of [-1, 1]) line(ctx, p.ink, 5.5, [3.5 * side, -16, 30 * side, -27]);
-	// The monocle.
-	ctx.beginPath();
-	ctx.arc(16.5, -8, 16.5, 0, Math.PI * 2);
-	ctx.lineWidth = 3;
-	ctx.strokeStyle = 'oklch(0.86 0.13 90)';
-	ctx.stroke();
-	line(ctx, 'oklch(0.86 0.13 90)', 1.8, [32, -3, 41, 8, 36, 25]);
+	if (ball.boss) {
+		// The monocle. His fakes couldn't afford one.
+		ctx.beginPath();
+		ctx.arc(16.5, -8, 16.5, 0, Math.PI * 2);
+		ctx.lineWidth = 3;
+		ctx.strokeStyle = 'oklch(0.86 0.13 90)';
+		ctx.stroke();
+		line(ctx, 'oklch(0.86 0.13 90)', 1.8, [32, -3, 41, 8, 36, 25]);
+	}
 	// The mouth sits under a mustache with curls, of course.
 	if (laugh) openMouth(ctx, p, 21, 26, 17);
 	else line(ctx, p.ink, 4, [-9, 28, 0, 32, 10, 26]);

@@ -5,8 +5,8 @@
  * covering can be tapped to rescue it; tapping a covered one, or one of Dr.
  * Curvy's circles, traps two more. Waves keep coming until the arena is full.
  *
- * A run is a pure function of its seed and the taps made at each tick, so the
- * same seed always deals the same squares. To keep that true across browsers,
+ * A run is a pure function of its seed, how far the player has ever got, and the
+ * taps made at each tick, so the same three always deal the same squares. To keep that true across browsers,
  * nothing in here may use Math.random, Math.sin, Math.pow or Math.hypot: only
  * arithmetic and Math.sqrt are exact everywhere.
  *
@@ -21,6 +21,25 @@
  * - `scaredy`: bolts when a neighbor is rescued.
  */
 export type Kind = 'plain' | 'grin' | 'shades' | 'scaredy';
+
+/**
+ * A wave with a rule of its own, one of these dealt at random.
+ * - `tiny`: a swarm of little ones.
+ * - `giants`: a few huge ones, hiding each other.
+ * - `conga`: one long line, everybody following the leader.
+ * - `gravity`: they drop, and hop around on the floor in a heap.
+ * - `big`: Big Boxy, who splits, and whose halves split, and theirs.
+ * - `whirl`: the whole pile goes around the middle, the inside faster.
+ */
+export type Twist = 'tiny' | 'giants' | 'conga' | 'gravity' | 'big' | 'whirl';
+
+/**
+ * What Dr. Curvy does on his wave.
+ * - `chase`: rolls after your finger.
+ * - `decoys`: also brings two fakes, who don't.
+ * - `bounce`: ricochets off the walls, faster the fewer squares are left.
+ */
+export type Trick = 'chase' | 'decoys' | 'bounce';
 
 interface Mover {
 	id: number;
@@ -38,6 +57,8 @@ interface Mover {
 export interface Square extends Mover {
 	kind: Kind;
 	size: number;
+	/** Seeds what a plain square's face looks like. 0 is Boxy's own. */
+	face: number;
 	/** 0-360. */
 	hue: number;
 	/** Slight per-square lightness offset, -1 to 1. */
@@ -51,6 +72,13 @@ export interface Square extends Mover {
 	/** Extra velocity from a fright or a split, fading out. */
 	dash_x: number;
 	dash_y: number;
+	/** How many more times it splits: its halves have one fewer. */
+	splits: number;
+	/** How hard it leaves the floor when there's gravity. */
+	hop: number;
+	/** Last tick it hit a wall, and whether that was a side one. */
+	bumped: number;
+	bumped_sideways: boolean;
 }
 
 /** One of Dr. Curvy's circles. Always on top of every square, never tappable. */
@@ -58,6 +86,8 @@ export interface Ball extends Mover {
 	radius: number;
 	/** Dr. Curvy himself. */
 	boss: boolean;
+	/** One of his fakes. */
+	decoy: boolean;
 }
 
 export type RunEvent =
@@ -75,7 +105,14 @@ export type RunEvent =
 	  }
 	/** The clock ran out and trapped one more. */
 	| { type: 'late' }
-	| { type: 'cleared'; bonus: number; perfect: boolean; balls: Ball[] }
+	| {
+			type: 'cleared';
+			bonus: number;
+			perfect: boolean;
+			/** The wave was too easy: the next one is jumped, and paid for in `bonus`. */
+			skips: boolean;
+			balls: Ball[];
+	  }
 	| { type: 'wave' }
 	| { type: 'over' };
 
@@ -127,6 +164,32 @@ export const DEBUTS: Partial<Record<number, Exclude<Kind, 'plain'>>> = {
 /** Dr. Curvy leaves some of his circles behind from this wave on. */
 export const CREW_FROM = 6;
 
+/** Clear a wave without a miss at this many ticks a rescue, and skip the next. */
+const SKIP_PACE = 0.8 * TICKS_PER_SECOND;
+/** Nobody needs to skip from here on. */
+const SKIP_BEFORE = 10;
+
+const TWISTS: Twist[] = ['tiny', 'giants', 'conga', 'gravity', 'big', 'whirl'];
+const TRICKS: Trick[] = ['chase', 'decoys', 'bounce'];
+/** Big Boxy's size, and how many times over he splits. */
+const BIG_SIZE = 560;
+const BIG_SPLITS = 3;
+/** Distance between two in the conga line, as a share of their size. */
+const CONGA_GAP = 0.55;
+/** Arena units per second, per second. */
+const GRAVITY = 2600;
+
+/** What a wave is the first ever to have, if anything: it's never skipped. */
+export type Debut = Exclude<Kind, 'plain'> | 'boss' | 'crew';
+
+/** `seen`: the furthest wave the player has ever reached. */
+function debutOf(wave: number, seen: number): Debut | null {
+	if (wave <= seen) return null;
+	if (wave === BOSS_EVERY) return 'boss';
+	if (wave === CREW_FROM) return 'crew';
+	return DEBUTS[wave] ?? null;
+}
+
 export interface Wave {
 	count: number;
 	size: number;
@@ -141,12 +204,20 @@ export interface Wave {
 	/** Dr. Curvy's circles rolling over the pile. */
 	crew: number;
 	boss: boolean;
+	debut: Debut | null;
+	twist: Twist | null;
+	trick: Trick;
 }
 
 /** Size swings from wave to wave, so the ramp isn't one straight line. */
 const SIZE_WOBBLE = [0, 0.012, -0.012, 0.022, -0.006];
 
-export function waveSettings(wave: number): Wave {
+export function waveSettings(
+	wave: number,
+	seen = 0,
+	twist: Twist | null = null,
+	trick: Trick = 'chase',
+): Wave {
 	const n = wave - 1;
 	/** 0 on the first wave, halfway at the sixth, never quite 1. */
 	const t = n / (n + 5);
@@ -156,23 +227,47 @@ export function waveSettings(wave: number): Wave {
 	let clock = 3;
 	for (let i = 0; i < n; i++) clock *= 0.87;
 	const boss = wave % BOSS_EVERY === 0;
-	const debut = DEBUTS[wave];
-	const kinds: Kind[] = debut
-		? [debut]
+	const debut = debutOf(wave, seen);
+	const introduced = debut === null ? undefined : DEBUTS[wave];
+	// Anyone you've met can turn up from the first wave.
+	const kinds: Kind[] = introduced
+		? [introduced]
 		: Object.entries(DEBUTS).flatMap(([from, kind]) =>
-				kind && Number(from) < wave ? [kind] : [],
+				kind && Number(from) < Math.max(wave, seen + 1) ? [kind] : [],
 			);
+	let count = Math.min(24, 8 + n) - (boss ? 4 : 0);
+	let size = Math.sqrt(area * ARENA_W * ARENA_H);
+	let speed = 130 + 370 * t;
+	if (twist === 'tiny') {
+		count = Math.min(22, Math.round(count * 1.5));
+		size *= 0.58;
+	} else if (twist === 'giants') {
+		count = Math.max(5, Math.round(count * 0.6));
+		size *= 1.5;
+	} else if (twist === 'big') {
+		count = wave < 8 ? 1 : 2;
+	} else if (twist === 'conga') {
+		speed *= 1.3;
+	}
+	// Three circles to dodge, so fewer squares.
+	if (boss && trick === 'decoys') count -= 2;
 	return {
-		count: Math.min(24, 8 + n) - (boss ? 4 : 0),
-		size: Math.sqrt(area * ARENA_W * ARENA_H),
-		speed: 130 + 370 * t,
+		count,
+		size,
+		speed,
 		hue_spread: 300 - 200 * t,
 		clock: Math.round(clock * TICKS_PER_SECOND),
-		odds: debut ? 0.35 : 0.1,
+		odds: introduced ? 0.35 : 0.1,
 		kinds,
+		// A twist is enough to deal with at first, so it gets one fewer.
 		crew:
-			boss || wave < CREW_FROM ? 0 : Math.min(3, 1 + Math.floor((wave - CREW_FROM) / 5)),
+			boss || wave < CREW_FROM
+				? 0
+				: Math.min(3, (twist ? 0 : 1) + Math.floor((wave - CREW_FROM) / 5)),
 		boss,
+		debut,
+		twist,
+		trick,
 	};
 }
 
@@ -190,6 +285,13 @@ function createRandom(seed: number) {
 		t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
 		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 	};
+}
+
+/** Where a point bouncing between 0 and `span` is after `travelled`, and which way. */
+function fold(travelled: number, span: number) {
+	const lap = span * 2;
+	const at = ((travelled % lap) + lap) % lap;
+	return at < span ? { at, way: 1 } : { at: lap - at, way: -1 };
 }
 
 /** Whether two rounded squares overlap by enough to see. */
@@ -237,15 +339,30 @@ export class Run {
 	#pouring: number;
 	#rest = 0;
 	#wave_misses = 0;
+	#wave_rescues = 0;
+	/** Ticks of this wave in which there was a move to make. */
+	#wave_ticks = 0;
+	#skipping = false;
+	#seen: number;
+	/** Eligible waves in a row with a twist (above 0) or without one (below). */
+	#twist_run = 0;
+	#twists: Twist[] = [];
+	#tricks: Trick[] = [];
+	/** The conga line: where its leader set out from, and how many have joined. */
+	#line = { x: 0, y: 0, vx: 0, vy: 0, born: 0, joined: 0 };
+	/** Which way a whirlpool turns. */
+	#spin = 1;
 	/** Where Dr. Curvy is headed: wherever the last tap was. */
 	#lure = { x: ARENA_W / 2, y: ARENA_H / 2 };
 	/** Ticks in a row with nobody to rescue. */
 	#stuck = 0;
 
-	constructor(seed: number) {
-		this.settings = waveSettings(1);
+	/** `seen`: the furthest wave this player has ever reached, 0 on a first run. */
+	constructor(seed: number, seen = 0) {
+		this.#seen = seen;
 		this.#random = createRandom(seed);
 		this.#hue = this.#random() * 360;
+		this.settings = this.#deal();
 		this.#pouring = this.settings.count;
 		this.clock = this.settings.clock;
 	}
@@ -286,12 +403,13 @@ export class Run {
 		if (this.#pouring > 0) {
 			if (this.tick % POUR_TICKS === 0) {
 				this.#pouring--;
-				this.#trap();
+				this.#trap(true);
 				if (this.#pouring === 0) this.#sendBalls();
 			}
 		} else if (this.squares.length === 0) {
 			if (++this.#rest >= REST_TICKS) this.#nextWave();
 		} else if (has_move) {
+			this.#wave_ticks++;
 			if (this.streak > 0 && --this.streak_left <= 0) this.streak = 0;
 			if (--this.clock <= 0) {
 				this.clock = this.settings.clock;
@@ -365,6 +483,7 @@ export class Run {
 	#rescue(square: Square, blast: boolean) {
 		this.squares.splice(this.squares.indexOf(square), 1);
 		this.rescued++;
+		this.#wave_rescues++;
 		const points = 10 * this.multiplier;
 		this.score += points;
 		this.events.push({ type: 'rescue', square, points, streak: this.streak, blast });
@@ -380,7 +499,7 @@ export class Run {
 			s.dash_y = distance > 1 ? (dy / distance) * 1300 : -1300;
 		}
 
-		if (square.kind === 'grin') {
+		if (square.splits > 0) {
 			const size = square.size * SPLIT_SIZE;
 			const halves = [-1, 1].map((side) => {
 				const half = this.#createSquare('plain', size);
@@ -390,6 +509,10 @@ export class Run {
 				half.y = half.prev_y = square.y;
 				half.hue = square.hue;
 				half.dash_x = side * 700;
+				half.splits = square.splits - 1;
+				// Big Boxy is Boxy all the way down.
+				if (square.kind === 'plain') half.face = square.face;
+				if (this.settings.twist === 'gravity') half.vy = -half.hop;
 				return half;
 			});
 			for (const half of halves) this.#add(half);
@@ -423,44 +546,76 @@ export class Run {
 	}
 
 	#moveSquare(s: Square) {
+		const { twist } = this.settings;
 		s.prev_x = s.x;
 		s.prev_y = s.y;
-		s.x += (s.vx + s.dash_x) / TICKS_PER_SECOND;
-		s.y += (s.vy + s.dash_y) / TICKS_PER_SECOND;
+		if (twist === 'whirl') {
+			this.#whirl(s);
+		} else {
+			if (twist === 'gravity') s.vy += GRAVITY / TICKS_PER_SECOND;
+			s.x += s.vx / TICKS_PER_SECOND;
+			s.y += s.vy / TICKS_PER_SECOND;
+		}
+		s.x += s.dash_x / TICKS_PER_SECOND;
+		s.y += s.dash_y / TICKS_PER_SECOND;
 		s.dash_x *= DASH_FADE;
 		s.dash_y *= DASH_FADE;
 		const half = s.size / 2;
-		if (s.x < half) {
-			s.x = half;
-			s.vx = Math.abs(s.vx);
-			s.dash_x = Math.abs(s.dash_x);
-		} else if (s.x > ARENA_W - half) {
-			s.x = ARENA_W - half;
-			s.vx = -Math.abs(s.vx);
-			s.dash_x = -Math.abs(s.dash_x);
+		if (s.x < half || s.x > ARENA_W - half) {
+			const way = s.x < half ? 1 : -1;
+			s.x = way === 1 ? half : ARENA_W - half;
+			s.vx = way * Math.abs(s.vx);
+			s.dash_x = way * Math.abs(s.dash_x);
+			s.bumped = this.tick;
+			s.bumped_sideways = true;
 		}
-		if (s.y < half) {
-			s.y = half;
-			s.vy = Math.abs(s.vy);
-			s.dash_y = Math.abs(s.dash_y);
-		} else if (s.y > ARENA_H - half) {
-			s.y = ARENA_H - half;
-			s.vy = -Math.abs(s.vy);
-			s.dash_y = -Math.abs(s.dash_y);
+		if (s.y < half || s.y > ARENA_H - half) {
+			const way = s.y < half ? 1 : -1;
+			s.y = way === 1 ? half : ARENA_H - half;
+			s.vy = way * Math.abs(s.vy);
+			s.dash_y = way * Math.abs(s.dash_y);
+			if (twist === 'gravity') s.vy = way === 1 ? 0 : -s.hop;
+			s.bumped = this.tick;
+			s.bumped_sideways = false;
 		}
+	}
+
+	/** Around the middle, on an ellipse the shape of the arena. */
+	#whirl(s: Square) {
+		const stretch = ARENA_H / ARENA_W;
+		const dx = s.x - ARENA_W / 2;
+		const dy = (s.y - ARENA_H / 2) / stretch;
+		const radius = Math.sqrt(dx * dx + dy * dy);
+		// Turning by exactly this angle needs no sine: see the note at the top.
+		const k =
+			(this.#spin * this.settings.speed * 1.3) / ((radius + 110) * 2 * TICKS_PER_SECOND);
+		const cos = (1 - k * k) / (1 + k * k);
+		const sin = (2 * k) / (1 + k * k);
+		s.x = ARENA_W / 2 + dx * cos - dy * sin;
+		s.y = ARENA_H / 2 + (dx * sin + dy * cos) * stretch;
 	}
 
 	#moveBall(ball: Ball) {
 		if (ball.boss) {
-			// He rolls after your finger, and every rescue takes him down a size.
-			const dx = this.#lure.x - ball.x;
-			const dy = this.#lure.y - ball.y;
-			const distance = Math.max(Math.sqrt(dx * dx + dy * dy), 80);
-			const speed = 200 + this.settings.speed * 0.35;
-			ball.vx += ((dx / distance) * speed - ball.vx) * 0.02;
-			ball.vy += ((dy / distance) * speed - ball.vy) * 0.02;
+			// Every rescue takes him down a size.
 			const share = Math.min(this.squares.length / this.settings.count, 1);
-			ball.radius += (80 + 130 * share - ball.radius) * 0.05;
+			const { trick } = this.settings;
+			const full = trick === 'chase' ? 210 : trick === 'bounce' ? 150 : 110;
+			ball.radius += (80 + (full - 80) * share - ball.radius) * 0.05;
+			if (trick === 'bounce') {
+				const pace = Math.sqrt(ball.vx * ball.vx + ball.vy * ball.vy);
+				const speed = (640 + this.settings.speed * 0.3) * (1.35 - 0.35 * share);
+				ball.vx *= speed / pace;
+				ball.vy *= speed / pace;
+			} else {
+				const dx = this.#lure.x - ball.x;
+				const dy = this.#lure.y - ball.y;
+				const distance = Math.max(Math.sqrt(dx * dx + dy * dy), 80);
+				// With fakes about he can take his time.
+				const speed = (200 + this.settings.speed * 0.35) * (trick === 'decoys' ? 0.5 : 1);
+				ball.vx += ((dx / distance) * speed - ball.vx) * 0.02;
+				ball.vy += ((dy / distance) * speed - ball.vy) * 0.02;
+			}
 		}
 		ball.prev_x = ball.x;
 		ball.prev_y = ball.y;
@@ -493,18 +648,37 @@ export class Run {
 
 	#clearWave() {
 		const perfect = this.#wave_misses === 0;
-		const bonus =
+		this.#skipping =
+			perfect &&
+			this.#wave_ticks <= this.#wave_rescues * SKIP_PACE &&
+			this.wave + 1 < SKIP_BEFORE &&
+			(this.wave + 1) % BOSS_EVERY !== 0 &&
+			debutOf(this.wave + 1, this.#seen) === null;
+		let bonus =
 			50 * this.wave * (perfect ? 2 : 1) + (this.settings.boss ? 100 * this.wave : 0);
+		if (this.#skipping) {
+			// What it would have been worth, or playing well would cost points.
+			const skipped = this.wave + 1;
+			bonus += 100 * skipped + waveSettings(skipped).count * 10 * this.multiplier;
+		}
 		this.score += bonus;
-		this.events.push({ type: 'cleared', bonus, perfect, balls: this.balls });
+		this.events.push({
+			type: 'cleared',
+			bonus,
+			perfect,
+			skips: this.#skipping,
+			balls: this.balls,
+		});
 		this.balls = [];
 	}
 
 	#nextWave() {
 		this.#rest = 0;
 		this.#wave_misses = 0;
-		this.wave++;
-		this.settings = waveSettings(this.wave);
+		this.#wave_rescues = 0;
+		this.#wave_ticks = 0;
+		this.wave += this.#skipping ? 2 : 1;
+		this.settings = this.#deal();
 		this.#pouring = this.settings.count;
 		this.clock = this.settings.clock;
 		// The break between waves never costs a streak.
@@ -513,10 +687,76 @@ export class Run {
 		this.events.push({ type: 'wave' });
 	}
 
+	/** Decide what the wave that's about to start is like. */
+	#deal() {
+		const { wave } = this;
+		const boss = wave % BOSS_EVERY === 0;
+		const debut = debutOf(wave, this.#seen);
+		// Newcomers get the plain game first.
+		const eligible = !boss && !debut && (wave > 1 || this.#seen >= CREW_FROM);
+		let twist: Twist | null = null;
+		if (eligible) {
+			// Even odds, but never three in a row either way.
+			const run = this.#twist_run;
+			const wanted = run <= -2 || (run < 2 && this.#random() < 0.5);
+			if (wanted) twist = this.#draw(this.#twists, TWISTS);
+			this.#twist_run = wanted ? Math.max(run, 0) + 1 : Math.min(run, 0) - 1;
+		}
+		const trick = boss && !debut ? this.#draw(this.#tricks, TRICKS) : 'chase';
+
+		if (twist === 'whirl') this.#spin = this.#random() < 0.5 ? -1 : 1;
+		const settings = waveSettings(wave, this.#seen, twist, trick);
+		if (twist === 'conga') {
+			this.#line = {
+				x: this.#random() * (ARENA_W - settings.size),
+				y: this.#random() * (ARENA_H - settings.size),
+				vx: settings.speed * 0.75 * (this.#random() < 0.5 ? -1 : 1),
+				vy: settings.speed * 0.66 * (this.#random() < 0.5 ? -1 : 1),
+				born: this.tick,
+				joined: 0,
+			};
+		}
+		return settings;
+	}
+
+	/** The next card of a deck, reshuffled when it runs out. */
+	#draw<T>(deck: T[], cards: readonly T[]) {
+		if (deck.length === 0) {
+			deck.push(...cards);
+			for (let i = deck.length - 1; i > 0; i--) {
+				const j = Math.floor(this.#random() * (i + 1));
+				[deck[i], deck[j]] = [deck[j], deck[i]];
+			}
+		}
+		return deck.pop() as T;
+	}
+
 	#sendBalls() {
 		if (this.settings.boss) {
 			this.#lure = { x: ARENA_W / 2, y: ARENA_H / 2 };
-			this.#addBall(ARENA_W / 2, -220, 0, 200, 210, true);
+			const { trick } = this.settings;
+			const lean = this.#random() < 0.5 ? -1 : 1;
+			this.#addBall(
+				ARENA_W / 2,
+				-220,
+				trick === 'bounce' ? lean * 330 : 0,
+				trick === 'bounce' ? 480 : 200,
+				trick === 'chase' ? 210 : 165,
+				'boss',
+			);
+			if (trick === 'decoys') {
+				for (const side of [-1, 1]) {
+					const radius = 70;
+					this.#addBall(
+						side < 0 ? -radius : ARENA_W + radius,
+						radius + this.#random() * (ARENA_H - radius * 2),
+						-side * 150,
+						(this.#random() - 0.5) * 280,
+						radius,
+						'decoy',
+					);
+				}
+			}
 		}
 		for (let i = 0; i < this.settings.crew; i++) {
 			const radius = 85 + this.#random() * 30;
@@ -528,12 +768,19 @@ export class Run {
 				from_left ? speed : -speed,
 				(this.#random() - 0.5) * speed * 2,
 				radius,
-				false,
+				'crew',
 			);
 		}
 	}
 
-	#addBall(x: number, y: number, vx: number, vy: number, radius: number, boss: boolean) {
+	#addBall(
+		x: number,
+		y: number,
+		vx: number,
+		vy: number,
+		radius: number,
+		role: 'boss' | 'decoy' | 'crew',
+	) {
 		this.balls.push({
 			id: this.#next_id++,
 			x,
@@ -543,16 +790,59 @@ export class Run {
 			vx,
 			vy,
 			radius,
-			boss,
+			boss: role === 'boss',
+			decoy: role === 'decoy',
 			born: this.tick,
 		});
 	}
 
-	/** Add one square to the top of the pile. */
-	#trap() {
-		const { size, kinds, odds } = this.settings;
+	/** Add one square to the top of the pile. `dealt`: with its wave, not as a penalty. */
+	#trap(dealt = false) {
+		const { size, kinds, odds, twist } = this.settings;
+		if (twist === 'big' && dealt) {
+			const boxy = this.#createSquare('plain', BIG_SIZE);
+			boxy.splits = BIG_SPLITS;
+			boxy.face = 0;
+			this.#add(boxy);
+			return;
+		}
 		const roll = this.#random();
-		this.#add(this.#createSquare(kinds[Math.floor(roll / odds)] ?? 'plain', size));
+		const square = this.#createSquare(kinds[Math.floor(roll / odds)] ?? 'plain', size);
+		if (twist === 'conga') this.#joinLine(square);
+		else if (twist === 'gravity') square.vy = 0;
+		else if (twist === 'whirl') this.#joinWhirl(square);
+		this.#add(square);
+	}
+
+	/**
+	 * Everyone in the line bounces along the same path, each one a step behind
+	 * the last. A straggler joins at the tail, on top.
+	 */
+	#joinLine(s: Square) {
+		const { x, y, vx, vy, born } = this.#line;
+		const step = (s.size * CONGA_GAP) / this.settings.speed;
+		const seconds = (this.tick - born) / TICKS_PER_SECOND - step * this.#line.joined++;
+		const across = fold(x + vx * seconds, ARENA_W - s.size);
+		const down = fold(y + vy * seconds, ARENA_H - s.size);
+		s.x = s.prev_x = s.size / 2 + across.at;
+		s.y = s.prev_y = s.size / 2 + down.at;
+		s.vx = vx * across.way;
+		s.vy = vy * down.way;
+	}
+
+	#joinWhirl(s: Square) {
+		const reach = (ARENA_W - s.size) / 2;
+		let dx = 0;
+		let dy = 0;
+		let far = 0;
+		// Anywhere in the ring but its very middle.
+		while (far < 0.05 || far > 1) {
+			dx = this.#random() * 2 - 1;
+			dy = this.#random() * 2 - 1;
+			far = dx * dx + dy * dy;
+		}
+		s.x = s.prev_x = ARENA_W / 2 + dx * reach;
+		s.y = s.prev_y = ARENA_H / 2 + (dy * reach * ARENA_H) / ARENA_W;
 	}
 
 	#createSquare(kind: Kind, size: number): Square {
@@ -564,6 +854,7 @@ export class Run {
 		return {
 			id: this.#next_id++,
 			kind,
+			face: Math.floor(this.#random() * 4294967296),
 			size,
 			x,
 			y,
@@ -579,6 +870,10 @@ export class Run {
 			climbs: this.#nextClimb(),
 			dash_x: 0,
 			dash_y: 0,
+			splits: kind === 'grin' ? 1 : 0,
+			hop: 450 + this.#random() * 750,
+			bumped: -1000,
+			bumped_sideways: false,
 		};
 	}
 
