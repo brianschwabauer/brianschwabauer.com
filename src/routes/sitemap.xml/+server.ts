@@ -1,7 +1,7 @@
 import type { RequestHandler } from './$types';
 import { listLatest } from '#lib/server/blog.ts';
 import { env } from 'cloudflare:workers';
-import { GAMES } from '#lib/games/catalog.ts';
+import { BOXY, GAMES } from '#lib/games/catalog.ts';
 import { PAGE_FILMS } from '#lib/server/films.ts';
 
 // Dynamic sitemap — static pages plus every published blog post. Post slugs
@@ -15,7 +15,7 @@ export const GET: RequestHandler = async ({ url }) => {
 		`\t<url>\n\t\t<loc>${siteUrl}/extended-cut</loc>\n\t\t<priority>0.6</priority>\n\t</url>`,
 		`\t<url>\n\t\t<loc>${siteUrl}/blog</loc>\n\t\t<priority>0.8</priority>\n\t</url>`,
 		`\t<url>\n\t\t<loc>${siteUrl}/contact</loc>\n\t\t<priority>0.7</priority>\n\t</url>`,
-		...GAMES.map(
+		...[BOXY, ...GAMES].map(
 			(game) =>
 				`\t<url>\n\t\t<loc>${siteUrl}/games/${game.slug}</loc>\n\t\t<priority>0.5</priority>\n\t</url>`,
 		),

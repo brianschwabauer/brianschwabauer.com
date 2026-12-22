@@ -2,7 +2,7 @@ import type { RequestHandler } from './$types';
 import { env } from 'cloudflare:workers';
 import { listAllPublished } from '#lib/server/blog.ts';
 import { PAGE_FILMS } from '#lib/server/films.ts';
-import { GAMES } from '#lib/games/catalog.ts';
+import { BOXY, GAMES } from '#lib/games/catalog.ts';
 import { SITE_URL } from '#lib/seo.ts';
 
 /**
@@ -52,7 +52,7 @@ ${PAGE_FILMS.map((f) => {
 
 ## Games and interactive pieces
 
-${GAMES.map((g) => line(`${g.title} (${g.year})`, `/games/${g.slug}`, g.description)).join('\n')}
+${[BOXY, ...GAMES].map((g) => line(`${g.title} (${g.year})`, `/games/${g.slug}`, g.description)).join('\n')}
 ${line('Hall View (2010)', '/hall-view', 'A Street View–style walk through his high school: a 360° panorama at every hallway junction, rebuilt to run in the browser.')}
 
 ## Blog posts

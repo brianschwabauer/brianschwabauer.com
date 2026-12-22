@@ -9,7 +9,7 @@ import {
 	type SearchImage,
 	type VectorSearchEntry,
 } from '#lib/search.ts';
-import { GAMES } from '#lib/games/catalog.ts';
+import { BOXY, GAMES } from '#lib/games/catalog.ts';
 import { PAGE_FILMS, filmPoster } from './films';
 
 const INDEX_KEY = '/index.json';
@@ -259,6 +259,16 @@ const HOME_SECTIONS: SearchEntry[] = [
 		url: `/games/${game.slug}`,
 		image: plainImage(`/games/${game.slug}/og.jpg`),
 	})),
+	{
+		type: 'page',
+		title: BOXY.title,
+		summary: BOXY.blurb,
+		body: BOXY.description,
+		tags: ['Games', BOXY.year],
+		date: new Date('2026-12-21').getTime(),
+		url: `/games/${BOXY.slug}`,
+		image: plainImage(`/games/${BOXY.slug}/og.jpg`),
+	},
 	// Hall View, the school panorama viewer, rebuilt to run at /hall-view.
 	{
 		type: 'page',
