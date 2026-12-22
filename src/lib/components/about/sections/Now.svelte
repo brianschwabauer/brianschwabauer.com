@@ -97,19 +97,50 @@
 			],
 		},
 		{
-			name: 'ghtui',
-			tagline: 'A fast, minimal terminal UI for GitHub.',
-			body: 'Triage your notification inbox without leaving the terminal. Open pull requests, comment, review, merge — all keyboard-first, no browser tab required.',
-			href: 'https://github.com/brianschwabauer/ghtui',
-			cta: 'ghtui on GitHub',
-			key: 'now-ghtui',
+			name: 'ForeverFamily',
+			tagline: 'A private home for a family’s memories.',
+			body: 'Photos, stories, recipes and the family tree in one place, instead of scattered across phones, shoeboxes and one relative’s genealogy software. The whole family can add to it. No ads, and you can export everything whenever you want.',
+			href: 'https://foreverfamily.app',
+			cta: 'Visit foreverfamily.app',
+			key: 'now-foreverfamily',
 			images: [
 				{
-					src: 'https://cdn.brianschwabauer.com/media/2026-01-01_ghtui_screen_recording.avif',
-					width: 1080,
-					height: 608,
-					caption: 'ghtui · terminal UI for GitHub',
-					alt: 'ghtui in action',
+					src: 'https://cdn.brianschwabauer.com/media/2026-12-22_foreverfamily_screenshot-family_tree.avif',
+					width: 1600,
+					height: 1000,
+					caption: 'ForeverFamily · the family tree',
+					alt: 'ForeverFamily showing four generations of a sample family as a tree',
+				},
+				{
+					src: 'https://cdn.brianschwabauer.com/media/2026-12-22_foreverfamily_screenshot-people.avif',
+					width: 1600,
+					height: 1000,
+					caption: 'Everyone, and how they’re related to you',
+					alt: 'ForeverFamily grid of people, each labeled with their relationship to you',
+				},
+			],
+		},
+		{
+			name: 'Aquillity',
+			tagline: 'E-signatures and paperwork for real estate.',
+			body: 'An agent types the deal in once and it fills every document in the packet. Buyers and sellers sign on their phones with no account to make, and every view and signature goes into a sealed audit trail.',
+			href: 'https://aquillity.com',
+			cta: 'Visit aquillity.com',
+			key: 'now-aquillity',
+			images: [
+				{
+					src: 'https://cdn.brianschwabauer.com/media/2026-12-22_aquillity_screenshot-home_page.avif',
+					width: 1600,
+					height: 942,
+					caption: 'aquillity.com',
+					alt: 'Aquillity home page with a sample purchase agreement you can sign',
+				},
+				{
+					src: 'https://cdn.brianschwabauer.com/media/2026-12-22_aquillity_screenshot-transaction.avif',
+					width: 1600,
+					height: 1184,
+					caption: 'Everything in one sale',
+					alt: 'Aquillity showing a sample sale with its price, dates and signed documents',
 				},
 			],
 		},
@@ -153,12 +184,137 @@
 			],
 		},
 		{
+			name: 'delightfile',
+			tagline: 'A keyboard-first file manager for Linux.',
+			body: 'Started as a replacement for yazi and kept its keymap. What it adds is everything a terminal can’t do: drag files into other apps, play video right in the preview, undo a delete. It’s the file manager I use every day. Written in Rust and drawn on the GPU.',
+			href: 'https://github.com/brianschwabauer/delightfile',
+			cta: 'delightfile on GitHub',
+			key: 'now-delightfile',
+			images: [
+				{
+					src: 'https://cdn.brianschwabauer.com/media/2026-12-22_delightfile_screenshot-grid_view.avif',
+					width: 1400,
+					height: 900,
+					caption: 'delightfile · grid view',
+					alt: 'delightfile showing a folder of photographs as a thumbnail grid with a large preview',
+				},
+				{
+					src: 'https://cdn.brianschwabauer.com/media/2026-12-22_delightfile_screenshot-list_view.avif',
+					width: 1400,
+					height: 900,
+					caption: 'The same folder as a list',
+					alt: 'delightfile showing the same folder as a list of files',
+				},
+			],
+		},
+		{
+			name: 'DelightMail',
+			tagline: 'An email client you host yourself.',
+			body: 'One calm inbox for several Gmail accounts and your own domains, with no ads. Every action has a key, and it opens from a local copy, so you’re reading before the network has answered. Runs on your own Cloudflare account for about $5 a month.',
+			href: 'https://github.com/brianschwabauer/delightmail',
+			cta: 'DelightMail on GitHub',
+			key: 'now-delightmail',
+			images: [
+				{
+					src: 'https://cdn.brianschwabauer.com/media/2026-12-22_delightmail_screenshot-inbox.avif',
+					width: 1600,
+					height: 862,
+					caption: 'DelightMail · the inbox',
+					alt: 'DelightMail inbox with folders, a list of sample messages and an open conversation',
+				},
+			],
+		},
+		{
+			name: 'ghtui',
+			tagline: 'A fast, minimal terminal UI for GitHub.',
+			body: 'Triage your notification inbox without leaving the terminal. Open pull requests, comment, review, merge — all keyboard-first, no browser tab required.',
+			href: 'https://github.com/brianschwabauer/ghtui',
+			cta: 'ghtui on GitHub',
+			key: 'now-ghtui',
+			images: [
+				{
+					src: 'https://cdn.brianschwabauer.com/media/2026-01-01_ghtui_screen_recording.avif',
+					width: 1080,
+					height: 608,
+					caption: 'ghtui · terminal UI for GitHub',
+					alt: 'ghtui in action',
+				},
+			],
+		},
+		// From here down the repos are private, so there is no button. They come
+		// last so the projects people can open lead.
+		{
+			name: 'delight3d',
+			tagline: '3D modeling for 3D prints and decks.',
+			body: 'Made for two jobs: parts for a 3D printer, in millimeters, and things like decks and shelves, in feet and inches with real lumber sizes. Draw the way you would in SketchUp, then go back and change any step on the timeline. Claude can model in the same document while you work.',
+			key: 'now-delight3d',
+			images: [
+				{
+					src: 'https://cdn.brianschwabauer.com/media/2026-12-22_delight3d_screenshot-mic_mount.avif',
+					width: 1600,
+					height: 1000,
+					caption: 'delight3d · a microphone mount',
+					alt: 'delight3d with a 3D-printable microphone mount open and its timeline along the bottom',
+				},
+			],
+		},
+		{
+			name: 'delightvideo',
+			tagline: 'A keyboard-driven video editor for Linux.',
+			body: 'Import clips, cut them, arrange them, fix the audio, export. Cut words out of the transcript and the video follows, and one button removes every “um”.',
+			key: 'now-delightvideo',
+			images: [
+				{
+					src: 'https://cdn.brianschwabauer.com/media/2026-12-22_delightvideo_screenshot-color.avif',
+					width: 1600,
+					height: 1000,
+					caption: 'Sintel © Blender Foundation, CC BY 3.0',
+					alt: 'delightvideo editing four clips from the film Sintel over a music track',
+				},
+			],
+		},
+		{
+			name: 'delightmusic',
+			tagline: 'An app for making a whole song.',
+			body: 'Record, program drums, arrange, mix and export, and the music never stops while you do it. Hum a tune and it becomes notes. Beatbox and it becomes drums.',
+			key: 'now-delightmusic',
+			images: [
+				{
+					src: 'https://cdn.brianschwabauer.com/media/2026-12-22_delightmusic_screenshot-mixer.avif',
+					width: 1600,
+					height: 1000,
+					caption: 'delightmusic · mixing a song',
+					alt: 'delightmusic with vocal, drum, bass and keys tracks on a timeline above a mixer',
+				},
+			],
+		},
+		{
+			name: 'DelightWrite',
+			tagline: 'A writing app for notes and novels.',
+			body: 'Built to replace both Obsidian and Scrivener. It works offline, remembers every version of every document, and keeps a plain markdown copy of all of it, so nothing is ever lost or locked in.',
+			key: 'now-delightwrite',
+			images: [
+				{
+					src: 'https://cdn.brianschwabauer.com/media/2026-12-22_delightwrite_screenshot-editor.avif',
+					width: 1600,
+					height: 1000,
+					caption: 'DelightWrite · the editor',
+					alt: 'DelightWrite open to the first chapter of Treasure Island, with the book’s outline in the sidebar',
+				},
+				{
+					src: 'https://cdn.brianschwabauer.com/media/2026-12-22_delightwrite_screenshot-corkboard.avif',
+					width: 1600,
+					height: 1000,
+					caption: 'The corkboard',
+					alt: 'DelightWrite corkboard with a card and a synopsis for each chapter',
+				},
+			],
+		},
+		{
 			name: 'Video Curator',
 			tagline: 'Intelligent curation for action-camera footage.',
 			body: 'Works through huge volumes of video on its own: drops the pocket shots, surfaces the clips and stills worth keeping, and finds the moments where the kids are laughing. Mostly aimed at GoPro footage from family trips.',
 			key: 'now-video-curator',
-			// No button: the repo is private. Last in the list, so on desktop it
-			// sits alone in its row rather than beside a row of aligned buttons.
 			// Clips page leads: it is the screen the project is actually about.
 			images: [
 				{
