@@ -281,6 +281,18 @@ const HOME_SECTIONS: SearchEntry[] = [
 		url: '/hall-view',
 		image: plainImage('/hall-view/og.jpg'),
 	},
+	// The high school broadcasting class's Flash site, rebuilt at /ksms.
+	{
+		type: 'page',
+		title: 'KSMS Central Command',
+		summary:
+			'The website I built in Flash for our high school broadcasting class, with an elevator ride for an intro and a wall of student videos.',
+		body: 'The KSMS website from 2010, first built in Flash Catalyst, rebuilt to run in the browser. Shows, live broadcasts, Southapalooza and the RPS tournament.',
+		tags: ['KSMS', 'Website', 'Flash', '2010'],
+		date: new Date('2010-07-30').getTime(),
+		url: '/ksms',
+		image: plainImage('/ksms/og.jpg'),
+	},
 	// The films with their own page. Title and one line only, so the index
 	// stays small; a search for the title is what has to land here.
 	...PAGE_FILMS.map((film): SearchEntry => ({

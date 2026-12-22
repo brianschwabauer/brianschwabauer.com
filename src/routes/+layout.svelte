@@ -32,13 +32,14 @@
 	const isStoryPage = $derived(
 		page.url.pathname === '/' || page.url.pathname === '/extended-cut',
 	);
-	// The rebuilt games (/games/*), the film pages (/films/*) and Hall View
-	// play in the home page's dark world.
+	// The rebuilt games (/games/*), the film pages (/films/*) and the
+	// other rebuilt apps play in the home page's dark world.
 	const isDarkPage = $derived(
 		isStoryPage ||
 			page.url.pathname.startsWith('/games/') ||
 			page.url.pathname.startsWith('/films/') ||
-			page.url.pathname === '/hall-view',
+			page.url.pathname === '/hall-view' ||
+			page.url.pathname === '/ksms',
 	);
 	const isAdminPage = $derived(page.url.pathname.startsWith('/admin'));
 	// Boxy McSquares fills the screen and has its own way home.
@@ -69,7 +70,8 @@
 			path === '/extended-cut' ||
 			path.startsWith('/games/') ||
 			path.startsWith('/films/') ||
-			path === '/hall-view'
+			path === '/hall-view' ||
+			path === '/ksms'
 		) {
 			theme.forceTheme('dark');
 		} else {
