@@ -47,6 +47,7 @@
 		"@sveltejs/adapter-cloudflare": "^8.0.2",
 		"@sveltejs/kit": "^3.1.1",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
+		"@types/three": "~0.187.0",
 		"@typescript/native": "npm:typescript@7.0.2",
 		"concurrently": "^10.0.7",
 		"oxfmt": "^0.78.0",

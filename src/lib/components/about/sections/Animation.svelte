@@ -7,7 +7,7 @@
 	import PlayFilm from '../primitives/PlayFilm.svelte';
 	import PinScrub from '../primitives/PinScrub.svelte';
 	import PinDrift from '../primitives/PinDrift.svelte';
-	import ScrubVideo from '../primitives/ScrubVideo.svelte';
+	import RobotStage from '../primitives/RobotStage.svelte';
 	import {
 		Carousel,
 		type CarouselItem,
@@ -550,12 +550,7 @@
 							{/snippet}
 							<div class="gauge"><PinDrift {scrolled} period={90} mark={rung} /></div>
 
-							<ScrubVideo
-								src="https://cdn.brianschwabauer.com/media/2011-03-01_exposure-animated_on_transparent_background_camera_robot_transforms_from_camera_to_robot.webm"
-								reverseSrc="https://cdn.brianschwabauer.com/media/2011-03-01_exposure-animated_on_transparent_background_camera_robot_transforms_from_camera_to_robot-reverse.webm"
-								{progress}
-								ariaLabel="Camera transforming into a robot, scrubbed by scroll"
-								class="transformer-video" />
+							<div class="robot-room"><RobotStage {progress} /></div>
 						{/snippet}
 					</PinScrub>
 				</div>
@@ -976,46 +971,21 @@
 		}
 	}
 
-	.transformer-stage :global(.transformer-video) {
-		width: 100%;
-		height: 100svh;
-		object-fit: contain;
-		filter: drop-shadow(0 30px 60px rgba(108, 99, 255, 0.35));
-	}
-	/* The robot's alpha only covers x 11%–61%, y 13%–89% of the 1920×1080 frame —
-	   it sits well left of centre with wide empty margins. So the video element is
-	   deliberately oversized and offset by that bounding box, which centres the
-	   *robot* in the space right of `--reserved` rather than centring the mostly
-	   empty frame it lives in. */
-	.transformer-stage :global(.transformer-video video) {
-		/* Centre of the robot's bounding box, as a fraction of the frame. */
-		--content-center-x: 0.36;
-		--content-center-y: 0.287;
-		/* Tall enough to nearly fill the pin — that's the scale this shot has
-		   always been played at — but never so wide it runs into the copy. */
-		--frame: min(230svh, calc((100cqw - var(--reserved)) * 1.85));
-		/* On a phone there's no copy beside the robot to protect, and the frame
-		   carries wide transparent margins — oversize it further so the robot
-		   itself fills the screen, even though the (empty) frame edges run off
-		   both sides. The centring math below keeps the robot centred. */
+	/* The robot centers in what the rail and the copy leave free. Its glow still
+	   spreads past this box, which only the pin clips. */
+	.robot-room {
+		position: absolute;
+		inset: 0 0 0 var(--reserved);
+		container-type: inline-size;
 		@media (max-width: 768px) {
-			--frame: min(230svh, calc((100cqw - var(--reserved)) * 3.2));
-			--content-center-x: 0.34;
-			--content-center-y: 0.38;
+			inset-inline: 0;
 		}
-		width: var(--frame);
-		height: calc(var(--frame) * 9 / 16);
-		left: calc(
-			var(--reserved) + (100cqw - var(--reserved)) / 2 - var(--frame) *
-				var(--content-center-x)
-		);
-		top: calc(50% - var(--frame) * var(--content-center-y));
 	}
-
+	/* On a phone the robot is as wide as the screen, which leaves empty room over
+	   and under it in a full-height pin. */
 	.transformer-stage {
 		@media (max-width: 768px) {
-			margin-top: -20rem;
-			margin-bottom: -20rem;
+			margin-block: -8rem -5rem;
 		}
 	}
 	.transformer-stage :global(.pin-inner .gauge) {
