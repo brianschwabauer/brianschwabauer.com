@@ -165,6 +165,8 @@ html {
 body {
 	background-color: var(--color-bg);
 	color: var(--color-text);
+	/* The site reads in Merriweather; delightstack's own body rule sets the sans. */
+	font-family: var(--font-serif);
 	min-height: 100vh;
 }
 
