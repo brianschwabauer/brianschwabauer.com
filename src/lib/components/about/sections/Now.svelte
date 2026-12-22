@@ -5,10 +5,13 @@
 	import LazyMedia from '../primitives/LazyMedia.svelte';
 	import FlipText from '../primitives/FlipText.svelte';
 	import PlayFilm from '../primitives/PlayFilm.svelte';
+	import AppDesktop, {
+		type DesktopApp,
+		type DesktopShot,
+	} from '../primitives/AppDesktop.svelte';
 	import { type GalleryItem } from '@delightstack/components/media';
 	import LightboxGallery from '../primitives/LightboxGallery.svelte';
 	import { markOffscreen } from '../primitives/offscreen';
-	import { ripple } from '@delightstack/utilities';
 	import { isExtendedCut } from '../extendedCut.ts';
 	import BoxyCard from '#lib/components/games/BoxyCard.svelte';
 
@@ -20,40 +23,59 @@
 	const flapEggs = ['HELLO', 'YOU', 'FOUND', 'THE', 'EASTER', 'EGG :)'];
 
 	/**
-	 * The side projects, minus SCRMBLD and Boxy McSquares — those are the
-	 * breakouts above and keep their own treatment. Everything in here renders through one card shape:
-	 * cover, name, tagline, a paragraph, and a button when there is somewhere
-	 * public to send people. Adding the next project is
-	 * adding an entry to this array, which is the point — the shape is fixed so
-	 * the collection stays a shelf rather than a pile of one-offs.
+	 * The side projects, minus SCRMBLD and Boxy McSquares, which get breakouts of
+	 * their own. The ones made for other people are cards, up top. The apps I
+	 * replaced on my own computer share one desktop. Both lead with what a thing
+	 * is, because the names mean nothing to anyone who hasn't used it.
 	 *
 	 * `images[0]` is the cover, and clicking it opens the whole set in the
-	 * lightbox — so the ones with more to show don't have to spend more card.
+	 * lightbox.
 	 */
-	type Shot = {
-		src: string;
-		width: number;
-		height: number;
-		caption: string;
-		alt: string;
-	};
-	type Project = {
+	type Product = {
+		what: string;
+		/** One or two sentences for the home page; the Extended Cut shows `body`. */
+		pitch: string;
 		name: string;
-		tagline: string;
 		body: string;
-		/** Where the button goes, and its label. Left out for a private project. */
-		href?: string;
-		cta?: string;
+		href: string;
+		cta: string;
 		/** Deep-link key for this project's lightbox (`?media=<key>`). */
 		key: string;
-		/** Cover first; the rest only ever appear in the lightbox. */
-		images: Shot[];
+		images: DesktopShot[];
 	};
 
-	const PROJECTS: Project[] = [
+	const PRODUCTS: Product[] = [
 		{
+			what: 'E-signatures and paperwork for real estate',
+			pitch:
+				'An agent types the deal in once and it fills every document. Buyers and sellers sign on their phones, with no account to make.',
+			name: 'Aquillity',
+			body: 'An agent types the deal in once and it fills every document in the packet. Buyers and sellers sign on their phones with no account to make, and every view and signature goes into a sealed audit trail.',
+			href: 'https://aquillity.com',
+			cta: 'Visit aquillity.com',
+			key: 'now-aquillity',
+			images: [
+				{
+					src: 'https://cdn.brianschwabauer.com/media/2026-12-22_aquillity_screenshot-home_page.avif',
+					width: 1600,
+					height: 942,
+					caption: 'aquillity.com',
+					alt: 'Aquillity home page with a sample purchase agreement you can sign',
+				},
+				{
+					src: 'https://cdn.brianschwabauer.com/media/2026-12-22_aquillity_screenshot-transaction.avif',
+					width: 1600,
+					height: 1184,
+					caption: 'Everything in one sale',
+					alt: 'Aquillity showing a sample sale with its price, dates and signed documents',
+				},
+			],
+		},
+		{
+			what: 'A planner you design yourself, for e-ink tablets',
+			pitch:
+				'Pick your pages and it builds a PDF where every link works, for devices like the reMarkable. Open source, with 200+ stars on GitHub.',
 			name: 'markable.page',
-			tagline: 'A PDF planner builder for e-ink tablets.',
 			body: 'Generates deeply customizable planner PDFs with working internal links, built for devices like the reMarkable. Started life as “Remarkably Organized”; now open source, with 200+ stars on GitHub.',
 			href: 'https://markable.page',
 			cta: 'Visit markable.page',
@@ -97,8 +119,10 @@
 			],
 		},
 		{
+			what: 'A private home for a family’s memories',
+			pitch:
+				'Photos, stories, recipes and the family tree in one place, and the whole family can add to it.',
 			name: 'ForeverFamily',
-			tagline: 'A private home for a family’s memories.',
 			body: 'Photos, stories, recipes and the family tree in one place, instead of scattered across phones, shoeboxes and one relative’s genealogy software. The whole family can add to it. No ads, and you can export everything whenever you want.',
 			href: 'https://foreverfamily.app',
 			cta: 'Visit foreverfamily.app',
@@ -120,31 +144,13 @@
 				},
 			],
 		},
+	];
+
+	/** In dock order. A private repo has no `href`, so its app gets no button. */
+	const APPS: DesktopApp[] = [
 		{
-			name: 'Aquillity',
-			tagline: 'E-signatures and paperwork for real estate.',
-			body: 'An agent types the deal in once and it fills every document in the packet. Buyers and sellers sign on their phones with no account to make, and every view and signature goes into a sealed audit trail.',
-			href: 'https://aquillity.com',
-			cta: 'Visit aquillity.com',
-			key: 'now-aquillity',
-			images: [
-				{
-					src: 'https://cdn.brianschwabauer.com/media/2026-12-22_aquillity_screenshot-home_page.avif',
-					width: 1600,
-					height: 942,
-					caption: 'aquillity.com',
-					alt: 'Aquillity home page with a sample purchase agreement you can sign',
-				},
-				{
-					src: 'https://cdn.brianschwabauer.com/media/2026-12-22_aquillity_screenshot-transaction.avif',
-					width: 1600,
-					height: 1184,
-					caption: 'Everything in one sale',
-					alt: 'Aquillity showing a sample sale with its price, dates and signed documents',
-				},
-			],
-		},
-		{
+			label: 'Photos',
+			want: 'I wanted photos to open before I noticed I was waiting.',
 			name: 'delightviewer',
 			tagline: 'A quick-look media viewer for Linux.',
 			body: 'Opens basically anything — photos and RAW files, video, PDFs, fonts, 3D models — in a native Wayland window that is up before you notice it. Annotate, crop, grade and trim without ever touching the original, and export a new version when you like the result. The Carousel gesture system from delightstack, ported to native. Written in Rust, GPL-3.',
@@ -152,6 +158,7 @@
 			cta: 'delightviewer on GitHub',
 			key: 'now-delightviewer',
 			// Grading leads: it is the shot that shows this is more than a viewer.
+			focus: { x: 40, y: 45, zoom: 1.25 },
 			images: [
 				{
 					src: 'https://cdn.brianschwabauer.com/media/2026-08-09_delightviewer_screenshot-photo_grade.avif',
@@ -184,12 +191,15 @@
 			],
 		},
 		{
+			label: 'Files',
+			want: 'I wanted a file manager that could play the video, too.',
 			name: 'delightfile',
 			tagline: 'A keyboard-first file manager for Linux.',
 			body: 'Started as a replacement for yazi and kept its keymap. What it adds is everything a terminal can’t do: drag files into other apps, play video right in the preview, undo a delete. It’s the file manager I use every day. Written in Rust and drawn on the GPU.',
 			href: 'https://github.com/brianschwabauer/delightfile',
 			cta: 'delightfile on GitHub',
 			key: 'now-delightfile',
+			focus: { x: 28, y: 30, zoom: 1.7 },
 			images: [
 				{
 					src: 'https://cdn.brianschwabauer.com/media/2026-12-22_delightfile_screenshot-grid_view.avif',
@@ -208,12 +218,15 @@
 			],
 		},
 		{
+			label: 'Mail',
+			want: 'I wanted one inbox with no ads in it.',
 			name: 'DelightMail',
 			tagline: 'An email client you host yourself.',
 			body: 'One calm inbox for several Gmail accounts and your own domains, with no ads. Every action has a key, and it opens from a local copy, so you’re reading before the network has answered. Runs on your own Cloudflare account for about $5 a month.',
 			href: 'https://github.com/brianschwabauer/delightmail',
 			cta: 'DelightMail on GitHub',
 			key: 'now-delightmail',
+			focus: { x: 22, y: 8, zoom: 1.9 },
 			images: [
 				{
 					src: 'https://cdn.brianschwabauer.com/media/2026-12-22_delightmail_screenshot-inbox.avif',
@@ -225,44 +238,13 @@
 			],
 		},
 		{
-			name: 'ghtui',
-			tagline: 'A fast, minimal terminal UI for GitHub.',
-			body: 'Triage your notification inbox without leaving the terminal. Open pull requests, comment, review, merge — all keyboard-first, no browser tab required.',
-			href: 'https://github.com/brianschwabauer/ghtui',
-			cta: 'ghtui on GitHub',
-			key: 'now-ghtui',
-			images: [
-				{
-					src: 'https://cdn.brianschwabauer.com/media/2026-01-01_ghtui_screen_recording.avif',
-					width: 1080,
-					height: 608,
-					caption: 'ghtui · terminal UI for GitHub',
-					alt: 'ghtui in action',
-				},
-			],
-		},
-		// From here down the repos are private, so there is no button. They come
-		// last so the projects people can open lead.
-		{
-			name: 'delight3d',
-			tagline: '3D modeling for 3D prints and decks.',
-			body: 'Made for two jobs: parts for a 3D printer, in millimeters, and things like decks and shelves, in feet and inches with real lumber sizes. Draw the way you would in SketchUp, then go back and change any step on the timeline. Claude can model in the same document while you work.',
-			key: 'now-delight3d',
-			images: [
-				{
-					src: 'https://cdn.brianschwabauer.com/media/2026-12-22_delight3d_screenshot-mic_mount.avif',
-					width: 1600,
-					height: 1000,
-					caption: 'delight3d · a microphone mount',
-					alt: 'delight3d with a 3D-printable microphone mount open and its timeline along the bottom',
-				},
-			],
-		},
-		{
+			label: 'Video',
+			want: 'I wanted to cut a video by deleting words.',
 			name: 'delightvideo',
 			tagline: 'A keyboard-driven video editor for Linux.',
 			body: 'Import clips, cut them, arrange them, fix the audio, export. Cut words out of the transcript and the video follows, and one button removes every “um”.',
 			key: 'now-delightvideo',
+			focus: { x: 72, y: 96, zoom: 1.55 },
 			images: [
 				{
 					src: 'https://cdn.brianschwabauer.com/media/2026-12-22_delightvideo_screenshot-color.avif',
@@ -274,10 +256,13 @@
 			],
 		},
 		{
+			label: 'Music',
+			want: 'I wanted to change a song without stopping the music.',
 			name: 'delightmusic',
 			tagline: 'An app for making a whole song.',
 			body: 'Record, program drums, arrange, mix and export, and the music never stops while you do it. Hum a tune and it becomes notes. Beatbox and it becomes drums.',
 			key: 'now-delightmusic',
+			focus: { x: 8, y: 20, zoom: 1.6 },
 			images: [
 				{
 					src: 'https://cdn.brianschwabauer.com/media/2026-12-22_delightmusic_screenshot-mixer.avif',
@@ -289,10 +274,31 @@
 			],
 		},
 		{
+			label: '3D',
+			want: 'I wanted one app for 3D prints and for building a deck.',
+			name: 'delight3d',
+			tagline: '3D modeling for 3D prints and decks.',
+			body: 'Made for two jobs: parts for a 3D printer, in millimeters, and things like decks and shelves, in feet and inches with real lumber sizes. Draw the way you would in SketchUp, then go back and change any step on the timeline. Claude can model in the same document while you work.',
+			key: 'now-delight3d',
+			focus: { x: 68, y: 46, zoom: 2 },
+			images: [
+				{
+					src: 'https://cdn.brianschwabauer.com/media/2026-12-22_delight3d_screenshot-mic_mount.avif',
+					width: 1600,
+					height: 1000,
+					caption: 'delight3d · a microphone mount',
+					alt: 'delight3d with a 3D-printable microphone mount open and its timeline along the bottom',
+				},
+			],
+		},
+		{
+			label: 'Writing',
+			want: 'I wanted my notes and a novel in one place, with every draft kept.',
 			name: 'DelightWrite',
 			tagline: 'A writing app for notes and novels.',
 			body: 'Built to replace both Obsidian and Scrivener. It works offline, remembers every version of every document, and keeps a plain markdown copy of all of it, so nothing is ever lost or locked in.',
 			key: 'now-delightwrite',
+			focus: { x: 48, y: 6, zoom: 1.6 },
 			images: [
 				{
 					src: 'https://cdn.brianschwabauer.com/media/2026-12-22_delightwrite_screenshot-editor.avif',
@@ -311,11 +317,34 @@
 			],
 		},
 		{
+			label: 'GitHub',
+			want: 'I wanted to clear my GitHub notifications without opening a browser.',
+			name: 'ghtui',
+			tagline: 'A fast, minimal terminal UI for GitHub.',
+			body: 'Triage your notification inbox without leaving the terminal. Open pull requests, comment, review, merge — all keyboard-first, no browser tab required.',
+			href: 'https://github.com/brianschwabauer/ghtui',
+			cta: 'ghtui on GitHub',
+			key: 'now-ghtui',
+			focus: { x: 0, y: 0, zoom: 1.3 },
+			images: [
+				{
+					src: 'https://cdn.brianschwabauer.com/media/2026-01-01_ghtui_screen_recording.avif',
+					width: 1080,
+					height: 608,
+					caption: 'ghtui · terminal UI for GitHub',
+					alt: 'ghtui in action',
+				},
+			],
+		},
+		{
+			label: 'Clips',
+			want: 'I wanted the computer to sit through all the GoPro footage for me.',
 			name: 'Video Curator',
 			tagline: 'Intelligent curation for action-camera footage.',
 			body: 'Works through huge volumes of video on its own: drops the pocket shots, surfaces the clips and stills worth keeping, and finds the moments where the kids are laughing. Mostly aimed at GoPro footage from family trips.',
 			key: 'now-video-curator',
 			// Clips page leads: it is the screen the project is actually about.
+			focus: { x: 50, y: 20, zoom: 1.6 },
 			images: [
 				{
 					src: 'https://cdn.brianschwabauer.com/media/2026-01-01_video_curator_screenshot-clips_page.avif',
@@ -335,36 +364,17 @@
 		},
 	];
 
-	/**
-	 * Which project row the pointer (or keyboard focus) is on, for the home
-	 * page's preview card, and where that row's middle sits in the list. `shown`
-	 * outlives the hover, so the card keeps its content while it fades out.
-	 */
-	let peek = $state<number | null>(null);
-	let shown = $state<number | null>(null);
-	let peek_y = $state(0);
-
-	function peekAt(i: number, row: HTMLElement) {
-		peek = i;
-		shown = i;
-		peek_y = row.offsetTop + row.offsetHeight / 2;
-	}
-
-	/** Leaving the list (not just a row) hides the card, so it slides between
-	 * rows instead of blinking out at every border. */
-	function unpeekOnLeave(el: HTMLElement) {
-		const leave = () => (peek = null);
-		el.addEventListener('pointerleave', leave);
-		return () => el.removeEventListener('pointerleave', leave);
-	}
-
-	/** The same shots as gallery items, indexed alongside `PROJECTS`. */
-	const PROJECT_ITEMS: GalleryItem[][] = PROJECTS.map((project) =>
-		project.images.map((shot) => ({ type: 'image', ...shot })),
+	/** One lightbox per project. */
+	const LIGHTBOXES: Array<{ key: string; items: GalleryItem[] }> = [
+		...PRODUCTS,
+		...APPS,
+	].map(({ key, images }) => ({
+		key,
+		items: images.map((shot) => ({ type: 'image', ...shot })),
+	}));
+	let galleries = $state<Record<string, ReturnType<typeof LightboxGallery> | undefined>>(
+		{},
 	);
-
-	/** One lightbox per project, indexed alongside `PROJECTS`. */
-	let galleries = $state<Array<ReturnType<typeof LightboxGallery> | undefined>>([]);
 
 	/** The one photograph in this section, and the only non-screenshot on it. */
 	const bio_photo = {
@@ -505,14 +515,49 @@
 			<Reveal variant="up">
 				<h3 class="sub">…and whatever else I feel like building.</h3>
 				<p class="lede">
-					Nights, weekends, and the occasional all-consuming obsession. Only one of these
-					is finished, and I haven't given up on the rest, so the list keeps getting
-					longer.
+					Nights, weekends, and the occasional all-consuming obsession. I rarely call one
+					finished, so the list keeps getting longer.
 				</p>
 			</Reveal>
 
-			<!-- The breakout. It is the centrepiece of the collection and is meant to
-			     be bigger than everything under it. -->
+			<div class="products">
+				{#each PRODUCTS as product, i (product.key)}
+					<Reveal variant="up" delay={80 + i * 60}>
+						<article class="card project">
+							<div class="cover">
+								<LazyMedia
+									src={product.images[0].src}
+									alt={product.images[0].alt}
+									ratio="16 / 9"
+									rounded={false}
+									shadow={false}
+									onclick={(e) => galleries[product.key]?.open(0, e.currentTarget)} />
+								{#if product.images.length > 1}
+									<span class="count">{product.images.length} shots</span>
+								{/if}
+							</div>
+							<div class="card-body">
+								<h4>{product.what}</h4>
+								<p class="card-name">{product.name}</p>
+								<p>{extended ? product.body : product.pitch}</p>
+								<!-- Pinned to the bottom of the body, so the buttons sit on one
+								     line across the row however long the paragraphs run. -->
+								<div class="cta">
+									<PlayFilm
+										href={product.href}
+										target="_blank"
+										rel="noopener"
+										icon="arrow"
+										label={product.cta}
+										color="#00f2c3" />
+								</div>
+							</div>
+						</article>
+					</Reveal>
+				{/each}
+			</div>
+
+			<!-- The breakouts: things to play with, each the full width. -->
 			<Reveal variant="up" delay={80}>
 				<article class="card breakout" id="scrmbld">
 					<h4>
@@ -548,113 +593,20 @@
 				</article>
 			</Reveal>
 
-			{#if extended}
-				<!-- One shape, repeated: cover, name, tagline, paragraph, button. The
-				     cards are deliberately identical — the breakout above is where the
-				     variety lives, and a shelf only reads as a shelf if the things on it
-				     line up. -->
-				<div class="grid">
-					{#each PROJECTS as project, i (project.key)}
-						<Reveal variant="up" delay={80 + i * 60}>
-							<article class="card project">
-								<div class="cover">
-									<LazyMedia
-										src={project.images[0].src}
-										alt={project.images[0].alt}
-										ratio="16 / 9"
-										rounded={false}
-										shadow={false}
-										onclick={(e) => galleries[i]?.open(0, e.currentTarget)} />
-									{#if project.images.length > 1}
-										<span class="count">{project.images.length} shots</span>
-									{/if}
-								</div>
-								<div class="card-body">
-									<h4>{project.name}</h4>
-									<p class="card-tagline">{project.tagline}</p>
-									<p>{project.body}</p>
-									<!-- Pinned to the bottom of the body, so the buttons sit on one
-									     line across the row however long the paragraphs run. -->
-									{#if project.href && project.cta}
-										<div class="cta">
-											<PlayFilm
-												href={project.href}
-												target="_blank"
-												rel="noopener"
-												icon="arrow"
-												label={project.cta}
-												color="#00f2c3" />
-										</div>
-									{/if}
-								</div>
-							</article>
-						</Reveal>
-					{/each}
-				</div>
-			{:else}
-				<Reveal variant="up" delay={80}>
-					<!-- One row per project. Where there's a mouse and room beside the
-					     taglines, hovering a row slides a preview card next to it: the
-					     cover and the paragraph the Extended Cut's card carries. -->
-					<div class="compact-wrap" {@attach unpeekOnLeave}>
-						<ul class="compact">
-							{#each PROJECTS as project, i (project.key)}
-								<li
-									onpointerenter={(e) => {
-										if (e.pointerType === 'mouse') peekAt(i, e.currentTarget);
-									}}
-									onfocusin={(e) => peekAt(i, e.currentTarget)}
-									onfocusout={() => (peek = null)}>
-									{#if project.href}
-										<a
-											class="row"
-											href={project.href}
-											target="_blank"
-											rel="noopener"
-											{@attach ripple()}>
-											<span class="row-text">
-												<span class="row-name">{project.name}</span>
-												<span class="row-tagline">{project.tagline}</span>
-											</span>
-											<svg class="row-arrow" viewBox="0 0 24 24" aria-hidden="true">
-												<path
-													d="M5 12h14M13 6l6 6-6 6"
-													fill="none"
-													stroke="currentColor"
-													stroke-width="2"
-													stroke-linecap="round"
-													stroke-linejoin="round" />
-											</svg>
-										</a>
-									{:else}
-										<div class="row">
-											<span class="row-text">
-												<span class="row-name">{project.name}</span>
-												<span class="row-tagline">{project.tagline}</span>
-											</span>
-										</div>
-									{/if}
-								</li>
-							{/each}
-						</ul>
-						{#if shown !== null}
-							{@const project = PROJECTS[shown]}
-							<div
-								class="hover-card"
-								class:open={peek !== null}
-								style:--peek-y="{peek_y}px"
-								aria-hidden="true">
-								<img
-									src={project.images[0].src}
-									alt=""
-									width={project.images[0].width}
-									height={project.images[0].height} />
-								<p>{project.body}</p>
-							</div>
-						{/if}
+			<!-- The rest are the apps on my own computer. -->
+			<Reveal variant="up" delay={80}>
+				<article class="card breakout" id="desktop">
+					<h4>I've been replacing the apps on my computer, one at a time</h4>
+					<p>Each one started with something the old app wouldn't do.</p>
+					<div class="apps">
+						<AppDesktop
+							apps={APPS}
+							start={['now-delightmusic', 'now-delightvideo', 'now-delightviewer']}
+							detailed={extended}
+							onexpand={(key, from) => galleries[key]?.open(0, from)} />
 					</div>
-				</Reveal>
-			{/if}
+				</article>
+			</Reveal>
 		</div>
 
 		<!-- The page is the site's de-facto About page and otherwise never says who
@@ -695,11 +647,8 @@
 		</div>
 	</div>
 
-	{#each PROJECTS as project, i (project.key)}
-		<LightboxGallery
-			bind:this={galleries[i]}
-			key={project.key}
-			items={PROJECT_ITEMS[i]} />
+	{#each LIGHTBOXES as { key, items } (key)}
+		<LightboxGallery bind:this={galleries[key]} {key} {items} />
 	{/each}
 </SectionShell>
 
@@ -964,7 +913,7 @@
 		margin: 0;
 		color: rgba(255, 255, 255, 0.8);
 	}
-	.card-tagline {
+	.card .card-name {
 		font-family: var(--font-mono);
 		font-size: 0.92rem;
 		color: #00f2c3;
@@ -997,29 +946,33 @@
 		margin-top: 1.25rem;
 	}
 
-	/* Three across, and every card the same height: the projects differ in how
-	   much they have to show, but the collection is supposed to read as one
-	   shelf, so the cover ratio is fixed and the button is pinned to the floor of
-	   the card. A ragged last row is fine — that is the honest shape of a list
-	   that only grows. */
-	.grid {
+	.apps {
+		margin-top: 1.25rem;
+	}
+	/* On a phone every pixel of width counts, so the desktop fills the card. */
+	@media (max-width: 600px) {
+		.apps {
+			--desktop-radius: 6px;
+			margin: 1.25rem -1rem -1rem;
+		}
+	}
+
+	/* Three across, and every card the same height: the cover ratio is fixed and
+	   the button is pinned to the floor of the card. */
+	.products {
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: 1.5rem;
+		margin-bottom: 1.5rem;
 	}
-	@media (max-width: 1100px) {
-		.grid {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-	}
-	@media (max-width: 700px) {
-		.grid {
+	@media (max-width: 960px) {
+		.products {
 			grid-template-columns: minmax(0, 1fr);
 		}
 	}
 	/* Reveal wraps each card in a div of its own, so the stretch has to be handed
 	   down a level before the card can fill the row. */
-	.grid :global(.reveal) {
+	.products :global(.reveal) {
 		display: flex;
 	}
 
@@ -1060,6 +1013,9 @@
 		/* The button carries its own top margin for sitting under prose; here it
 		   is the last thing in a flex column that already spaces itself. */
 		--play-film-offset: 1.1rem;
+		@media (max-width: 1200px) {
+			--play-film-tracking: 0.08em;
+		}
 	}
 
 	/* ── Off the clock ──────────────────────────────────────────────────── */
@@ -1093,164 +1049,5 @@
 		border-radius: 10px;
 		overflow: hidden;
 		border: 1px solid rgba(255, 255, 255, 0.14);
-	} /* The home page's cut: one row per project, linking out. The wrapper is the
-	   preview card's positioning box, and its width decides whether there is
-	   room for the card beside the taglines. */
-	.compact-wrap {
-		position: relative;
-		container-type: inline-size;
-	}
-	.compact {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		border: 1px solid rgba(0, 242, 195, 0.15);
-		border-radius: 14px;
-		overflow: clip;
-		@supports (corner-shape: squircle) {
-			corner-shape: squircle;
-			border-radius: 28px;
-		}
-	}
-	.compact li + li {
-		border-top: 1px solid rgba(0, 242, 195, 0.1);
-	}
-	/* Text on the left, arrow pinned to the right edge: the arrow never wraps
-	   onto a line of its own, whatever the name and tagline do. */
-	.row {
-		position: relative;
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		align-items: center;
-		column-gap: 1rem;
-		padding: 1.05rem clamp(1rem, 3vw, 1.5rem);
-		color: inherit;
-		text-decoration: none;
-		transition:
-			background-color 300ms ease,
-			scale 150ms ease;
-	}
-	.row-text {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		column-gap: 1rem;
-		row-gap: 0.25rem;
-	}
-	.row-name {
-		font-size: clamp(1.1rem, 2vw, 1.3rem);
-		font-weight: 800;
-		transition: color 300ms ease;
-	}
-	.row-tagline {
-		flex: 1 1 16rem;
-		font-family: var(--font-mono);
-		font-size: 0.88rem;
-		color: rgba(255, 255, 255, 0.62);
-	}
-	.row-arrow {
-		width: 16px;
-		height: 16px;
-		flex: none;
-		color: rgba(0, 242, 195, 0.6);
-		transition:
-			color 300ms ease,
-			translate 200ms ease;
-	}
-	a.row {
-		&:hover {
-			transition: scale 150ms ease;
-			background-color: rgba(0, 242, 195, 0.06);
-			.row-name {
-				transition-duration: 0s;
-				color: #00f2c3;
-			}
-			.row-arrow {
-				transition: translate 200ms ease;
-				color: #00f2c3;
-				translate: 3px 0;
-			}
-		}
-		&:active {
-			background-color: rgba(0, 242, 195, 0.1);
-			scale: 0.99;
-		}
-		&:focus-visible {
-			outline: 2px solid #00f2c3;
-			outline-offset: -2px;
-		}
-	}
-
-	/* The preview: one card that slides to whichever row is hovered, centered
-	   on it, in the empty stretch between the tagline and the arrow. It never
-	   takes the pointer, so the rows it overlaps stay hoverable. Only shown
-	   where there's a mouse and the list is wide enough that the card misses
-	   the longest tagline. */
-	.hover-card {
-		display: none;
-		position: absolute;
-		top: 0;
-		right: 3.5rem;
-		z-index: 2;
-		width: 22rem;
-		padding: 0.6rem;
-		box-sizing: border-box;
-		pointer-events: none;
-		background: oklch(from #0b2a2c calc(l + 0.03) c h);
-		border: 1px solid rgba(0, 242, 195, 0.28);
-		border-radius: 16px;
-		box-shadow:
-			0 24px 60px rgba(0, 0, 0, 0.55),
-			0 4px 14px rgba(0, 0, 0, 0.35);
-		translate: 0 calc(var(--peek-y) - 50%);
-		scale: 0.96;
-		opacity: 0;
-		transition:
-			opacity 200ms ease,
-			scale 200ms ease,
-			translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
-		@supports (corner-shape: squircle) {
-			corner-shape: squircle;
-			border-radius: 32px;
-		}
-		img {
-			display: block;
-			width: 100%;
-			height: auto;
-			aspect-ratio: 16 / 9;
-			object-fit: cover;
-			border-radius: 10px;
-			@supports (corner-shape: squircle) {
-				corner-shape: squircle;
-				border-radius: 20px;
-			}
-		}
-		p {
-			margin: 0.75rem 0.5rem 0.4rem;
-			font-size: 0.85rem;
-			line-height: 1.55;
-			color: rgba(255, 255, 255, 0.8);
-		}
-		&.open {
-			scale: 1;
-			opacity: 1;
-			transition:
-				opacity 120ms ease,
-				scale 160ms ease,
-				translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
-		}
-	}
-	@media (hover: hover) and (pointer: fine) {
-		@container (min-width: 62rem) {
-			.hover-card {
-				display: block;
-			}
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.hover-card {
-			scale: 1;
-			transition: opacity 150ms ease;
-		}
 	}
 </style>

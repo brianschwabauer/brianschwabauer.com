@@ -168,7 +168,8 @@
 		color: var(--tone);
 		font-family: var(--font-mono);
 		font-size: 0.75rem;
-		letter-spacing: 0.16em;
+		/* Set --play-film-tracking where a long label has little room. */
+		letter-spacing: var(--play-film-tracking, 0.16em);
 		text-transform: uppercase;
 		line-height: normal;
 		cursor: pointer;
