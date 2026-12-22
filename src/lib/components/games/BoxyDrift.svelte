@@ -10,10 +10,13 @@
 
 	let {
 		menu,
+		corner,
 		place,
 	}: {
 		/** The menu on screen, if any. Its children are what gets bounced off. */
 		menu?: HTMLElement;
+		/** One more thing to bounce off, outside the menu. */
+		corner?: HTMLElement;
 		place: Place;
 	} = $props();
 
@@ -81,7 +84,7 @@
 		const typical = Math.sqrt(width * height) * SIZE;
 		const margin = typical * MARGIN;
 		const alley = typical * ALLEY;
-		for (const el of items.children) {
+		for (const el of corner ? [corner, ...items.children] : items.children) {
 			// Offsets, not the bounding box: a button being pressed isn't moving.
 			if (!(el instanceof HTMLElement) || !el.offsetWidth) continue;
 			const block = {

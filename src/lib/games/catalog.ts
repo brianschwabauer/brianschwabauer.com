@@ -86,6 +86,9 @@ export const BOXY = {
 	accent: '#21b4ff',
 } as const;
 
+/** Everything playable, for what lists or opens any of them. */
+export type AnyGameSlug = GameSlug | typeof BOXY.slug;
+
 export function findGame(slug: string) {
 	return GAMES.find((game) => game.slug === slug);
 }

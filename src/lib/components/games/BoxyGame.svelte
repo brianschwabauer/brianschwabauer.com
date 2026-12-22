@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { Button } from '@delightstack/components/actions';
 	import { confetti } from '@delightstack/components/feedback';
 	import { ripple } from '@delightstack/utilities';
@@ -34,9 +35,15 @@
 
 	let {
 		more,
+		autostart = false,
+		onclose,
 	}: {
-		/** A link to what's below the game, shown while nobody's playing. */
+		/** A link to the game's story, shown while nobody's playing. */
 		more?: { href: string; label: string };
+		/** Skip the title screen: Play was already pressed. */
+		autostart?: boolean;
+		/** Set when the game is over another page: leaves it. */
+		onclose?: () => void;
 	} = $props();
 
 	const STORE_KEY = 'boxy-mcsquares';
@@ -86,6 +93,7 @@
 	let clock_bar = $state<HTMLDivElement>();
 	let streak_bar = $state<HTMLSpanElement>();
 	let menu = $state<HTMLDivElement>();
+	let corner = $state<HTMLDivElement>();
 
 	let status = $state<'ready' | 'playing' | 'paused' | 'over'>('ready');
 	let show_result = $state(false);
@@ -183,7 +191,8 @@
 		if (seen === 0) place = DAY;
 		else travel();
 		status = 'playing';
-		scrollTo({ top: 0, behavior: 'instant' });
+		// On its own page there's more below.
+		if (!onclose) scrollTo({ top: 0, behavior: 'instant' });
 		if (best === 0) {
 			say({
 				title: 'Dr. Curvy trapped the McSquares!',
@@ -603,10 +612,16 @@
 		} catch {
 			// Nothing stored, or storage is blocked.
 		}
+		if (autostart) untrack(start);
 		return () => {
 			clearTimeout(over_timer);
 			clearTimeout(banner_timer);
 			sound.destroy();
+			// Leaving in the middle of a run: what it scored still counts.
+			if (run && run.score > best) {
+				best = run.score;
+				save();
+			}
 		};
 	});
 
@@ -685,6 +700,7 @@
 		if (e.key === 'Escape' || e.key === 'p') {
 			if (status === 'playing') pause();
 			else if (status === 'paused') resume();
+			else if (e.key === 'Escape' && covered) onclose?.();
 		} else if (e.key === 'm') {
 			toggleSound();
 		}
@@ -696,7 +712,12 @@
 <svelte:window onblur={pause} onkeydown={onKeydown} />
 <svelte:document onvisibilitychange={() => document.hidden && pause()} />
 
-<section class="game" class:covered data-place={place.name} aria-label="Boxy McSquares">
+<section
+	class="game"
+	class:page={!onclose}
+	class:covered
+	data-place={place.name}
+	aria-label="Boxy McSquares">
 	<div class="backdrop" aria-hidden="true">
 		{#each { length: 9 }, i (i)}<i></i>{/each}
 	</div>
@@ -705,6 +726,21 @@
 			{#each { length: 24 }, i (i)}<i style:--n={i}></i>{/each}
 		</div>
 	{/key}
+
+	{#if onclose}
+		<div class="close" bind:this={corner}>
+			<Button
+				icon
+				class="boxy-chunk blue"
+				tooltip="Close"
+				aria-label="Close"
+				onclick={onclose}>
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<path d="m6 6 12 12M18 6 6 18" />
+				</svg>
+			</Button>
+		</div>
+	{/if}
 
 	<header data-md="skip">
 		<p class="score">
@@ -774,18 +810,18 @@
 		{/if}
 	</div>
 
-	<BoxyDrift {menu} {place} />
+	<BoxyDrift {menu} {corner} {place} />
 
 	{#if covered}
 		<div class="menu" class:title={status === 'ready'} bind:this={menu}>
 			{#if status === 'ready'}
-				<h1>
+				<svelte:element this={onclose ? 'h2' : 'h1'} class="logo">
 					<img
 						src="/games/boxy-mcsquares/logo.svg"
 						alt="Boxy McSquares"
 						width="1520"
 						height="970" />
-				</h1>
+				</svelte:element>
 			{:else if status === 'paused'}
 				<h2>Paused</h2>
 				<p class="best">{count(score)} · Wave {wave}</p>
@@ -849,23 +885,25 @@
 						{/if}
 					</svg>
 				</Button>
-				<Button
-					icon
-					href="/"
-					class="boxy-chunk blue"
-					tooltip="Brian Schwabauer’s site"
-					aria-label="Brian Schwabauer’s site">
-					<svg viewBox="0 0 24 24" aria-hidden="true">
-						<path d="M4 11.5 12 4.5l8 7M6.5 10v9h11v-9" />
-					</svg>
-				</Button>
+				{#if !onclose}
+					<Button
+						icon
+						href="/"
+						class="boxy-chunk blue"
+						tooltip="Brian Schwabauer’s site"
+						aria-label="Brian Schwabauer’s site">
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M4 11.5 12 4.5l8 7M6.5 10v9h11v-9" />
+						</svg>
+					</Button>
+				{/if}
 			</div>
 
 			{#if more}
 				<a class="more" href={more.href} {@attach ripple()}>
 					{more.label}
 					<svg viewBox="0 0 24 24" aria-hidden="true">
-						<path d="M12 5v14m-6-6 6 6 6-6" />
+						<path d={onclose ? 'M5 12h14m-6-6 6 6-6 6' : 'M12 5v14m-6-6 6 6 6-6'} />
 					</svg>
 				</a>
 			{/if}
@@ -876,22 +914,22 @@
 <style>
 	/* No scrollbar: it would come and go with every run, shifting the arena. The
 	   link on the title screen says there's more below. */
-	:global(html:has(.game)) {
+	:global(html:has(.game.page)) {
 		background: #d5e2ff;
 		scrollbar-gutter: auto;
 		scrollbar-width: none;
 	}
 	/* What shows past the edge when a phone overscrolls. */
-	:global(html:has(.game[data-place='night'])) {
+	:global(html:has(.game.page[data-place='night'])) {
 		background: #1c2150;
 	}
-	:global(html:has(.game[data-place='candy'])) {
+	:global(html:has(.game.page[data-place='candy'])) {
 		background: #ffdcee;
 	}
-	:global(html:has(.game[data-place='sea'])) {
+	:global(html:has(.game.page[data-place='sea'])) {
 		background: #0f6f8c;
 	}
-	:global(html:has(.game[data-place='sunset'])) {
+	:global(html:has(.game.page[data-place='sunset'])) {
 		background: #ffb48a;
 	}
 
@@ -1140,6 +1178,24 @@
 		gap: var(--space-2);
 	}
 
+	/* At the screen's edge in line with the bar, over the menus too. Pause is at
+	   the other end of the bar, so neither gets pressed for the other. */
+	.close {
+		position: absolute;
+		grid-area: 1 / 1 / 2 / 2;
+		inset: 0 auto 0 calc(var(--side) * -1);
+		z-index: 1;
+		display: grid;
+		align-items: center;
+	}
+	/* Where the arena fills the width, the bar starts after the button. */
+	.game:not(.page) {
+		--side: calc((100vw - var(--gutter) * 2 - var(--width)) / 2);
+		header {
+			padding-inline-start: max(0px, 3rem + var(--space-3) - var(--side));
+		}
+	}
+
 	.score {
 		display: grid;
 		min-width: 5rem;
@@ -1175,6 +1231,26 @@
 		}
 		&.danger .filled {
 			background: oklch(0.6 0.23 25);
+		}
+	}
+
+	/* On a narrow screen the close button's room comes out of the pile, which gets
+	   a third row and, on the smallest phones, smaller pips. */
+	@media (max-width: 30rem) {
+		.game:not(.page) {
+			.pile {
+				--pip: clamp(5px, (var(--width) + var(--side) - 16.5rem) / 10 - 2px, 9px);
+				grid-template-columns: repeat(10, var(--pip));
+				gap: 2px;
+			}
+			header > :global(.boxy-chunk) {
+				flex-shrink: 0;
+			}
+		}
+	}
+	@media (max-width: 22rem) {
+		.game:not(.page) .score strong {
+			font-size: 1.375rem;
 		}
 	}
 
@@ -1322,7 +1398,7 @@
 		line-height: 1;
 		color: inherit;
 	}
-	h1 img {
+	.logo img {
 		display: block;
 		width: min(30rem, 92vw, 74svh);
 		height: auto;
@@ -1481,7 +1557,7 @@
 			gap: var(--space-2);
 			padding-block: var(--space-2);
 		}
-		h1 img {
+		.logo img {
 			width: 48svh;
 		}
 		.result {
@@ -1531,6 +1607,13 @@
 		header > :global(.boxy-chunk) {
 			grid-column: 3;
 			justify-self: start;
+		}
+		.game:not(.page) {
+			--side: 0px;
+		}
+		.close {
+			grid-area: 2 / 1 / 3 / 2;
+			align-items: start;
 		}
 		.clock,
 		.arena {

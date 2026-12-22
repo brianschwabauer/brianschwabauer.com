@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { GameInfo, GameSlug } from '#lib/games/catalog.ts';
+	import type { AnyGameSlug, GameInfo, GameSlug } from '#lib/games/catalog.ts';
 	import type { Game } from '#lib/games/engine.ts';
 	import GameStage from './GameStage.svelte';
 	import GamesRow from './GamesRow.svelte';
@@ -19,7 +19,7 @@
 		heading?: 'h1' | 'h2';
 		heading_id?: string;
 		/** Switch games in place instead of following the row's links. */
-		onpick?: (slug: GameSlug) => void;
+		onpick?: (slug: AnyGameSlug) => void;
 	} = $props();
 
 	// Each game is its own chunk, fetched only when that game is shown.

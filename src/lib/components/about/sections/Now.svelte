@@ -10,6 +10,7 @@
 	import { markOffscreen } from '../primitives/offscreen';
 	import { ripple } from '@delightstack/utilities';
 	import { isExtendedCut } from '../extendedCut.ts';
+	import BoxyCard from '#lib/components/games/BoxyCard.svelte';
 
 	// The Extended Cut shows every scene; the home page runs the shorter cut.
 	const extended = isExtendedCut();
@@ -19,8 +20,8 @@
 	const flapEggs = ['HELLO', 'YOU', 'FOUND', 'THE', 'EASTER', 'EGG :)'];
 
 	/**
-	 * The side projects, minus SCRMBLD — that one is the breakout above and keeps
-	 * its own treatment. Everything in here renders through one card shape:
+	 * The side projects, minus SCRMBLD and Boxy McSquares — those are the
+	 * breakouts above and keep their own treatment. Everything in here renders through one card shape:
 	 * cover, name, tagline, a paragraph, and a button when there is somewhere
 	 * public to send people. Adding the next project is
 	 * adding an entry to this array, which is the point — the shape is fixed so
@@ -348,8 +349,8 @@
 			<Reveal variant="up">
 				<h3 class="sub">…and whatever else I feel like building.</h3>
 				<p class="lede">
-					Nights, weekends, and the occasional all-consuming obsession. None of these are
-					finished, and I haven't given up on any of them, so the list keeps getting
+					Nights, weekends, and the occasional all-consuming obsession. Only one of these
+					is finished, and I haven't given up on the rest, so the list keeps getting
 					longer.
 				</p>
 			</Reveal>
@@ -369,6 +370,24 @@
 					</p>
 					<div class="splitflap">
 						<FlipText word="SCRMBLD" eggWords={flapEggs} />
+					</div>
+				</article>
+			</Reveal>
+
+			<!-- The finished one, and it's playable right here. -->
+			<Reveal variant="up" delay={80}>
+				<article class="card breakout" id="boxy-mcsquares">
+					<h4>
+						<a href="/games/boxy-mcsquares">Boxy McSquares</a>
+						<span class="dash">— a fast tapping game, 13 years in the making</span>
+					</h4>
+					<p>
+						Dr. Curvy has trapped the McSquares in your screen. Tap any square nothing is
+						covering to rescue it. I started this one in Flash in 2013 and kept rebuilding
+						it over the years.
+					</p>
+					<div class="boxy">
+						<BoxyCard />
 					</div>
 				</article>
 			</Reveal>
@@ -816,6 +835,10 @@
 	}
 	.splitflap :global(.flip-text) {
 		box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+	}
+
+	.boxy {
+		margin-top: 1.25rem;
 	}
 
 	/* Three across, and every card the same height: the projects differ in how

@@ -70,7 +70,7 @@ const HOME_SECTIONS: SearchEntry[] = [
 		type: 'page',
 		title: 'Now',
 		summary:
-			'What I am building today: Show&Tour full-time, the delightstack toolkit, and the side projects — scrmbld.app, markable.page, ghtui, delightviewer, Video Curator.',
+			'What I am building today: Show&Tour full-time, the delightstack toolkit, and the side projects — scrmbld.app, Boxy McSquares, markable.page, ghtui, delightviewer, Video Curator.',
 		body: '',
 		tags: ['About', 'Current', 'Side Projects', 'delightstack'],
 		date: NOW,

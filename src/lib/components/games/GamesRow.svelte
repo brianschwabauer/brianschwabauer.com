@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { ripple } from '@delightstack/utilities';
-	import { BOXY, GAMES, type GameInfo, type GameSlug } from '#lib/games/catalog.ts';
+	import { BOXY, GAMES, type AnyGameSlug, type GameInfo } from '#lib/games/catalog.ts';
 	import { isPlainClick } from './game-modal.ts';
 
 	type Card = Pick<GameInfo, 'title' | 'year' | 'accent'> & {
-		slug: GameSlug | typeof BOXY.slug;
+		slug: AnyGameSlug;
 	};
 	const CARDS: Card[] = [BOXY, ...GAMES];
 
@@ -13,17 +13,16 @@
 		onpick,
 	}: {
 		/** The game on screen: shown in the row, marked as playing, not a link. */
-		current: Card['slug'];
+		current: AnyGameSlug;
 		/**
 		 * Switch games without leaving the page (the home page's modal). The
-		 * cards stay real links, so only a plain left click lands here. Boxy
-		 * McSquares has its own page, so it's always a link.
+		 * cards stay real links, so only a plain left click lands here.
 		 */
-		onpick?: (slug: GameSlug) => void;
+		onpick?: (slug: AnyGameSlug) => void;
 	} = $props();
 
-	function pick(event: MouseEvent, slug: Card['slug']) {
-		if (!onpick || slug === BOXY.slug || !isPlainClick(event)) return;
+	function pick(event: MouseEvent, slug: AnyGameSlug) {
+		if (!onpick || !isPlainClick(event)) return;
 		event.preventDefault();
 		onpick(slug);
 	}

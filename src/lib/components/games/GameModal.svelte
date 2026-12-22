@@ -1,6 +1,11 @@
 <script lang="ts">
 	import { Modal } from '@delightstack/components/actions';
-	import { GAMES, findGame, type GameSlug } from '#lib/games/catalog.ts';
+	import {
+		GAMES,
+		findGame,
+		type AnyGameSlug,
+		type GameSlug,
+	} from '#lib/games/catalog.ts';
 	import GamePlayer from './GamePlayer.svelte';
 
 	/**
@@ -8,17 +13,22 @@
 	 * GameModalHost, which owns the URL; this only shows the player.
 	 */
 	let {
-		open = $bindable(),
-		slug = $bindable(),
+		slug,
 		from,
+		onpick,
+		onclose,
 	}: {
-		open: boolean;
-		slug: GameSlug;
+		/** The game to show, or null when closed. */
+		slug: GameSlug | null;
 		/** The link that opened it, for the dialog to grow out of. */
 		from?: HTMLElement;
+		onpick: (slug: AnyGameSlug) => void;
+		onclose: () => void;
 	} = $props();
 
-	const info = $derived(findGame(slug) ?? GAMES[0]);
+	// Closing keeps the last game on screen while the dialog leaves.
+	let last = GAMES[0];
+	const info = $derived((last = (slug && findGame(slug)) || last));
 	const heading_id = 'game-modal-title';
 
 	// The dialog mounts closed and opens a frame later: the host loads this
@@ -32,14 +42,14 @@
 	let content = $state<HTMLDivElement>();
 
 	/** Switch games in place, back at the top where the new stage is. */
-	function pick(next: GameSlug) {
-		slug = next;
+	function pick(next: AnyGameSlug) {
+		onpick(next);
 		content?.closest('.body')?.scrollTo({ top: 0 });
 	}
 </script>
 
 <Modal
-	bind:open={() => open && mounted, (value) => (open = value)}
+	bind:open={() => slug !== null && mounted, (value) => value || onclose()}
 	transition_target={from}
 	width="min(72rem, 100vw - 2rem)"
 	class="game-modal"

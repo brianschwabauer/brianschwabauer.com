@@ -6,9 +6,9 @@
  * the home page's initial JS. The modal, the player and the games themselves
  * load only on the first open.
  */
-import type { GameSlug } from '#lib/games/catalog.ts';
+import type { AnyGameSlug } from '#lib/games/catalog.ts';
 
-type Opener = (slug: GameSlug, from?: HTMLElement) => void;
+type Opener = (slug: AnyGameSlug, from?: HTMLElement) => void;
 
 let opener: Opener | null = null;
 
@@ -43,7 +43,7 @@ export function isPlainClick(event: MouseEvent) {
  */
 export function openGame(
 	event: MouseEvent & { currentTarget: HTMLElement },
-	slug: GameSlug,
+	slug: AnyGameSlug,
 ) {
 	if (!opener || !isPlainClick(event)) return;
 	event.preventDefault();
