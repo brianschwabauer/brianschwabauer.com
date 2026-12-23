@@ -162,6 +162,33 @@
 		};
 	}
 
+	// ---- the blast ----------------------------------------------------------
+	// Thrown by the canvas, which already has every tile drawn and ready. Handing
+	// the field back to the DOM for it meant decoding and rasterising two dozen
+	// images on the boom frame: a freeze of 150-400ms on the one moment the whole
+	// show builds up to. The DOM version (`star-blast` in the CSS) is what plays
+	// when the canvas never took over; keep the two in step.
+	const BLAST_MS = 1150;
+	/** each tile's head start on the next, by its place in a cycle of nine */
+	const BLAST_STAGGER_MS = 22;
+	const BLAST_TOTAL_MS = BLAST_MS + 8 * BLAST_STAGGER_MS;
+
+	/** cubic-bezier(0.34, 1.15, 0.5, 1), the easing of both legs of `star-blast` */
+	function easeBlast(x: number) {
+		if (x <= 0) return 0;
+		if (x >= 1) return 1;
+		const curve = (t: number, a: number, b: number) =>
+			3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
+		let lo = 0;
+		let hi = 1;
+		for (let k = 0; k < 14; k++) {
+			const mid = (lo + hi) / 2;
+			if (curve(mid, 0.34, 0.5) < x) lo = mid;
+			else hi = mid;
+		}
+		return curve((lo + hi) / 2, 1.15, 1);
+	}
+
 	// The seeded opening field, built server-side and carried over in the load
 	// data — an identical field on server and client by construction. Cloned
 	// before use: the warp loop mutates stars in place (swapContent), and load
@@ -203,13 +230,15 @@
 	// the first scroll never lands on 24 live layers; a handover that happens
 	// on a scroll frame is an instant swap.
 	// The DOM tiles stay in the markup — they are the SSR first paint, the
-	// reduced-motion field, the boom blast, and the fallback if the painter
+	// reduced-motion field, and the fallback (blast included) if the painter
 	// ever fails (no 2D context, a fetch/decode error, a CORS misconfig).
 	let canvasRef = $state<HTMLCanvasElement>();
 	let canvasActive = $state(false); // drives the CSS swap (warp hidden ↔ canvas shown)
 	// the canvas is fading in over the still-visible DOM field; `.ghost` waits
 	// for the fade to end
 	let canvasFading = $state(false);
+	// the canvas is throwing (or has thrown) the blast, so the DOM field is done
+	let canvas_blast = $state(false);
 
 	// set by the warp loop once it owns the field; the click handler below goes
 	// through it so a spawned tile lands in the loop's arrays and not beside them
@@ -276,6 +305,9 @@
 		// tryActivateCanvas, off by fallbackToDom or the boom restore.
 		let painter: StarfieldPainter | null = null;
 		let canvasMode = false;
+		/** when the canvas began throwing the tiles, 0 while it isn't */
+		let blast_at = 0;
+		let painted_at = 0;
 		let fieldW = 1; // the warp box, CSS px
 		let fieldH = 1;
 		let unitPx = 100; // --star-unit resolved to px
@@ -461,15 +493,35 @@
 				if (parked[i]) continue;
 				if (narrow && i >= 12 && !stars[i].spawned) continue;
 				const uu = u[i];
-				if (uu <= 0 || uu >= 1) continue;
 				const s = stars[i];
-				const z = Z_FAR + uu * (Z_NEAR - Z_FAR);
-				const f = perspectivePx / (perspectivePx - z);
+				const blast = blast_at
+					? Math.min(1, (now - blast_at - (i % 9) * BLAST_STAGGER_MS) / BLAST_MS)
+					: -1;
+				if (blast < 0 && (uu <= 0 || uu >= 1)) continue;
+				let z = Z_FAR + uu * (Z_NEAR - Z_FAR);
+				let rot = s.rot;
 				const fadeIn = Math.min(1, uu / 0.12);
 				const fadeOut = Math.min(1, (1 - uu) / 0.28);
 				let alpha = 0.9 * Math.min(fadeIn, fadeOut);
+				if (blast >= 0) {
+					// the same two legs as the `star-blast` keyframes
+					if (blast < 0.3) {
+						const t = easeBlast(blast / 0.3);
+						z = 150 * t;
+						alpha = Math.min(1, 0.9 + 0.1 * t);
+					} else {
+						const t = easeBlast((blast - 0.3) / 0.7);
+						z = 150 + 390 * t;
+						alpha = Math.max(0, 1 - t);
+						rot = s.rot * (1 + 8 * t);
+					}
+					// it leaves through the camera: gone before it fills the screen
+					alpha *= Math.min(1, Math.max(0, (perspectivePx - z) / 60));
+					if (alpha <= 0) continue;
+				}
+				const f = perspectivePx / (perspectivePx - z);
 				let w = s.w * unitPx * f;
-				if (introAt[i]) {
+				if (introAt[i] && blast < 0) {
 					// clamped at 0: a top-up intro is scheduled in the FUTURE, and
 					// the tile must sit at opacity 0 until its turn in the cascade
 					const t = Math.min(1, Math.max(0, (now - introAt[i]) / INTRO_MS));
@@ -501,11 +553,11 @@
 				fr.src = s.src;
 				fr.ar = s.ar;
 				fr.key = tile_key[i];
-				fr.u = uu;
+				fr.u = (z - Z_FAR) / (Z_NEAR - Z_FAR);
 				fr.sx = cx + ((s.x / 100) * fieldW - cx) * f;
 				fr.sy = cy + ((s.y / 100) * fieldH - cy) * f;
 				fr.w = w;
-				fr.rot = s.rot * (Math.PI / 180);
+				fr.rot = rot * (Math.PI / 180);
 				fr.alpha = alpha;
 				fr.dim = Math.max(0, 1 - (0.7 + 0.55 * uu));
 				n++;
@@ -522,6 +574,15 @@
 				frame_pool[k + 1] = fr;
 			}
 			painter.draw(frame_pool, now, step);
+			painted_at = now;
+		}
+
+		/** the last tile is gone (or nobody is looking): drop the painter's memory,
+		 *  since there is no field to come back to after the blast */
+		function endBlast() {
+			blast_at = 0;
+			canvasMode = false;
+			painter?.park();
 		}
 
 		// the hero's badge, headline, copy and CTA ride up out of the pin at the
@@ -560,27 +621,25 @@
 				return;
 			}
 			stepped_at = now;
-			// once the button is pushed, release the tiles to the CSS blast
-			// animation (clear the inline `animation: none`) and stop the loop
 			if (phase === 'boom' || phase === 'aftermath') {
-				// the blast is a DOM show — if the canvas owns the field, write
-				// the field's current state back onto the (hidden, stale) tiles
-				// first, so the blast starts from what was actually on screen
+				if (canvasFading) finishFadeHandover();
+				if (canvasMode && painter?.failed) fallbackToDom();
 				if (canvasMode) {
-					const tiles = warpRef?.children;
-					for (let i = 0; tiles && i < stars.length; i++) {
-						const el = tiles[i] as HTMLElement | undefined;
-						if (!el) continue;
-						const v = starVisual(u[i], stars[i].rot);
-						el.style.transform = v.transform;
-						el.style.opacity = v.opacity;
-						el.style.filter = v.filter;
-						el.style.visibility = parked[i] ? 'hidden' : 'visible';
+					// the canvas throws its own tiles
+					blast_at ||= now;
+					canvas_blast = true;
+					// (it can start late, when the hero was off screen for the boom)
+					if (now - blast_at < BLAST_TOTAL_MS && phase === 'boom') {
+						paintCanvas(now, false);
+						raf = heroVisible ? requestAnimationFrame(tick) : 0;
+					} else {
+						endBlast();
+						raf = 0;
 					}
-					canvasMode = false;
-					canvasActive = false;
-					painter?.clear();
+					return;
 				}
+				// the canvas never took over: release the tiles to the CSS blast
+				// (clear the inline `animation: none`) and stop the loop
 				const blasting = warpRef?.children;
 				if (blasting) {
 					for (let i = 0; i < blasting.length; i++) {
@@ -859,7 +918,7 @@
 		}
 
 		function pump() {
-			if (raf || phase === 'boom' || phase === 'aftermath') return;
+			if (raf || (!canvasMode && (phase === 'boom' || phase === 'aftermath'))) return;
 			lastT = performance.now();
 			raf = requestAnimationFrame(tick);
 		}
@@ -951,8 +1010,11 @@
 						clearTimeout(parkTimer);
 						if (heroParked) {
 							heroParked = false;
-							painter?.unpark();
-							for (const s of stars) painter?.request(s.src, s.ar);
+							// after the blast there is no field to come back to
+							if (phase !== 'boom' && phase !== 'aftermath') {
+								painter?.unpark();
+								for (const s of stars) painter?.request(s.src, s.ar);
+							}
 						}
 						// re-entering: drop any scroll banked while away, resume
 						measure();
@@ -968,6 +1030,10 @@
 						clearTimeout(parkTimer);
 						parkTimer = window.setTimeout(() => {
 							if (heroVisible || !painter || heroParked) return;
+							if (phase === 'boom' || phase === 'aftermath') {
+								if (canvasMode) endBlast();
+								return;
+							}
 							// hand the field back to the DOM tiles first — they are
 							// what paints on re-entry until the sprites bake again
 							if (canvasMode) fallbackToDom();
@@ -1088,6 +1154,8 @@
 	type Phase = 'idle' | 'awake' | 'pumping' | 'boom' | 'aftermath';
 
 	let phase = $state<Phase>('idle');
+	/** the last beat before the boom */
+	let bracing = $state(false);
 	let pumpCount = $state(0);
 	// which stroke is in flight (1–4); 0 between beats. The mascot re-keys its
 	// rig whenever this changes, so each stroke replays a hand-timed curve
@@ -1557,12 +1625,14 @@
 		// into its alarm beat — the anticipation for the flee. The readout is
 		// already sitting on 100 % and stays there for the whole beat.
 		pumpStroke = 0;
+		bracing = true;
 		await sleep(900);
 
 		phase = 'boom';
 		explosionTick++;
 		await sleep(1500);
 
+		bracing = false;
 		phase = 'aftermath';
 	}
 
@@ -1743,27 +1813,26 @@
 	}
 </script>
 
-<div
-	class="hero-pin"
-	class:unpinned={phase === 'boom' || phase === 'aftermath'}
-	bind:this={pinRef}>
+<div class="hero-pin" class:unpinned={phase === 'aftermath'} bind:this={pinRef}>
 	<section
 		class="hero"
 		id="hero"
 		data-section
 		data-section-label="Delivering Delight"
 		data-section-year={currentYear}
+		class:bracing
 		class:shake={phase === 'boom'}
 		class:low-fx={lowFx}
 		data-phase={phase}>
 		<div
 			class="starfield"
-			class:scattering={phase === 'boom' || phase === 'aftermath'}
+			class:scattering={(phase === 'boom' || phase === 'aftermath') && !canvasActive}
 			aria-hidden="true">
 			<!-- `!canvasFading`: the DOM field stays up under the canvas's fade-in -->
 			<div
 				class="star-warp"
 				class:ghost={canvasActive && !canvasFading}
+				class:done={canvas_blast || phase === 'aftermath'}
 				bind:this={warpRef}>
 				{#each stars as star, i (star.id)}
 					<img
@@ -1789,9 +1858,9 @@
 				{/each}
 			</div>
 			<!-- the canvas the warp loop paints once its sprites are ready; the
-			     DOM field above goes `ghost` (visibility, not display — the
-			     boom blast needs its layout intact) the same frame, or, at rest,
-			     once the canvas has faded in (`fading`) over it -->
+			     DOM field above goes `ghost` the same frame, or, at rest, once the
+			     canvas has faded in (`fading`) over it. The boom blast is thrown
+			     from this canvas too -->
 			<canvas
 				class="warp-canvas"
 				class:on={canvasActive}
@@ -1806,6 +1875,7 @@
 			<div
 				class="hero-inner before"
 				class:staged={phase === 'awake' || phase === 'pumping'}
+				class:bracing={bracing || phase === 'boom'}
 				class:exploding={phase === 'boom'}
 				bind:this={beforeRef}>
 				<div class="badge" data-frag>
@@ -1986,7 +2056,11 @@
 		<!-- `phase` lets the explosion allocate its canvas a beat early and
 		     drop it again -->
 		{#if ExplosionComp}
-			<ExplosionComp trigger={explosionTick} origin={{ x: 0.5, y: 0.62 }} {phase} />
+			<ExplosionComp
+				trigger={explosionTick}
+				origin={{ x: 0.5, y: 0.62 }}
+				{phase}
+				{bracing} />
 		{/if}
 
 		<!-- AFTERMATH: shown after the dust settles -->
@@ -2106,9 +2180,14 @@
 	   to be felt before the page moves on to the next section. */
 	.hero-pin {
 		min-height: calc(100svh + var(--pin-scroll, 650px));
+		/* Bounds the camera shake. Without a clip that stays still, the browser
+		   has to assume the shaking hero can cover the whole page, and re-layers
+		   and redraws everything below it on the boom frame. */
+		overflow: clip;
 	}
-	/* Once the button is pushed, release the pin so the (taller) aftermath
-	   content scrolls freely instead of being trapped behind the fold. */
+	/* Release the pin so the (taller) aftermath content scrolls freely instead
+	   of being trapped behind the fold. Not before the aftermath: it moves the
+	   rest of the page up, and the boom has no frame to spare for that. */
 	.hero-pin.unpinned {
 		min-height: 0;
 	}
@@ -2126,6 +2205,12 @@
 		overflow: hidden;
 		isolation: isolate;
 		color: #fff;
+	}
+	/* The held breath before the boom: what is about to fly gets its layer now,
+	   while nothing is moving fast, instead of all at once on the boom frame. */
+	.hero.bracing,
+	.before.bracing [data-frag] {
+		will-change: transform;
 	}
 	/* camera shake on boom */
 	.hero.shake {
@@ -2285,6 +2370,9 @@
 	.star-warp.ghost {
 		visibility: hidden;
 	}
+	.star-warp.done {
+		display: none;
+	}
 
 	/* ---- ADAPTIVE LOW-FX MODE ----
 	   Flipped on by the warp loop when the device keeps missing frames (and
@@ -2380,6 +2468,8 @@
 			radial-gradient(circle at 20% 30%, rgba(108, 99, 255, 0.18), transparent 55%),
 			radial-gradient(circle at 80% 70%, rgba(0, 244, 195, 0.16), transparent 55%);
 		pointer-events: none;
+		/* keeps its own layer when the field's canvas goes away mid-boom */
+		will-change: transform;
 	}
 
 	.hero-inner {
@@ -3075,11 +3165,12 @@
 		--fr: 26deg;
 		animation-delay: 120ms;
 	}
+	/* No blur on the way out: a blur that grows over time makes the browser
+	   build a new shader at every size, and each one stalled the boom. */
 	@keyframes frag-fly {
 		0% {
 			transform: translate(0, 0) rotate(0) scale(1);
 			opacity: 1;
-			filter: blur(0);
 		}
 		20% {
 			transform: translate(0, -8px) rotate(0) scale(1.05);
@@ -3088,7 +3179,6 @@
 		100% {
 			transform: translate(var(--fx, 0), var(--fy, 0)) rotate(var(--fr, 0)) scale(0.6);
 			opacity: 0;
-			filter: blur(4px);
 		}
 	}
 

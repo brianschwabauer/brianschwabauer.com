@@ -9,8 +9,8 @@
 // Painted into one canvas, a frame is a few pre-baked blits per tile with a
 // transform and an alpha: no layers, no style recalc, no raster invalidation,
 // no preserve-3d sorting. The DOM field stays in the markup for SSR first
-// paint, reduced motion, the boom blast, and as the fallback this module's
-// failure path returns to.
+// paint, reduced motion, and as the fallback this module's failure path
+// returns to.
 //
 // WHAT IS BAKED VS. WHAT IS LIVE. Rounded corners, the teal glow and the drop
 // shadow are baked ONCE (they are the expensive-at-raster parts); position,

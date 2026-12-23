@@ -5,11 +5,14 @@
 		trigger = 0,
 		origin = { x: 0.5, y: 0.45 },
 		phase = 'idle',
+		bracing = false,
 	}: {
 		trigger?: number;
 		origin?: { x: number; y: number };
 		/** the hero's phase, so the canvas is allocated a beat before the boom */
 		phase?: string;
+		/** the held breath right before the boom, when the flash is drawn */
+		bracing?: boolean;
 	} = $props();
 
 	let canvas = $state<HTMLCanvasElement | null>(null);
@@ -455,7 +458,7 @@
      flee for its first ~400ms — an exit nobody could see. A blast should
      silhouette a character, not erase him. -->
 <div class="layer behind" class:live aria-hidden="true">
-	<div class="flash" class:on={flashing}></div>
+	<div class="flash" class:primed={bracing} class:on={flashing}></div>
 </div>
 <div class="layer front" class:live aria-hidden="true">
 	<canvas bind:this={canvas}></canvas>
@@ -493,8 +496,12 @@
 			transparent 56%
 		);
 		opacity: 0;
-		mix-blend-mode: screen;
 		transition: opacity 220ms ease-out;
+	}
+	/* Too faint to see, but not 0: the browser skips drawing what is fully
+	   transparent, and would do it on the boom frame instead. */
+	.flash.primed {
+		opacity: 0.003;
 	}
 	.flash.on {
 		opacity: 1;
