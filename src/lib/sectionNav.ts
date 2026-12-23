@@ -46,6 +46,19 @@ export function sectionScrollTop(el: HTMLElement, headerOffset = 80) {
 }
 
 /**
+ * How far the page is scrolled past the top of `el`. This is what the restores
+ * remember. It is measured from the section's own box and not from its
+ * `data-scroll-anchor`: the anchor sits in a `Reveal`, which holds it 60px lower
+ * until it has been on screen, and after a restore deep in a chapter it hasn't.
+ */
+export function scrolledInto(el: HTMLElement) {
+	return -el.getBoundingClientRect().top;
+}
+
+/** Ends the `scrollToSection` that is running, if any. */
+let endCurrent: (() => void) | null = null;
+
+/**
  * Scroll so `el`'s opening lands just below the fixed header, re-correcting
  * every frame until the target's document position stabilises, then resolve.
  *
@@ -59,11 +72,14 @@ export function sectionScrollTop(el: HTMLElement, headerOffset = 80) {
  * first frame and real by the time we arrive. Cancels on user
  * wheel/touch/keydown/pointerdown so a deliberate scroll always wins.
  *
- * `opts.within` lands the jump that many pixels *into* the section instead of
- * at its opening — the load-time restore uses it to put the reader back on the
- * exact line they left, not just the right chapter.
+ * `opts.within` lands that many pixels below the section's own top instead of
+ * at its opening (see `scrolledInto`) — the restores (on load, and on Back) use it to put the
+ * reader back on the exact line they left, not just the right chapter. The
+ * section is laid out for real while that runs: a spot deep in a chapter is
+ * past the end of its placeholder, so the page would land beyond the chapter
+ * and never render it.
  *
- * `opts.pin` is for the load-time restore: instead of resolving once the
+ * `opts.pin` is for the restores: instead of resolving once the
  * position holds for a few frames, keep holding the target for ~10s (600
  * frames). On a fresh load "stable for 3 frames" is a lie — every lazy section
  * chunk that lands above the target re-shifts the page seconds after the first
@@ -71,33 +87,46 @@ export function sectionScrollTop(el: HTMLElement, headerOffset = 80) {
  * bug. A pinned jump only issues a scrollTo when the position actually drifts,
  * so the long tail costs one geometry read per frame, and any user input ends
  * it instantly.
+ *
+ * A new call ends the one before it, so two targets never fight over the page.
  */
 export function scrollToSection(
 	el: HTMLElement,
 	headerOffset = 80,
 	opts: { within?: number; pin?: boolean } = {},
 ): Promise<void> {
-	const { within = 0, pin = false } = opts;
+	const { within, pin = false } = opts;
+	const exact = within !== undefined;
+	endCurrent?.();
 	return new Promise((resolve) => {
 		let last_top = NaN;
 		let stable = 0;
 		let frames = 0;
 		let cancelled = false;
+		let ended = false;
 		const cancel = () => (cancelled = true);
+		if (exact) el.style.contentVisibility = 'visible';
 		window.addEventListener('wheel', cancel, { passive: true, once: true });
 		window.addEventListener('touchstart', cancel, { passive: true, once: true });
 		window.addEventListener('keydown', cancel, { once: true });
 		window.addEventListener('pointerdown', cancel, { passive: true, once: true });
 		const cleanup = () => {
+			if (ended) return;
+			ended = true;
 			window.removeEventListener('wheel', cancel);
 			window.removeEventListener('touchstart', cancel);
 			window.removeEventListener('keydown', cancel);
 			window.removeEventListener('pointerdown', cancel);
+			if (exact) el.style.contentVisibility = '';
+			if (endCurrent === cleanup) endCurrent = null;
 			resolve();
 		};
+		endCurrent = cleanup;
 		const step = () => {
-			if (cancelled) return cleanup();
-			const top = Math.max(0, sectionScrollTop(el, headerOffset) + within);
+			if (cancelled || ended) return cleanup();
+			const top = exact
+				? Math.max(0, window.scrollY - scrolledInto(el) + within)
+				: sectionScrollTop(el, headerOffset);
 			if (Math.abs(window.scrollY - top) > 1) window.scrollTo({ top });
 			stable = Math.abs(top - last_top) < 1 ? stable + 1 : 0;
 			last_top = top;
@@ -117,7 +146,7 @@ export function scrollToSection(
 
 /**
  * Per-tab memory of where on the home page the reader is: the active section
- * and how many pixels past its jump-landing point they've scrolled. Saved
+ * and how many pixels past its top they've scrolled. Saved
  * (debounced) by the scroll spy, read back by the load-time restore so a
  * refresh reopens the page on the exact line, not just the right section.
  *
@@ -132,7 +161,7 @@ const SCROLL_STATE_KEY = 'home-scroll';
 export function saveScrollState(id: string) {
 	const el = document.getElementById(id);
 	if (!el) return;
-	const within = Math.round(window.scrollY - sectionScrollTop(el));
+	const within = Math.round(scrolledInto(el));
 	try {
 		sessionStorage.setItem(
 			`${SCROLL_STATE_KEY}:${location.pathname}`,
@@ -144,23 +173,23 @@ export function saveScrollState(id: string) {
 }
 
 /**
- * The saved within-section offset for `id`, or 0 when it shouldn't apply.
+ * The saved within-section offset for `id`, or undefined when it shouldn't apply.
  * Only reloads and back/forward navigations restore the exact spot; following
  * a fresh link to `/#section` should land at the section's opening even if an
  * earlier visit in this tab left a saved offset for it.
  */
-export function savedScrollWithin(id: string): number {
+export function savedScrollWithin(id: string): number | undefined {
 	try {
 		const nav = performance.getEntriesByType('navigation')[0] as
 			| PerformanceNavigationTiming
 			| undefined;
-		if (nav && nav.type !== 'reload' && nav.type !== 'back_forward') return 0;
+		if (nav && nav.type !== 'reload' && nav.type !== 'back_forward') return;
 		const saved = JSON.parse(
 			sessionStorage.getItem(`${SCROLL_STATE_KEY}:${location.pathname}`) ?? 'null',
 		);
-		return saved && saved.id === id ? Number(saved.within) || 0 : 0;
+		return saved && saved.id === id ? Number(saved.within) || 0 : undefined;
 	} catch {
-		return 0;
+		return;
 	}
 }
 

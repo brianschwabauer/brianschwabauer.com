@@ -98,8 +98,9 @@
 				if (!/^[\w-]+$/.test(id) || !document.getElementById(id)) return;
 
 				// Restore the exact spot within the section on reload/back-forward;
-				// a fresh link arrival lands at the section's opening instead.
-				var within = 0;
+				// a fresh link arrival lands at the section's opening instead. The offset
+				// counts from the section's own top (scrolledInto in sectionNav.ts).
+				var within = null;
 				try {
 					var nav = performance.getEntriesByType('navigation')[0];
 					if (!nav || nav.type === 'reload' || nav.type === 'back_forward') {
@@ -219,6 +220,9 @@
 				function target() {
 					var el = document.getElementById(id);
 					if (!el) return null;
+					if (within !== null) {
+						return Math.max(0, el.getBoundingClientRect().top + window.scrollY + within);
+					}
 					var laidOut =
 						typeof el.checkVisibility !== 'function' ||
 						el.checkVisibility({ contentVisibilityAuto: true });
@@ -228,7 +232,7 @@
 						? parseFloat(getComputedStyle(anchor).scrollMarginTop) || 0
 						: 0;
 					var top = box.getBoundingClientRect().top + window.scrollY - 80 - gap;
-					return Math.max(0, Math.max(0, top) + within);
+					return Math.max(0, top);
 				}
 
 				var frames = 0;

@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
+	import { afterNavigate, snapshot } from '$app/navigation';
 	import { page } from '$app/state';
 	import {
 		savedScrollWithin,
 		saveScrollState,
+		scrolledInto,
 		scrollToSection,
 		sectionScrollTop,
 		setSectionHash,
@@ -57,15 +59,58 @@
 	/** Hash value for a stop id — null (cleared) for the first/top section. */
 	const hashFor = (id: string) => (id === stops[0]?.id ? null : id);
 
+	/** Only the newest programmatic scroll may clear `jumping`: it ends any other. */
+	let scroll_run = 0;
+
+	async function scrollTo(
+		el: HTMLElement,
+		id: string,
+		opts?: { within?: number; pin?: boolean },
+	) {
+		const run = ++scroll_run;
+		activeId = id;
+		jumping = true;
+		await scrollToSection(el, 80, opts);
+		if (run === scroll_run) jumping = false;
+	}
+
 	async function jump(id: string) {
 		const el = document.getElementById(id);
 		if (!el) return;
-		activeId = id;
-		jumping = true;
 		setSectionHash(hashFor(id));
-		await scrollToSection(el);
-		jumping = false;
+		await scrollTo(el, id);
 	}
+
+	/*
+	 * Coming back with Back/Forward from another page of the site. SvelteKit puts
+	 * the old pixel position back, but the chapters have just been mounted again
+	 * at placeholder heights, so those pixels are somewhere else in the story.
+	 * And the URL can't say where: the section hash is a shallow write, which the
+	 * router leaves out of `page.url` when it returns to the entry. So each
+	 * history entry remembers the chapter and how far into it the reader was.
+	 *
+	 * Snapshots are also handed back when a lightbox closes, where the page hasn't
+	 * moved, and on a reload, which the load-time restore in onMount handles. So
+	 * only a real return from another page acts on them.
+	 */
+	let returning = false;
+	afterNavigate((navigation) => {
+		// Not `navigation.shallow`: that is set here too, since the hash write made
+		// the entry a shallow one. In-page Back never gets to this callback.
+		returning = navigation.type === 'popstate';
+	});
+	snapshot({
+		id: 'story-scroll',
+		capture: () => {
+			const el = document.getElementById(activeId);
+			return el && { id: activeId, within: scrolledInto(el) };
+		},
+		restore: (spot) => {
+			const el = returning && spot ? document.getElementById(spot.id) : null;
+			returning = false;
+			if (el && spot) void scrollTo(el, spot.id, { within: spot.within, pin: true });
+		},
+	});
 
 	/**
 	 * Drag the rail like a transport scrubber: the page follows the pointer
@@ -276,12 +321,10 @@
 				: null;
 		(window as { __hashPinStop?: () => void }).__hashPinStop?.();
 		if (restore_el) {
-			activeId = hashId;
-			jumping = true;
-			scrollToSection(restore_el, 80, {
+			void scrollTo(restore_el, hashId, {
 				within: savedScrollWithin(hashId),
 				pin: true,
-			}).then(() => (jumping = false));
+			});
 		}
 
 		// Editing the hash on an already-loaded page (address bar, an in-page
