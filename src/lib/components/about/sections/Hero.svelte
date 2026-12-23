@@ -819,7 +819,11 @@
 			}
 			if (canvasMode) {
 				if (painter?.failed) fallbackToDom();
-				else paintCanvas(now, advance === 0);
+				// Behind the show the field is backdrop: 60 frames a second at most,
+				// and its animated clips hold still (decoding them is a big part of
+				// a phone's frame). The mascot gets the time instead.
+				else if (phase === 'idle' || advance > 0 || now - painted_at > 10)
+					paintCanvas(now, advance === 0 && phase === 'idle');
 			}
 
 			// while the canvas fades in, the DOM field underneath keeps moving
@@ -1732,11 +1736,8 @@
 					if (d !== bridge_d) bridge_d = d;
 				}
 			}
-			frame = requestAnimationFrame(tick);
 		};
-		tick();
-		return () => cancelAnimationFrame(frame);
-	});
+	}
 
 	// ---- contact form ------------------------------------------------------
 	// One record so <Form> has a single data object to validate and submit over.
