@@ -292,6 +292,9 @@
 		letters;
 		untrack(() => {
 			if (!container || !showing) {
+				// Out of sight, a board still flipping is restyled on every frame of
+				// the scroll. It starts over from blank when it comes back anyway.
+				if (was_visible) clearBoard();
 				was_visible = showing;
 				return;
 			}

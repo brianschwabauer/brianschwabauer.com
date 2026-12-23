@@ -97,8 +97,13 @@
 			const w = el.getBoundingClientRect().width;
 			if (w > 0) unit = w + GAP;
 		};
-		measure();
-		if (typeof ResizeObserver === 'undefined') return;
+		// The observer's first delivery is the first measurement: it comes before
+		// paint, and only once the section is laid out. Measuring here would lay
+		// out a skipped section.
+		if (typeof ResizeObserver === 'undefined') {
+			measure();
+			return;
+		}
 		const ro = new ResizeObserver(measure);
 		ro.observe(el);
 		return () => ro.disconnect();

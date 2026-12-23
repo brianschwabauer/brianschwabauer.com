@@ -283,11 +283,10 @@
 	}
 
 	/*
-	 * Measure now, and again on anything that could change it. The synchronous
-	 * first read matters: a `ResizeObserver` is the right instrument for this, but
-	 * it delivers on the rendering steps, and nothing at all is drawn until a size
-	 * arrives — so a delayed or dropped first delivery is an empty frame rather
-	 * than a slightly stale one. Belt and braces, and all three paths are idempotent.
+	 * Measure on anything that could change the size. The observer's first
+	 * delivery is also the first measurement: it comes before the frame paints,
+	 * and only once the section is laid out — a read here would force the layout
+	 * of a section the browser is skipping.
 	 */
 	$effect(() => {
 		const el = canvas;
@@ -298,9 +297,9 @@
 				box = { w: Math.round(r.width), h: Math.round(r.height) };
 			}
 		};
-		measure();
-		window.addEventListener('resize', measure);
 		const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+		if (!ro) measure();
+		window.addEventListener('resize', measure);
 		ro?.observe(el);
 		return () => {
 			window.removeEventListener('resize', measure);

@@ -572,7 +572,6 @@
 			if (h > 0)
 				bands = Math.min(4, Math.max(1, Math.round(h / Math.max(1, window.innerHeight))));
 		};
-		measure_bands();
 
 		// Neither the twinkle nor the parallax survives reduced motion — the
 		// field is still there, just held. It is still redrawn when the window
@@ -595,7 +594,9 @@
 		});
 
 		// A resize changes the band count and the window's size: measure, then
-		// ask the scroll frame for a fresh rect to draw against.
+		// ask the scroll frame for a fresh rect to draw against. The observer's
+		// first delivery is also the first measurement — it comes before paint,
+		// and only once the section is actually laid out.
 		const ro = new ResizeObserver(() => {
 			measure_bands();
 			requestScrollFrame();

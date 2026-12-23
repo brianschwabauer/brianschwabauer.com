@@ -6,6 +6,7 @@
 		av1VideoSupported,
 	} from '../media-variants';
 	import { governorActive, scheduleGovernorPass } from '../clip-governor';
+	import { observeShared } from './sharedObserver';
 
 	let {
 		src,
@@ -148,37 +149,24 @@
 		// Roughly Chrome's own lazy threshold, so this stays lazy loading — it only
 		// takes over deciding *when* the fetch starts.
 		const NEAR = 600;
-		// Already on screen at mount — which is the whole reason this exists, since
-		// that is the case the browser misses. Checked synchronously rather than
-		// left to the observer: the first observer callback needs a frame, and a
-		// section that mounts in view may not get one until the user moves. A zero
-		// rect means an ancestor content-visibility subtree is currently skipped
-		// and there is no layout to measure — leave that to the observer.
-		const rect = box.getBoundingClientRect();
-		if (
-			rect.width > 0 &&
-			rect.height > 0 &&
-			rect.bottom > -NEAR &&
-			rect.top < window.innerHeight + NEAR
-		) {
+		// Whether the frame is already on screen is the observer's to say too: its
+		// first callback comes with the next frame. Measuring here instead would
+		// make the browser lay out the whole skipped section around the frame, once
+		// per image on the page.
+		if (typeof IntersectionObserver === 'undefined') {
 			promote();
+			return;
 		}
-		if (typeof IntersectionObserver === 'undefined') return;
-		const obs = new IntersectionObserver(
-			(entries) => {
-				// Safety net for a missed load event: the image may already be done.
-				if (img.complete && img.naturalWidth > 0) {
-					loaded = true;
-					obs.disconnect();
-					return;
-				}
-				if (!entries.some((entry) => entry.isIntersecting)) return;
-				promote();
-			},
-			{ rootMargin: `${NEAR}px 0px` },
-		);
-		obs.observe(box);
-		return () => obs.disconnect();
+		const stop = observeShared(box, `${NEAR}px 0px`, (entry) => {
+			// Safety net for a missed load event: the image may already be done.
+			if (img.complete && img.naturalWidth > 0) {
+				loaded = true;
+				stop();
+				return;
+			}
+			if (entry.isIntersecting) promote();
+		});
+		return stop;
 	});
 
 	/*
@@ -211,30 +199,16 @@
 			vid.play().catch(() => {});
 		};
 		const NEAR = 600;
-		const rect = box.getBoundingClientRect();
-		if (
-			rect.width > 0 &&
-			rect.height > 0 &&
-			rect.bottom > -NEAR &&
-			rect.top < window.innerHeight + NEAR
-		) {
-			start();
-			return;
-		}
 		if (typeof IntersectionObserver === 'undefined') {
 			start();
 			return;
 		}
-		const obs = new IntersectionObserver(
-			(entries) => {
-				if (!entries.some((entry) => entry.isIntersecting)) return;
-				start();
-				obs.disconnect();
-			},
-			{ rootMargin: `${NEAR}px 0px` },
-		);
-		obs.observe(box);
-		return () => obs.disconnect();
+		const stop = observeShared(box, `${NEAR}px 0px`, (entry) => {
+			if (!entry.isIntersecting) return;
+			start();
+			stop();
+		});
+		return stop;
 	});
 </script>
 

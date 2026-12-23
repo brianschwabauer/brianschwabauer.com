@@ -23,21 +23,15 @@
  * phase, so a callback that writes styles can't force another subscriber's
  * read — on this bus or any other — into a fresh layout.
  */
-import {
-	onScrollFrame,
-	readScrollFrame,
-	requestScrollFrame,
-	type ScrollFrame,
-} from '#lib/scrollFrame.ts';
+import { onScrollFrame, requestScrollFrame, type ScrollFrame } from '#lib/scrollFrame.ts';
 
 /**
  * Why the callback is running: `scroll` is the shared per-frame loop, `enter`
- * is the IntersectionObserver re-admitting the element to that loop, `init` is
- * the one synchronous call at subscribe time. Most subscribers only care about
- * the rect; `enter` exists for the ones that need to know "you may have been
+ * is the IntersectionObserver admitting the element to that loop (its first
+ * call included). Most subscribers only care about the rect; `enter` exists for the ones that need to know "you may have been
  * skipped/rastered-out since I last ran" — see YearMark's repaint nudge.
  */
-export type ProgressReason = 'init' | 'enter' | 'scroll';
+export type ProgressReason = 'enter' | 'scroll';
 
 type ProgressCallback = (
 	rect: DOMRect,
@@ -118,10 +112,18 @@ function teardown() {
 /**
  * Subscribe `el` to the shared scroll loop. `callback` runs with the element's
  * fresh rect and the frame at most once per frame while the element is within
- * 25% of the viewport, once immediately on subscribe, and once each time it
- * re-enters. One subscription per element — subscribing the same element
- * again replaces the previous callback. Returns an unsubscribe. SSR-safe
- * (no-op on the server).
+ * 25% of the viewport, and once each time it enters that range — on the first
+ * frame after subscribing if it is already there.
+ *
+ * Nothing is measured at subscribe time, on purpose. Most subscribers mount in
+ * a `content-visibility: auto` section that is far off screen, and a rect read
+ * inside one makes the browser lay out the whole section it was skipping. Done
+ * once per element while the page hydrates, that was a second of blocked main
+ * thread on a phone, for elements nobody could see. Until an element comes
+ * near, its state is simply whatever it was initialized to.
+ *
+ * One subscription per element — subscribing the same element again replaces
+ * the previous callback. Returns an unsubscribe. SSR-safe (no-op on the server).
  */
 export function onScrollProgress(el: Element, callback: ProgressCallback): () => void {
 	if (typeof window === 'undefined') return () => {};
@@ -129,9 +131,8 @@ export function onScrollProgress(el: Element, callback: ProgressCallback): () =>
 	// Fail open: without IO the subscriber is simply always "visible".
 	const sub: Subscriber = { callback, visible: io === null, entered: false };
 	subscribers.set(el, sub);
-	io?.observe(el);
-	// Initial run, so state is correct before the first scroll.
-	callback(el.getBoundingClientRect(), 'init', readScrollFrame());
+	if (io) io.observe(el);
+	else requestScrollFrame();
 	return () => {
 		subscribers.delete(el);
 		io?.unobserve(el);

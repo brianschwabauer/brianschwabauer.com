@@ -385,7 +385,6 @@
 		background: linear-gradient(180deg, #00f2c3, #00a893);
 		border-radius: 2px;
 		transform-origin: top;
-		transition: transform 80ms linear;
 	}
 	ul {
 		list-style: none;

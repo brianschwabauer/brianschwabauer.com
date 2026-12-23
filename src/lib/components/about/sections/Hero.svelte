@@ -286,6 +286,16 @@
 		let fxLong = 0;
 		let fxWarmup = true;
 
+		/** Each tile's CSS drift, held from the first tick on. `getAnimations()`
+		 *  makes the browser bring the page's style up to date first, and this is
+		 *  asked every frame while the DOM field is up; reading the timing off an
+		 *  effect already in hand does not. */
+		const drift_effect: (AnimationEffect | null)[] = [];
+		function driftProgress(i: number): number | undefined {
+			const progress = drift_effect[i]?.getComputedTiming().progress;
+			return typeof progress === 'number' ? progress : undefined;
+		}
+
 		// tiles still on their CSS drift when the at-rest fade began — the DOM
 		// loop leaves them to it until the fade is over
 		const held: boolean[] = Array.from({ length: STAR_COUNT }, () => false);
@@ -380,8 +390,7 @@
 				const el = tiles[i] as HTMLElement | undefined;
 				if (!el) continue;
 				if (!owned[i]) {
-					const prog = el.getAnimations()[0]?.effect?.getComputedTiming()?.progress;
-					if (typeof prog === 'number') u[i] = prog;
+					u[i] = driftProgress(i) ?? u[i];
 					owned[i] = true;
 					// left on its CSS drift until the fade ends
 					if (fade) held[i] = true;
@@ -592,8 +601,8 @@
 				for (let i = 0; tiles && i < stars.length; i++) {
 					const el = tiles[i] as HTMLElement | undefined;
 					if (!el) continue;
-					const prog = el.getAnimations()[0]?.effect?.getComputedTiming()?.progress;
-					if (typeof prog === 'number') u[i] = prog;
+					drift_effect[i] = el.getAnimations()[0]?.effect ?? null;
+					u[i] = driftProgress(i) ?? u[i];
 				}
 				lastT = now;
 			}
@@ -649,9 +658,7 @@
 					// a claim made outside the window — the exact jump this is all
 					// for. Only the tiles near the end pay for the re-read.
 					if (u[i] >= 0.9) {
-						const el = warpRef?.children[i] as HTMLElement | undefined;
-						const prog = el?.getAnimations()[0]?.effect?.getComputedTiming()?.progress;
-						if (typeof prog === 'number') u[i] = prog;
+						u[i] = driftProgress(i) ?? u[i];
 					}
 					if (u[i] >= 0.99 || advance > 0) owned[i] = true;
 				}

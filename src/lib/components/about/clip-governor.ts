@@ -42,12 +42,15 @@
  *
  * Nothing measures the whole page. One IntersectionObserver with a generous
  * margin (NEAR_MARGIN) keeps the set of governed clips near the viewport, and a
- * pass — rAF-throttled, scheduled by scroll, resize, observer callbacks and
- * `scheduleGovernorPass()` — only measures that set. A clip leaving the set
+ * pass — run on the shared scroll frame, so on scroll, resize, observer callbacks
+ * and `scheduleGovernorPass()` — only measures that set. A clip leaving the set
  * (too far away, or clipped out of view by an overflow ancestor such as a film
  * reel's strip) gets the held treatment straight from the observer callback.
  * The MutationObserver only reacts to governed media added or removed outside
- * the hero. There is no polling interval.
+ * the hero, and to a chapter going live. There is no polling interval.
+ *
+ * A server-rendered chapter that has not hydrated yet (`ChapterIsland`) is left
+ * alone: a frozen-frame canvas in its markup would break its hydration.
  *
  * The overlay draw is allowed on a tainted canvas (cross-origin CDN images
  * taint it, but only readback is blocked, not display), so no crossorigin
@@ -57,6 +60,7 @@
  * the warp loop owns, and the canvas painter already does its own frame
  * stepping and triage.
  */
+import { onScrollFrame, requestScrollFrame, type ScrollFrame } from '#lib/scrollFrame.ts';
 import { ANIMATED_CLIPS } from './animated-clips';
 
 /**
@@ -162,7 +166,7 @@ function clipName(src: string): string {
 }
 
 function isGovernable(img: HTMLImageElement): boolean {
-	return ANIMATED_CLIPS.has(clipName(img.src)) && !img.closest('#hero');
+	return ANIMATED_CLIPS.has(clipName(img.src));
 }
 
 function freeze(clip: Clip) {
@@ -304,7 +308,7 @@ export function governClips(root: HTMLElement) {
 					far(entry.target);
 				}
 			}
-			schedule();
+			requestScrollFrame();
 		},
 		{ rootMargin: NEAR_MARGIN },
 	);
@@ -312,13 +316,17 @@ export function governClips(root: HTMLElement) {
 	const isClipVideo = (el: HTMLVideoElement) =>
 		el.hasAttribute('data-clip') || el.classList.contains('thumbnail-video');
 
+	/** in the hero, or in server markup that still has to be hydrated */
+	const offLimits = (el: Element) =>
+		el.closest('#hero, [data-chapter]:not([data-live])') !== null;
+
 	/** start governing any clips in `node`; true if there were any */
 	function collect(node: Node): boolean {
 		if (!(node instanceof Element)) return false;
 		let found = false;
 		const imgs = node instanceof HTMLImageElement ? [node] : node.querySelectorAll('img');
 		for (const img of imgs) {
-			if (clips.has(img) || !isGovernable(img)) continue;
+			if (clips.has(img) || !isGovernable(img) || offLimits(img)) continue;
 			clips.set(img, { img, frozen: null });
 			io.observe(img);
 			found = true;
@@ -332,7 +340,7 @@ export function governClips(root: HTMLElement) {
 						'video[data-clip], video.thumbnail-video',
 					);
 		for (const vid of vids) {
-			if (videos.has(vid) || vid.closest('#hero')) continue;
+			if (videos.has(vid) || offLimits(vid)) continue;
 			videos.set(vid, { gone: false, release_timer: 0 });
 			io.observe(vid);
 			found = true;
@@ -372,17 +380,26 @@ export function governClips(root: HTMLElement) {
 		let changed = false;
 		for (const r of records) {
 			if (r.target instanceof Element && r.target.closest('#hero')) continue;
+			// a chapter just went live
+			if (r.type === 'attributes' && collect(r.target)) changed = true;
 			for (const n of r.removedNodes) if (forget(n)) changed = true;
 			for (const n of r.addedNodes) if (collect(n)) changed = true;
 		}
-		if (changed) schedule();
+		if (changed) requestScrollFrame();
 	});
-	mo.observe(root, { childList: true, subtree: true });
+	mo.observe(root, { childList: true, subtree: true, attributeFilter: ['data-live'] });
 
-	function pass() {
-		raf = 0;
-		const vh = window.innerHeight;
-		const vw = window.innerWidth;
+	// What the read phase found, for the write phase of the same frame. A pass is
+	// split this way because it runs on every scroll frame: measuring after
+	// another module has written forces the page's style and layout a second time.
+	let far_els: Element[] = [];
+	let near_imgs: { clip: Clip; dist: number }[] = [];
+	let near_vids: { el: HTMLVideoElement; state: VideoState; dist: number }[] = [];
+
+	function measurePass({ vh, vw }: ScrollFrame) {
+		far_els = [];
+		near_imgs = [];
+		near_vids = [];
 		const center = vh / 2;
 		// Capped devices: on screen means within NEAR vertically and inside the
 		// viewport horizontally. Fine pointers: the half-viewport rule on both
@@ -396,8 +413,6 @@ export function governClips(root: HTMLElement) {
 			rect.right < -mx ||
 			rect.left > vw + mx;
 
-		const near_imgs: { clip: Clip; dist: number }[] = [];
-		const near_vids: { el: HTMLVideoElement; state: VideoState; dist: number }[] = [];
 		for (const el of near) {
 			if (!el.isConnected) {
 				forget(el);
@@ -405,7 +420,7 @@ export function governClips(root: HTMLElement) {
 			}
 			const rect = el.getBoundingClientRect(); // hidden imgs keep their box
 			if (offscreen(rect)) {
-				far(el);
+				far_els.push(el);
 				continue;
 			}
 			const dist = Math.abs((rect.top + rect.bottom) / 2 - center);
@@ -417,7 +432,10 @@ export function governClips(root: HTMLElement) {
 			const state = el instanceof HTMLVideoElement ? videos.get(el) : undefined;
 			if (state) near_vids.push({ el: el as HTMLVideoElement, state, dist });
 		}
+	}
 
+	function applyPass() {
+		for (const el of far_els) far(el);
 		// Ranking only matters under a cap; uncapped, everything on screen plays.
 		if (capped) {
 			near_imgs.sort((a, b) => a.dist - b.dist);
@@ -450,23 +468,16 @@ export function governClips(root: HTMLElement) {
 		}
 	}
 
-	let raf = 0;
-	function schedule() {
-		if (!raf) raf = requestAnimationFrame(pass);
-	}
-	window.addEventListener('scroll', schedule, { passive: true });
-	window.addEventListener('resize', schedule);
-	schedule_pass = schedule;
-	schedule();
+	const unsubscribe = onScrollFrame({ read: measurePass, write: applyPass });
+	schedule_pass = requestScrollFrame;
+	requestScrollFrame();
 
 	return {
 		destroy() {
 			schedule_pass = null;
 			io.disconnect();
 			mo.disconnect();
-			window.removeEventListener('scroll', schedule);
-			window.removeEventListener('resize', schedule);
-			if (raf) cancelAnimationFrame(raf);
+			unsubscribe();
 			for (const clip of clips.values()) thaw(clip);
 			clips.clear();
 			for (const [el, state] of videos) {

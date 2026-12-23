@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { observeShared } from './sharedObserver';
 
 	type Variant = 'up' | 'down' | 'left' | 'right' | 'scale' | 'fade' | 'tilt' | 'blur';
 
@@ -9,7 +10,6 @@
 		delay = 0,
 		distance = 60,
 		once = true,
-		threshold = 0,
 		class: klass = '',
 	}: {
 		children: Snippet;
@@ -17,7 +17,6 @@
 		delay?: number;
 		distance?: number;
 		once?: boolean;
-		threshold?: number;
 		class?: string;
 	} = $props();
 
@@ -30,21 +29,15 @@
 			visible = true;
 			return;
 		}
-		const obs = new IntersectionObserver(
-			(entries) => {
-				for (const entry of entries) {
-					if (entry.isIntersecting) {
-						visible = true;
-						if (once) obs.disconnect();
-					} else if (!once) {
-						visible = false;
-					}
-				}
-			},
-			{ threshold, rootMargin: '0px 0px -10% 0px' },
-		);
-		obs.observe(el);
-		return () => obs.disconnect();
+		const stop = observeShared(el, '0px 0px -10% 0px', (entry) => {
+			if (entry.isIntersecting) {
+				visible = true;
+				if (once) stop();
+			} else if (!once) {
+				visible = false;
+			}
+		});
+		return stop;
 	});
 
 	function initial(v: Variant, d: number): string {
