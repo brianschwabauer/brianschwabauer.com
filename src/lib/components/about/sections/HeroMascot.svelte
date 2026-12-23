@@ -10,6 +10,7 @@
 		strokeMs = 800,
 		strokeKind = 'light',
 		buttonScale = 1,
+		solveHose,
 	}: {
 		phase?: Phase;
 		/** how many strokes have LANDED (0–4) — drives the acting escalation */
@@ -20,6 +21,9 @@
 		strokeMs?: number;
 		strokeKind?: Kind;
 		buttonScale?: number;
+		/** the hero's hose, solved in this rig's frame: measures when called and
+		 *  returns the write, so every read of a frame happens before any write */
+		solveHose?: () => (() => void) | undefined;
 	} = $props();
 
 	const on_stage = $derived(phase === 'awake' || phase === 'pumping' || phase === 'boom');
@@ -389,7 +393,9 @@
 		if (!limbs.length) return;
 		let frame = 0;
 		const tick = () => {
+			const drawHose = solveHose?.();
 			drawLimbs(limbs);
+			drawHose?.();
 			frame = requestAnimationFrame(tick);
 		};
 		// pause the solve while the hero is scrolled out of sight — the show

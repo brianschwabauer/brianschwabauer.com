@@ -1691,7 +1691,7 @@
 	 */
 	let nozzle_el = $state<HTMLElement | null>(null);
 	let stage_el = $state<HTMLElement | null>(null);
-	let bridge_d = $state('');
+	let bridge_el = $state<SVGSVGElement | null>(null);
 	/** how far in from the nozzle's left edge the hose actually plugs in */
 	const LINK_INSET = 12;
 	/**
@@ -1703,38 +1703,37 @@
 	 */
 	const MAX_BRIDGE_RISE = 260;
 
-	$effect(() => {
+	/**
+	 * One frame of the hose. The mascot calls this from its own solver, between
+	 * its reads and its writes: a loop of its own here made the browser work out
+	 * the same frame's style and layout twice. Measures now, returns the write.
+	 */
+	function solveHose(): (() => void) | undefined {
 		if (phase !== 'awake' && phase !== 'pumping') return;
-		const nozzle = nozzle_el;
-		const stage = stage_el;
-		if (!nozzle || !stage) return;
-		let frame = 0;
-		const tick = () => {
-			const end = stage.querySelector('.hose-end');
-			if (end) {
-				const n = nozzle.getBoundingClientRect();
-				const e = end.getBoundingClientRect();
-				const st = stage.getBoundingClientRect();
-				// both ends expressed in the stage's own box, so the <svg> can be a
-				// plain `inset: 0` overlay with no transform of its own
-				const px = n.left + LINK_INSET - st.left;
-				const py = n.top + n.height / 2 - st.top;
-				const ex = e.left + e.width / 2 - st.left;
-				const ey = e.top + e.height / 2 - st.top;
-				if (Math.abs(py - ey) <= MAX_BRIDGE_RISE) {
-					// handle length: 45 % of the run, but never more than 42 % of the
-					// horizontal span, or the two handles cross and the hose draws an S
-					const k = Math.min(
-						Math.hypot(px - ex, py - ey) * 0.45,
-						Math.abs(px - ex) * 0.42,
-					);
-					const d =
-						`M${ex.toFixed(1)} ${ey.toFixed(1)}` +
-						`C${(ex + k).toFixed(1)} ${(ey + k * 0.22).toFixed(1)},` +
-						`${(px - k).toFixed(1)} ${py.toFixed(1)},` +
-						`${px.toFixed(1)} ${py.toFixed(1)}`;
-					if (d !== bridge_d) bridge_d = d;
-				}
+		const bridge = bridge_el;
+		const end = stage_el?.querySelector('.hose-end');
+		if (!nozzle_el || !stage_el || !bridge || !end) return;
+		const n = nozzle_el.getBoundingClientRect();
+		const e = end.getBoundingClientRect();
+		const st = stage_el.getBoundingClientRect();
+		// both ends expressed in the stage's own box, so the <svg> can be a
+		// plain `inset: 0` overlay with no transform of its own
+		const px = n.left + LINK_INSET - st.left;
+		const py = n.top + n.height / 2 - st.top;
+		const ex = e.left + e.width / 2 - st.left;
+		const ey = e.top + e.height / 2 - st.top;
+		if (Math.abs(py - ey) > MAX_BRIDGE_RISE) return;
+		// handle length: 45 % of the run, but never more than 42 % of the
+		// horizontal span, or the two handles cross and the hose draws an S
+		const k = Math.min(Math.hypot(px - ex, py - ey) * 0.45, Math.abs(px - ex) * 0.42);
+		const d =
+			`M${ex.toFixed(1)} ${ey.toFixed(1)}` +
+			`C${(ex + k).toFixed(1)} ${(ey + k * 0.22).toFixed(1)},` +
+			`${(px - k).toFixed(1)} ${py.toFixed(1)},` +
+			`${px.toFixed(1)} ${py.toFixed(1)}`;
+		return () => {
+			for (const path of bridge.children) {
+				if (path.getAttribute('d') !== d) path.setAttribute('d', d);
 			}
 		};
 	}
@@ -2009,9 +2008,9 @@
 					     whole descent. It does not exist until he is standing on his mark.
 					     `.nozzle`'s opacity delay is the same 620 ms; keep them equal. -->
 					{#if hose_ready && (phase === 'awake' || phase === 'pumping')}
-						<svg class="hose-bridge" aria-hidden="true">
-							<path class="bridge-line" d={bridge_d} />
-							<path class="bridge-core" d={bridge_d} />
+						<svg class="hose-bridge" aria-hidden="true" bind:this={bridge_el}>
+							<path class="bridge-line" />
+							<path class="bridge-core" />
 						</svg>
 					{/if}
 
@@ -2048,7 +2047,8 @@
 							{pumpStroke}
 							{strokeMs}
 							{strokeKind}
-							{buttonScale} />
+							{buttonScale}
+							{solveHose} />
 					{/if}
 				</div>
 			</div>
