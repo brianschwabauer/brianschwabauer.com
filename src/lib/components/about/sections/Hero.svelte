@@ -3392,6 +3392,12 @@
 	:global(#hero[data-offscreen]) .cue-arrow::after {
 		animation-play-state: paused;
 	}
+	/* The arrow waits while the mascot performs: next to him, one more moving
+	   thing costs every frame far more than its size suggests. */
+	.hero:is([data-phase='awake'], [data-phase='pumping']) .cue-arrow,
+	.hero:is([data-phase='awake'], [data-phase='pumping']) .cue-arrow::after {
+		animation-play-state: paused;
+	}
 	@keyframes cue-bob {
 		0%,
 		100% {
