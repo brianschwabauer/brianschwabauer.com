@@ -303,8 +303,108 @@ const redirectHandle: Handle = async ({ event, resolve }) => {
 	return response;
 };
 
+/**
+ * The story pages' stylesheets that nothing on the first screen uses: the
+ * chapters below the hero, and components that only show up in those or in the
+ * browser. Named after their component, as Vite names the files. One that is
+ * missing here still works; it only holds up the first paint.
+ */
+const LATE_STYLES = [
+	'Animation',
+	'Button',
+	'College',
+	'Creed',
+	'DetailDialog',
+	'Festivals',
+	'Freelancer',
+	'Gallery',
+	'GreenScreen',
+	'HeroMascot',
+	'Input',
+	'ListItem',
+	'Now',
+	'Spunksters',
+];
+const LATE_STYLE_LINK = new RegExp(
+	`<link href="([^"]*/assets/(?:${LATE_STYLES.join('|')})\\.[^"/]+\\.css)" rel="stylesheet">`,
+	'g',
+);
+
+/** The two the first screen does use: the site's own and the story page's. */
+const FIRST_STYLE_LINK =
+	/<link href="([^"]*\/assets\/(?:0|StoryPage)\.[^"/]+\.css)" rel="stylesheet">/g;
+
+/** Stylesheets read for inlining, by path. The names carry a hash, so they never
+ *  go stale. Holds text, not promises: a Worker can't wait on another request's. */
+const stylesheets = new Map<string, string>();
+
+/** The text of one of our stylesheets, ready to go in a `<style>`. */
+async function readStylesheet(url: URL): Promise<string | undefined> {
+	const known = stylesheets.get(url.pathname);
+	if (known) return known;
+	try {
+		const res = await env.ASSETS.fetch(url);
+		if (!res.ok) return;
+		// Paths in the file are relative to the file, not to the page.
+		const css = (await res.text()).replace(
+			/url\((['"]?)(\.[^'")]+)\1\)/g,
+			(_, quote: string, path: string) =>
+				`url(${quote}${new URL(path, url).pathname}${quote})`,
+		);
+		stylesheets.set(url.pathname, css);
+		return css;
+	} catch {
+		// Not deployed with its files at hand: the page links to it instead.
+		return;
+	}
+}
+
+const LATE_STYLE_LOADED =
+	"this.media='all';document.querySelector('link[media=print]')||document.getElementById('late-chapters')?.remove()";
+const LATE_CHAPTERS =
+	'<style id="late-chapters">@media (scripting: enabled){[data-chapter]{visibility:hidden}}</style>';
+
+/**
+ * Lets the story pages paint as soon as the HTML is here. As links, their
+ * stylesheets came down alongside every script and font on the page, and the
+ * first paint waited for all of them.
+ *
+ * - What the first screen uses goes in the page itself. The link stays,
+ *   disabled, which is how SvelteKit tells Vite's loader that a sheet is
+ *   already here. If the file can't be read, the link is left as it was.
+ * - The rest load without blocking: a stylesheet for another medium doesn't
+ *   hold up the page, and is switched on when it arrives. Until the last of
+ *   them has, the chapters stay hidden, for whoever scrolls down that fast.
+ */
+const storyStylesHandle: Handle = ({ event, resolve }) => {
+	const { pathname } = event.url;
+	if (pathname !== '/' && pathname !== '/extended-cut') return resolve(event);
+	return resolve(event, {
+		transformPageChunk: async ({ html }) => {
+			for (const [link, href] of html.matchAll(FIRST_STYLE_LINK)) {
+				const css = await readStylesheet(new URL(href, event.url));
+				if (!css) continue;
+				html = html.replace(
+					link,
+					() =>
+						`<style>${css}</style><link href="${href}" rel="stylesheet" disabled media="(max-width: 0)">`,
+				);
+			}
+			const late = html.replace(
+				LATE_STYLE_LINK,
+				(link, href) =>
+					`<link href="${href}" rel="stylesheet" media="print" fetchpriority="high" onload="${LATE_STYLE_LOADED}" onerror="${LATE_STYLE_LOADED}"><noscript>${link}</noscript>`,
+			);
+			return late === html
+				? html
+				: late.replace('</head>', () => `${LATE_CHAPTERS}</head>`);
+		},
+	});
+};
+
 export const handle = sequence(
 	markdownHandle,
+	storyStylesHandle,
 	securityHeadersHandle,
 	authHandle,
 	sessionHandle,

@@ -16,6 +16,8 @@ declare module 'cloudflare:workers' {
 	} from '@cloudflare/workers-types';
 
 	export interface Env {
+		/** The deployed static files. */
+		ASSETS: Fetcher;
 		KV: KVNamespace;
 		R2: R2Bucket;
 		AI: Ai;
