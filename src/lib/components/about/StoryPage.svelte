@@ -1,3 +1,13 @@
+<script lang="ts" module>
+	let taken = false;
+	/** True once per document: is there server-rendered story markup to adopt? */
+	function takeServerChapters() {
+		const found = !taken && document.querySelector('[data-chapter]') !== null;
+		taken = true;
+		return found;
+	}
+</script>
+
 <script lang="ts">
 	// ---- eager: everything the first viewport needs -------------------------
 	// The hero (and the fixed chrome that frames the whole page) hydrates with
@@ -14,124 +24,86 @@
 	import RootNavDropdown from '#lib/components/layout/RootNavDropdown.svelte';
 	import GameModalHost from '#lib/components/games/GameModalHost.svelte';
 	import { governClips } from '#lib/components/about/clip-governor.ts';
+	import ChapterIsland from './ChapterIsland.svelte';
+	import { createChapterQueue } from './chapter-queue.ts';
 	import type { SeededField } from '#lib/components/about/starfield-build.ts';
 	import { setExtendedCut } from '#lib/components/about/extendedCut.ts';
 
 	// ---- lazy: every section below the first fold ---------------------------
-	// Each loader is awaited inside a <svelte:boundary failed={sectionFailed}> below. With the
-	// experimental async compiler (already on in svelte.config.js) the server
-	// AWAITS these during SSR and renders the full HTML — the crawler sees
-	// everything — while the client ships each section as its own chunk.
-	// During hydration Svelte leaves the server-rendered DOM in place until a
-	// chunk resolves, then hydrates over the very same nodes: no teardown, no
-	// flicker, no layout shift. SvelteKit also emits the CSS of SSR-executed
-	// dynamic imports as eager <link>s, so the HTML never paints unstyled.
-	//
-	// THREE RULES, all load-bearing:
-	// 1. NO `pending` snippet on these boundaries — with one, the SERVER
-	//    renders the pending snippet instead of the section and the SSR HTML
-	//    (and SEO) is gone.
-	// 2. Loaders stay stable arrows whose awaited promise is memoized, so the
-	//    awaited expression is referentially stable and never re-runs.
-	// 3. Hydration is STAGGERED: with 17 chunks resolving at once, Svelte
-	//    hydrates them in one burst of long tasks right as the visitor starts
-	//    their first scroll through the (eager, scroll-driven) Hero/Rewind.
-	//    The SSR DOM is already painted, so nothing visual waits on these —
-	//    each gated loader just takes its turn in an idle-callback queue.
-	//    SSR and hash deep-links bypass the queue: the server must await
-	//    everything inline, and the curtain lift wants every chunk ASAP.
-	const sectionGate = (() => {
-		if (!browser || location.hash) return () => Promise.resolve();
-		const idle: (cb: () => void) => void =
-			typeof requestIdleCallback === 'function'
-				? (cb) => requestIdleCallback(cb, { timeout: 300 })
-				: (cb) => setTimeout(cb, 50);
-		const queue: (() => void)[] = [];
-		let pumping = false;
-		const pump = () => {
-			const release = queue.shift();
-			if (!release) {
-				pumping = false;
-				return;
-			}
-			release();
-			idle(pump);
-		};
-		return () =>
-			new Promise<void>((resolve) => {
-				queue.push(resolve);
-				if (!pumping) {
-					pumping = true;
-					idle(pump);
-				}
-			});
-	})();
-	function lazySection<T>(load: () => Promise<T>): () => Promise<T> {
+	// Each chapter is a `ChapterIsland`: the server AWAITS its loader and renders
+	// the full HTML — the crawler sees everything — while the client ships each
+	// one as its own chunk and hydrates it on its own, a little at a time (see
+	// `chapter-queue.ts`). Until then the server-rendered DOM stays in place: no
+	// teardown, no flicker, no layout shift. SvelteKit also emits the CSS of
+	// SSR-executed dynamic imports as eager <link>s, so the HTML never paints
+	// unstyled.
+	function lazyChapter<T>(load: () => Promise<T>): () => Promise<T> {
+		// Memoized, so the awaited expression is referentially stable and never
+		// re-runs. A rejected import must NOT stay memoized, though: caching the
+		// rejection made a single flaky-network failure permanent for the whole
+		// session — the section stayed blank and even the jump menu couldn't
+		// recover it. One delayed retry absorbs transient flakes; if that also
+		// fails, clear the memo (so a boundary `reset` re-attempts) and let the
+		// failure surface.
 		let chunk: Promise<T> | undefined;
-		// A rejected import must NOT stay memoized: caching the rejection made a
-		// single flaky-network failure permanent for the whole session — the
-		// section stayed blank and even the jump menu couldn't recover it. One
-		// delayed retry absorbs transient flakes; if that also fails, clear the
-		// memo (so a boundary `reset` re-attempts) and let the failure surface.
-		const attempt = (): Promise<T> =>
-			load().catch(
-				() =>
-					new Promise<T>((resolve, reject) =>
-						setTimeout(() => load().then(resolve, reject), 1000),
-					),
-			);
 		return () =>
-			(chunk ??= sectionGate()
-				.then(attempt)
+			(chunk ??= load()
+				.catch(
+					() =>
+						new Promise<T>((resolve, reject) =>
+							setTimeout(() => load().then(resolve, reject), 1000),
+						),
+				)
 				.catch((err) => {
 					chunk = undefined;
 					throw err;
 				}));
 	}
-	// The first two stay ungated: they sit directly under the fold, and a
-	// single flick of the wheel reaches them before the idle queue would.
-	const humbleBeginnings = () =>
-		import('#lib/components/about/sections/HumbleBeginnings.svelte');
-	const greenScreen = () => import('#lib/components/about/sections/GreenScreen.svelte');
-	const featureLength = lazySection(
+	const humbleBeginnings = lazyChapter(
+		() => import('#lib/components/about/sections/HumbleBeginnings.svelte'),
+	);
+	const greenScreen = lazyChapter(
+		() => import('#lib/components/about/sections/GreenScreen.svelte'),
+	);
+	const featureLength = lazyChapter(
 		() => import('#lib/components/about/sections/FeatureLength.svelte'),
 	);
-	const firstWebsites = lazySection(
+	const firstWebsites = lazyChapter(
 		() => import('#lib/components/about/sections/FirstWebsites.svelte'),
 	);
-	const musicVideos = lazySection(
+	const musicVideos = lazyChapter(
 		() => import('#lib/components/about/sections/MusicVideos.svelte'),
 	);
-	const animation = lazySection(
+	const animation = lazyChapter(
 		() => import('#lib/components/about/sections/Animation.svelte'),
 	);
-	const festivals = lazySection(
+	const festivals = lazyChapter(
 		() => import('#lib/components/about/sections/Festivals.svelte'),
 	);
-	const college = lazySection(
+	const college = lazyChapter(
 		() => import('#lib/components/about/sections/College.svelte'),
 	);
-	const spunksters = lazySection(
+	const spunksters = lazyChapter(
 		() => import('#lib/components/about/sections/Spunksters.svelte'),
 	);
-	const whatMakesUsHuman = lazySection(
+	const whatMakesUsHuman = lazyChapter(
 		() => import('#lib/components/about/sections/WhatMakesUsHuman.svelte'),
 	);
-	const freelancer = lazySection(
+	const freelancer = lazyChapter(
 		() => import('#lib/components/about/sections/Freelancer.svelte'),
 	);
-	const entrepreneurship = lazySection(
+	const entrepreneurship = lazyChapter(
 		() => import('#lib/components/about/sections/Entrepreneurship.svelte'),
 	);
-	const showAndTour = lazySection(
+	const showAndTour = lazyChapter(
 		() => import('#lib/components/about/sections/ShowAndTour.svelte'),
 	);
-	const now = lazySection(() => import('#lib/components/about/sections/Now.svelte'));
-	const creed = lazySection(() => import('#lib/components/about/sections/Creed.svelte'));
-	const theEnd = lazySection(
+	const now = lazyChapter(() => import('#lib/components/about/sections/Now.svelte'));
+	const creed = lazyChapter(() => import('#lib/components/about/sections/Creed.svelte'));
+	const theEnd = lazyChapter(
 		() => import('#lib/components/about/sections/TheEnd.svelte'),
 	);
-	const credits = lazySection(
+	const credits = lazyChapter(
 		() => import('#lib/components/about/sections/Credits.svelte'),
 	);
 
@@ -146,40 +118,44 @@
 	// svelte-ignore state_referenced_locally
 	setExtendedCut(extended);
 
+	// Take over the server-rendered chapters on the page's first load. On a
+	// client-side navigation there is no server markup, and they render in place.
+	const adopt = !browser || takeServerChapters();
+	const queue = createChapterQueue(
+		browser && (!!location.hash || new URLSearchParams(location.search).has('media')),
+	);
+
+	/** Resolves when the stylesheets still on their way have loaded, or failed to. */
+	function lateStyles() {
+		const waiting = document.querySelectorAll<HTMLLinkElement>(
+			'link[rel="stylesheet"][media="print"]',
+		);
+		return Promise.all(
+			[...waiting].map(
+				(link) =>
+					new Promise<void>((resolve) => {
+						link.addEventListener('load', () => resolve(), { once: true });
+						link.addEventListener('error', () => resolve(), { once: true });
+					}),
+			),
+		);
+	}
+
 	// Lift the deep-link curtain (raised by the inline hash-pin script in
-	// app.html) once every lazy section chunk has resolved. The loaders are the
-	// same module-scope promises the boundaries above await, so this settles
-	// exactly when the last boundary hydrates; the double rAF gives that final
-	// hydration a painted frame before the fade starts. On loads with no
-	// curtain (no hash, or client-side navigation) this is a no-op.
+	// app.html) once every chapter has hydrated and has its styles (the server
+	// sends most of those as late stylesheets, see hooks.server.ts); the double rAF
+	// gives that a painted frame before the fade starts. On loads with no curtain
+	// (no hash, or client-side navigation) this is a no-op.
 	onMount(() => {
-		const loaders = [
-			humbleBeginnings,
-			greenScreen,
-			featureLength,
-			firstWebsites,
-			// Music Videos is an Extended Cut chapter: the home page never loads it.
-			...(extended ? [musicVideos] : []),
-			animation,
-			festivals,
-			college,
-			spunksters,
-			whatMakesUsHuman,
-			freelancer,
-			entrepreneurship,
-			showAndTour,
-			now,
-			creed,
-			theEnd,
-			credits,
-		];
-		Promise.all(loaders.map((load) => load())).then(() => {
+		queue.start();
+		Promise.all([queue.settled, lateStyles()]).then(() => {
 			requestAnimationFrame(() =>
 				requestAnimationFrame(() =>
 					(window as { __hashCurtainLift?: () => void }).__hashCurtainLift?.(),
 				),
 			);
 		});
+		return () => queue.stop();
 	});
 
 	// svelte-ignore state_referenced_locally
@@ -204,20 +180,6 @@
 	];
 </script>
 
-<!--
-  Last-resort fallback for a section whose chunk failed even after the retry in
-  `lazySection` and the layout's one guarded reload (e.g. offline mid-scroll).
-  Without it a failed boundary renders NOTHING — the chapter silently vanishes.
-  `reset` re-runs the await, and the loader's memo was cleared on failure, so
-  the button genuinely re-attempts the import.
--->
-{#snippet sectionFailed(_error: unknown, reset: () => void)}
-	<div class="section-failed">
-		<p>This chapter didn't load.</p>
-		<button type="button" onclick={reset}>Try again</button>
-	</div>
-{/snippet}
-
 <RootNavDropdown />
 <!-- The chapters' game links open here (`?game=<slug>`); the dialog itself
      loads on the first open. -->
@@ -234,74 +196,35 @@
 	<Hero {isMobile} field={starField} />
 	<Rewind />
 	<ChapterCard act={1} />
-	<svelte:boundary failed={sectionFailed}>
-		{@const HumbleBeginnings = (await humbleBeginnings()).default}
-		<HumbleBeginnings />
-	</svelte:boundary>
-	<svelte:boundary failed={sectionFailed}>
-		{@const GreenScreen = (await greenScreen()).default}
-		<GreenScreen />
-	</svelte:boundary>
-	<svelte:boundary failed={sectionFailed}>
-		{@const FeatureLength = (await featureLength()).default}
-		<FeatureLength />
-	</svelte:boundary>
-	<svelte:boundary failed={sectionFailed}>
-		{@const FirstWebsites = (await firstWebsites()).default}
-		<FirstWebsites />
-	</svelte:boundary>
+	<ChapterIsland load={humbleBeginnings} {queue} {adopt} />
+	<ChapterIsland load={greenScreen} {queue} {adopt} />
+	<ChapterIsland load={featureLength} {queue} {adopt} />
+	<ChapterIsland load={firstWebsites} {queue} {adopt} />
 	{#if extended}
-		<svelte:boundary failed={sectionFailed}>
-			{@const MusicVideos = (await musicVideos()).default}
-			<MusicVideos />
-		</svelte:boundary>
+		<ChapterIsland load={musicVideos} {queue} {adopt} />
 	{/if}
-	<svelte:boundary failed={sectionFailed}>
-		{@const Animation = (await animation()).default}
-		<Animation />
-	</svelte:boundary>
-	<svelte:boundary failed={sectionFailed}>
-		{@const Festivals = (await festivals()).default}
-		<Festivals />
-	</svelte:boundary>
+	<ChapterIsland load={animation} {queue} {adopt} />
+	<ChapterIsland load={festivals} {queue} {adopt} />
 	<ChapterCard act={2} />
-	<svelte:boundary failed={sectionFailed}>
-		{@const College = (await college()).default}
-		<College />
-	</svelte:boundary>
-	<svelte:boundary failed={sectionFailed}>
-		{@const Spunksters = (await spunksters()).default}
-		<Spunksters />
-	</svelte:boundary>
+	<ChapterIsland load={college} {queue} {adopt} />
+	<ChapterIsland load={spunksters} {queue} {adopt} />
 	{#if extended}
 		<EmptyYearMark
 			year="2014"
 			color="#ffd934"
 			note="Nothing big shipped this year — just film sets, coursework, and a growing pile of notes, all quietly pointed at one thing: the senior thesis." />
 	{/if}
-	<svelte:boundary failed={sectionFailed}>
-		{@const WhatMakesUsHuman = (await whatMakesUsHuman()).default}
-		<WhatMakesUsHuman />
-	</svelte:boundary>
+	<ChapterIsland load={whatMakesUsHuman} {queue} {adopt} />
 	<ChapterCard act={3} />
-	<svelte:boundary failed={sectionFailed}>
-		{@const Freelancer = (await freelancer()).default}
-		<Freelancer />
-	</svelte:boundary>
-	<svelte:boundary failed={sectionFailed}>
-		{@const Entrepreneurship = (await entrepreneurship()).default}
-		<Entrepreneurship />
-	</svelte:boundary>
+	<ChapterIsland load={freelancer} {queue} {adopt} />
+	<ChapterIsland load={entrepreneurship} {queue} {adopt} />
 	{#if extended}
 		<EmptyYearMark
 			year="2018"
 			color="#00d6ff"
 			note="Heads-down year: client work paying the bills while the idea that became Show&Tour kept getting sketched and re-sketched." />
 	{/if}
-	<svelte:boundary failed={sectionFailed}>
-		{@const ShowAndTour = (await showAndTour()).default}
-		<ShowAndTour />
-	</svelte:boundary>
+	<ChapterIsland load={showAndTour} {queue} {adopt} />
 	{#if extended}
 		<YearCycler
 			years={[2020, 2021, 2022, 2023, 2024, 2025]}
@@ -309,22 +232,10 @@
 			caption="Building Show&Tour"
 			pinHeight="60vh" />
 	{/if}
-	<svelte:boundary failed={sectionFailed}>
-		{@const Now = (await now()).default}
-		<Now />
-	</svelte:boundary>
-	<svelte:boundary failed={sectionFailed}>
-		{@const Creed = (await creed()).default}
-		<Creed />
-	</svelte:boundary>
-	<svelte:boundary failed={sectionFailed}>
-		{@const TheEnd = (await theEnd()).default}
-		<TheEnd />
-	</svelte:boundary>
-	<svelte:boundary failed={sectionFailed}>
-		{@const Credits = (await credits()).default}
-		<Credits />
-	</svelte:boundary>
+	<ChapterIsland load={now} {queue} {adopt} />
+	<ChapterIsland load={creed} {queue} {adopt} />
+	<ChapterIsland load={theEnd} {queue} {adopt} />
+	<ChapterIsland load={credits} {queue} {adopt} />
 </div>
 
 <style>
@@ -340,29 +251,5 @@
 	}
 	:global(html) {
 		scroll-padding-top: 80px;
-	}
-	.section-failed {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 1rem;
-		padding: clamp(4rem, 10vw, 8rem) 1.5rem;
-		font-family: var(--font-mono);
-		color: rgba(255, 255, 255, 0.7);
-	}
-	.section-failed button {
-		appearance: none;
-		font: inherit;
-		color: #fff;
-		background: rgba(255, 255, 255, 0.08);
-		border: 1px solid rgba(255, 255, 255, 0.25);
-		border-radius: 8px;
-		padding: 0.5rem 1.25rem;
-		cursor: pointer;
-		transition: background 200ms ease;
-	}
-	.section-failed button:hover {
-		transition-duration: 0s;
-		background: rgba(255, 255, 255, 0.16);
 	}
 </style>
