@@ -232,7 +232,16 @@
 			if (governed) scheduleGovernorPass();
 		};
 		const reel_io = new IntersectionObserver((entries) => {
-			reel_visible = entries[entries.length - 1].isIntersecting;
+			const visible = entries[entries.length - 1].isIntersecting;
+			if (visible === reel_visible) return;
+			reel_visible = visible;
+			// The strip is only watched while the reel can be seen: every watched
+			// clip costs a little on every frame, wherever the reader is.
+			if (visible) observeAll();
+			else {
+				strip_io.disconnect();
+				in_strip.clear();
+			}
 			sync();
 		});
 		// Rooted on the reel itself: "in the strip" is the reel's own box, a
@@ -248,13 +257,13 @@
 			},
 			{ root: reel, rootMargin: `0px ${Math.round(height * 1.5)}px` },
 		);
-		reel_io.observe(reel);
 		const observeAll = () => {
+			if (!reel_visible) return;
 			for (const vid of reel.querySelectorAll<HTMLVideoElement>('video[data-clip]')) {
 				strip_io.observe(vid);
 			}
 		};
-		observeAll();
+		reel_io.observe(reel);
 		// A clip that errored back to an <img> (or a list change) swaps elements.
 		const mo = new MutationObserver(() => {
 			for (const vid of in_strip) if (!vid.isConnected) in_strip.delete(vid);
