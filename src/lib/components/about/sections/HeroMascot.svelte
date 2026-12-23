@@ -95,19 +95,19 @@
 	 * implies are two different points, and they drift apart as soon as the
 	 * two curves disagree. So the limbs are no longer drawn as segments.
 	 *
-	 * Each limb is now ONE path — `M proximal L joint L distal` — stroked
+	 * Each limb is now one LINE — proximal, joint, distal — stroked
 	 * with `stroke-linecap: round` and `stroke-linejoin: round`. A single
 	 * shape has no seam to open, and the round join gives a continuous
 	 * elbow/knee for free at every angle.
 	 *
-	 * The `d` is recomputed every frame from the RIG'S OWN transforms, so
-	 * none of the animation work is thrown away: the `.upper`, `.fore`,
-	 * `.thigh`, `.shin` and `.boot` groups survive untouched as pure JOINT
-	 * DRIVERS. Every keyframe still targets them; they just no longer carry
-	 * any drawing. A joint that two groups both drive (the elbow — the upper
-	 * arm swings it about the shoulder, the forearm swings it about the
-	 * wrist) is the MIDPOINT of what the two imply, so both curves read and
-	 * the joint is still exactly one point.
+	 * Its points are recomputed every frame from the RIG'S OWN transforms, so
+	 * none of the animation work is thrown away: the `.fore`, `.thigh`, `.shin`
+	 * and `.boot` groups survive untouched as pure JOINT DRIVERS. Every keyframe
+	 * still targets them; they just no longer carry any drawing.
+	 *
+	 * POLYLINES, NOT PATHS. `d` is a CSS property as well as an attribute, so
+	 * writing it to twenty paths a frame was half of all the style work in the
+	 * show. `points` is only geometry.
 	 *
 	 * Points are read with `getCTM()` and expressed in the limb container's
 	 * own space, so every transform shared with the container cancels
@@ -120,7 +120,7 @@
 		/** group carrying the proximal joint (null = static in `host`) */
 		a: string | null;
 		A: [number, number];
-		/** the driver(s) of the middle joint; two drivers are averaged */
+		/** the driver(s) of the middle joint, averaged; none for an `ik` limb */
 		m: string[];
 		M: [number, number];
 		/** group carrying the distal joint */
@@ -128,8 +128,8 @@
 		D: [number, number];
 		/**
 		 * Solve the middle joint as a REAL TWO-BONE CHAIN instead of trusting a
-		 * driver. Only the arms need it. Their elbow has two drivers (the upper
-		 * arm swings it about the shoulder, the forearm swings it about the
+		 * driver. Only the arms need it. Their elbow used to have two drivers (the
+		 * upper arm swung it about the shoulder, the forearm swung it about the
 		 * wrist) and the old code AVERAGED the two — but two points on two
 		 * different circles average to a point at a varying distance from both
 		 * centres, so bone length is not conserved. Because the wrist is the
@@ -163,7 +163,7 @@
 			// still carries 115.8 u of bone against a measured max reach of 96.
 			a: '.shoulder.near',
 			A: [53, 163],
-			m: ['.upper.near', '.fore.near'],
+			m: [],
 			M: [80, 212],
 			d: '.fore.near',
 			D: [134, 186],
@@ -181,7 +181,7 @@
 			// the far elbow is deliberately RAISED where the near one is dropped
 			// (ASK p. 324 — never twin two limbs), and the bones are long enough
 			// that the chain never bottoms out straight
-			m: ['.upper.far', '.fore.far'],
+			m: [],
 			M: [188, 128],
 			d: '.fore.far',
 			D: [201, 179],
@@ -210,20 +210,20 @@
 		},
 	];
 
-	/** The rest-pose `d`, derived from the same joint table the solver uses, so a
+	/** The rest-pose points, derived from the same joint table the solver uses, so a
 	 * limb's two stacked paths can never be authored out of sync with each other
 	 * or with the rig. Only ever painted for the first frame — `drawLimbs` owns it
 	 * from then on. */
 	const REST_A: Record<string, string> = Object.fromEntries(
-		LIMB_SPECS.map((l) => [l.host, `M${l.A[0]} ${l.A[1]}L${l.M[0]} ${l.M[1]}`]),
+		LIMB_SPECS.map((l) => [l.host, `${l.A[0]} ${l.A[1]} ${l.M[0]} ${l.M[1]}`]),
 	);
 	const REST_B: Record<string, string> = Object.fromEntries(
-		LIMB_SPECS.map((l) => [l.host, `M${l.M[0]} ${l.M[1]}L${l.D[0]} ${l.D[1]}`]),
+		LIMB_SPECS.map((l) => [l.host, `${l.M[0]} ${l.M[1]} ${l.D[0]} ${l.D[1]}`]),
 	);
 	const REST_S: Record<string, string> = Object.fromEntries(
 		LIMB_SPECS.map((l) => [
 			l.host,
-			`M${l.A[0]} ${l.A[1]}L${l.A[0] + (l.M[0] - l.A[0]) * 0.42} ${l.A[1] + (l.M[1] - l.A[1]) * 0.42}`,
+			`${l.A[0]} ${l.A[1]} ${l.A[0] + (l.M[0] - l.A[0]) * 0.42} ${l.A[1] + (l.M[1] - l.A[1]) * 0.42}`,
 		]),
 	);
 
@@ -242,11 +242,11 @@
 		/** which side of the chord the joint bends to, taken from the rest pose */
 		bend: number;
 		/** proximal bone, drawn thick */
-		seg_a: SVGPathElement[];
+		seg_a: SVGPolylineElement[];
 		/** distal bone, drawn thinner — this is where the taper lives */
-		seg_b: SVGPathElement[];
+		seg_b: SVGPolylineElement[];
 		/** the deltoid: the first 42 % of the proximal bone, drawn WIDER still */
-		seg_s: SVGPathElement[];
+		seg_s: SVGPolylineElement[];
 	};
 
 	let rig_el = $state<SVGGElement | null>(null);
@@ -260,7 +260,7 @@
 				.map((sel) => host.querySelector<SVGGraphicsElement>(sel))
 				.filter((el): el is SVGGraphicsElement => !!el);
 			const d = host.querySelector<SVGGraphicsElement>(spec.d);
-			if (!m.length || !d) continue;
+			if (!d || (!m.length && !spec.ik)) continue;
 			const l1 = Math.hypot(spec.M[0] - spec.A[0], spec.M[1] - spec.A[1]);
 			const l2 = Math.hypot(spec.D[0] - spec.M[0], spec.D[1] - spec.M[1]);
 			const cross =
@@ -284,9 +284,9 @@
 				l1,
 				l2,
 				bend: cross < 0 ? -1 : 1,
-				seg_a: [...host.querySelectorAll<SVGPathElement>(':scope > path.limb.seg-a')],
-				seg_b: [...host.querySelectorAll<SVGPathElement>(':scope > path.limb.seg-b')],
-				seg_s: [...host.querySelectorAll<SVGPathElement>(':scope > path.limb.seg-s')],
+				seg_a: [...host.querySelectorAll<SVGPolylineElement>(':scope > .limb.seg-a')],
+				seg_b: [...host.querySelectorAll<SVGPolylineElement>(':scope > .limb.seg-b')],
+				seg_s: [...host.querySelectorAll<SVGPolylineElement>(':scope > .limb.seg-s')],
 			});
 		}
 		return out;
@@ -332,7 +332,7 @@
 
 	function drawLimbs(limbs: Limb[]) {
 		// TWO PHASES, NEVER INTERLEAVED. getCTM() is a geometry READ and
-		// setAttribute('d') is a geometry WRITE — doing limb 1's writes before
+		// setAttribute('points') is a geometry WRITE — doing limb 1's writes before
 		// limb 2's reads forced the browser to re-resolve SVG geometry once per
 		// limb per frame. All four limbs are read first, then all are written,
 		// so a frame costs at most one geometry flush.
@@ -358,26 +358,26 @@
 				p1 = [jx / limb.m.length, jy / limb.m.length];
 			}
 			const j = `${p1[0].toFixed(2)} ${p1[1].toFixed(2)}`;
-			const da = `M${p0[0].toFixed(2)} ${p0[1].toFixed(2)}L${j}`;
-			const db = `M${j}L${p2[0].toFixed(2)} ${p2[1].toFixed(2)}`;
+			const da = `${p0[0].toFixed(2)} ${p0[1].toFixed(2)} ${j}`;
+			const db = `${j} ${p2[0].toFixed(2)} ${p2[1].toFixed(2)}`;
 			let ds = '';
 			if (limb.seg_s.length) {
 				const sx = p0[0] + (p1[0] - p0[0]) * 0.42;
 				const sy = p0[1] + (p1[1] - p0[1]) * 0.42;
-				ds = `M${p0[0].toFixed(2)} ${p0[1].toFixed(2)}L${sx.toFixed(2)} ${sy.toFixed(2)}`;
+				ds = `${p0[0].toFixed(2)} ${p0[1].toFixed(2)} ${sx.toFixed(2)} ${sy.toFixed(2)}`;
 			}
 			jobs.push({ limb, da, db, ds });
 		}
 		for (const { limb, da, db, ds } of jobs) {
-			for (const path of limb.seg_a) {
-				if (path.getAttribute('d') !== da) path.setAttribute('d', da);
+			for (const line of limb.seg_a) {
+				if (line.getAttribute('points') !== da) line.setAttribute('points', da);
 			}
-			for (const path of limb.seg_b) {
-				if (path.getAttribute('d') !== db) path.setAttribute('d', db);
+			for (const line of limb.seg_b) {
+				if (line.getAttribute('points') !== db) line.setAttribute('points', db);
 			}
 			if (ds) {
-				for (const path of limb.seg_s) {
-					if (path.getAttribute('d') !== ds) path.setAttribute('d', ds);
+				for (const line of limb.seg_s) {
+					if (line.getAttribute('points') !== ds) line.setAttribute('points', ds);
 				}
 			}
 		}
@@ -542,7 +542,7 @@
 				<!-- Everything that RUNS AWAY lives in .exit. The pump does not. -->
 				<g class="exit">
 					<!-- LEGS. Two-bone with a real knee. Each leg is ONE continuous
-					     round-capped path — `M hip L knee L ankle` — whose `d` is
+					     round-capped line — hip, knee, ankle — whose points are
 					     recomputed every frame from the rig's own joint transforms
 					     (see `drawLimbs`). The joint is a single point on a single
 					     shape, so a thigh can never separate from a shin. The
@@ -551,10 +551,10 @@
 					     carry any drawing. -->
 					<g class="legs">
 						<g class="leg far">
-							<path class="limb ink seg-a" d={REST_A['.leg.far']} />
-							<path class="limb ink seg-b" d={REST_B['.leg.far']} />
-							<path class="limb pants far seg-a" d={REST_A['.leg.far']} />
-							<path class="limb pants far seg-b" d={REST_B['.leg.far']} />
+							<polyline class="limb ink seg-a" points={REST_A['.leg.far']} />
+							<polyline class="limb ink seg-b" points={REST_B['.leg.far']} />
+							<polyline class="limb pants far seg-a" points={REST_A['.leg.far']} />
+							<polyline class="limb pants far seg-b" points={REST_B['.leg.far']} />
 							<g class="thigh">
 								<g class="shin">
 									<g class="boot">
@@ -575,10 +575,10 @@
 						</g>
 
 						<g class="leg near">
-							<path class="limb ink seg-a" d={REST_A['.leg.near']} />
-							<path class="limb ink seg-b" d={REST_B['.leg.near']} />
-							<path class="limb pants near seg-a" d={REST_A['.leg.near']} />
-							<path class="limb pants near seg-b" d={REST_B['.leg.near']} />
+							<polyline class="limb ink seg-a" points={REST_A['.leg.near']} />
+							<polyline class="limb ink seg-b" points={REST_B['.leg.near']} />
+							<polyline class="limb pants near seg-a" points={REST_A['.leg.near']} />
+							<polyline class="limb pants near seg-b" points={REST_B['.leg.near']} />
 							<g class="thigh">
 								<g class="shin">
 									<g class="boot">
@@ -614,13 +614,12 @@
 						<g class="hold">
 							<g class="arms back">
 								<g class="arm far">
-									<path class="limb ink seg-s" d={REST_S['.arm.far']} />
-									<path class="limb ink seg-a" d={REST_A['.arm.far']} />
-									<path class="limb ink seg-b" d={REST_B['.arm.far']} />
-									<path class="limb sleeve far seg-s" d={REST_S['.arm.far']} />
-									<path class="limb sleeve far seg-a" d={REST_A['.arm.far']} />
-									<path class="limb sleeve far seg-b" d={REST_B['.arm.far']} />
-									<g class="upper far"></g>
+									<polyline class="limb ink seg-s" points={REST_S['.arm.far']} />
+									<polyline class="limb ink seg-a" points={REST_A['.arm.far']} />
+									<polyline class="limb ink seg-b" points={REST_B['.arm.far']} />
+									<polyline class="limb sleeve far seg-s" points={REST_S['.arm.far']} />
+									<polyline class="limb sleeve far seg-a" points={REST_A['.arm.far']} />
+									<polyline class="limb sleeve far seg-b" points={REST_B['.arm.far']} />
 									<g class="fore far">
 										<!-- FAR GLOVE. Same four-part construction as the near one,
 										     one step smaller and one step darker; its cuff runs up
@@ -1056,10 +1055,8 @@
 						     rotation: the fists cannot rotate away from a bar that is
 						     bolted into a fixed cylinder.
 
-						     `.upper.near` and `.fore.near` are JOINT DRIVERS only — the
-						     visible arm is the single `.limb` path below them, and its
-						     elbow is the MIDPOINT of the elbow the two drivers imply,
-						     so both curves still read and the joint is one point. -->
+						     `.fore.near` is a JOINT DRIVER only — the visible arm is the
+						     `.limb` lines below it, and the solver finds its elbow. -->
 						<g class="hold">
 							{#if !planted}{@render tbar()}{/if}
 
@@ -1074,13 +1071,12 @@
 									     upper arm's round ink cap is buried inside it and what
 									     lands on the vest is a shaped, outlined sleeve head
 									     instead of a tube end. -->
-									<path class="limb ink seg-s" d={REST_S['.arm.near']} />
-									<path class="limb ink seg-a" d={REST_A['.arm.near']} />
-									<path class="limb ink seg-b" d={REST_B['.arm.near']} />
-									<path class="limb sleeve near seg-s" d={REST_S['.arm.near']} />
-									<path class="limb sleeve near seg-a" d={REST_A['.arm.near']} />
-									<path class="limb sleeve near seg-b" d={REST_B['.arm.near']} />
-									<g class="upper near"></g>
+									<polyline class="limb ink seg-s" points={REST_S['.arm.near']} />
+									<polyline class="limb ink seg-a" points={REST_A['.arm.near']} />
+									<polyline class="limb ink seg-b" points={REST_B['.arm.near']} />
+									<polyline class="limb sleeve near seg-s" points={REST_S['.arm.near']} />
+									<polyline class="limb sleeve near seg-a" points={REST_A['.arm.near']} />
+									<polyline class="limb sleeve near seg-b" points={REST_B['.arm.near']} />
 									<g class="fore near">
 										<!-- NEAR GLOVE — FOUR PARTS, NOT A DISC.
 										     The client's note was that the hands read as circles.
@@ -1583,11 +1579,11 @@
 	}
 
 	/* ===================== CONTINUOUS LIMBS ============================
-	   One path per limb, stroked twice: the ink pass is the outline, the
+	   One line per limb, stroked twice: the ink pass is the outline, the
 	   colour pass sits inside it. Round cap + round join means the elbow and
 	   the knee are continuous at every angle, and because it is a SINGLE
-	   shape there is no seam that can open. The `d` is written per frame by
-	   `drawLimbs()` in the script. */
+	   shape there is no seam that can open. The points are written per
+	   frame by `drawLimbs()` in the script. */
 	.limb {
 		fill: none;
 		stroke-linecap: round;
@@ -2009,15 +2005,6 @@
 	.fore.near {
 		transform-origin: 134px 186px; /* the wrist — so the fist never leaves the bar */
 	}
-	/* The upper arm tracks the moving elbow: it rotates toward it and takes up
-	   the change in reach with a scaleY, which the tee sleeve hides. Without
-	   this the forearm folds and the shoulder just stays where it was. */
-	.upper.near {
-		transform-origin: 53px 163px;
-	}
-	.upper.far {
-		transform-origin: 137px 157px;
-	}
 	.fore.far {
 		transform-origin: 201px 179px;
 	}
@@ -2108,12 +2095,6 @@
 		}
 		.fore.far {
 			animation: st-fore-far var(--stroke-ms) both;
-		}
-		.upper.near {
-			animation: st-upper var(--stroke-ms) both;
-		}
-		.upper.far {
-			animation: st-upper-far var(--stroke-ms) both;
 		}
 		.leg.near .thigh {
 			animation: st-thigh var(--stroke-ms) both;
@@ -2557,75 +2538,6 @@
 		}
 		100% {
 			transform: rotate(0deg);
-		}
-	}
-
-	/* the upper arm follows the elbow the forearm is swinging: it aims at it
-	   and absorbs the change in reach with a scaleY the sleeve conceals */
-	@keyframes st-upper {
-		0% {
-			transform: rotate(0deg) scaleY(1);
-			animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
-		}
-		18% {
-			transform: rotate(calc(1.6deg * var(--e))) scaleY(calc(1 - 0.16 * var(--e)));
-			animation-timing-function: linear;
-		}
-		28% {
-			transform: rotate(calc(1.9deg * var(--e))) scaleY(calc(1 - 0.185 * var(--e)));
-			animation-timing-function: cubic-bezier(0.35, 0.45, 0.66, 0.9);
-		}
-		46% {
-			transform: rotate(calc(0.2deg * var(--e))) scaleY(calc(1 - 0.02 * var(--e)));
-			animation-timing-function: cubic-bezier(0.4, 0.4, 0.7, 0.92);
-		}
-		58% {
-			transform: rotate(calc(-1.5deg * var(--e))) scaleY(calc(1 + 0.14 * var(--e)));
-			animation-timing-function: cubic-bezier(0.1, 0.9, 0.3, 1);
-		}
-		64% {
-			transform: rotate(calc(-1deg * var(--e))) scaleY(calc(1 + 0.09 * var(--e)));
-			animation-timing-function: cubic-bezier(0.5, 0, 0.4, 1);
-		}
-		80% {
-			transform: rotate(calc(0.3deg * var(--e))) scaleY(calc(1 - 0.03 * var(--e)));
-			animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1);
-		}
-		100% {
-			transform: rotate(0deg) scaleY(1);
-		}
-	}
-	@keyframes st-upper-far {
-		0% {
-			transform: rotate(0deg) scaleY(1);
-			animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
-		}
-		23% {
-			transform: rotate(calc(-5.3deg * var(--e))) scaleY(calc(1 - 0.015 * var(--e)));
-			animation-timing-function: linear;
-		}
-		33% {
-			transform: rotate(calc(-6.1deg * var(--e))) scaleY(calc(1 - 0.02 * var(--e)));
-			animation-timing-function: cubic-bezier(0.35, 0.45, 0.66, 0.9);
-		}
-		51% {
-			transform: rotate(calc(-0.9deg * var(--e))) scaleY(1);
-			animation-timing-function: cubic-bezier(0.4, 0.4, 0.7, 0.92);
-		}
-		63% {
-			transform: rotate(calc(4.8deg * var(--e))) scaleY(calc(1 + 0.036 * var(--e)));
-			animation-timing-function: cubic-bezier(0.1, 0.9, 0.3, 1);
-		}
-		70% {
-			transform: rotate(calc(3.2deg * var(--e))) scaleY(calc(1 + 0.024 * var(--e)));
-			animation-timing-function: cubic-bezier(0.5, 0, 0.4, 1);
-		}
-		86% {
-			transform: rotate(calc(-1deg * var(--e))) scaleY(1);
-			animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1);
-		}
-		100% {
-			transform: rotate(0deg) scaleY(1);
 		}
 	}
 
