@@ -19,29 +19,18 @@
  *
  * Fails open: the attribute is only ever set from the observer's callback, so
  * without IntersectionObserver, or before its first report, everything runs.
- * One observer serves every marked element on the page.
  */
+import { observeShared } from './sharedObserver';
+
 const ROOT_MARGIN = '200px 0px';
-
-let observer: IntersectionObserver | null = null;
-
-function getObserver() {
-	observer ??= new IntersectionObserver(
-		(entries) => {
-			for (const entry of entries)
-				entry.target.toggleAttribute('data-offscreen', !entry.isIntersecting);
-		},
-		{ rootMargin: ROOT_MARGIN },
-	);
-	return observer;
-}
 
 export function markOffscreen(element: Element) {
 	if (typeof IntersectionObserver === 'undefined') return;
-	const io = getObserver();
-	io.observe(element);
+	const stop = observeShared(element, ROOT_MARGIN, (near) =>
+		element.toggleAttribute('data-offscreen', !near),
+	);
 	return () => {
-		io.unobserve(element);
+		stop();
 		element.removeAttribute('data-offscreen');
 	};
 }

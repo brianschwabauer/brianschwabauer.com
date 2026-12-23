@@ -157,14 +157,14 @@
 			promote();
 			return;
 		}
-		const stop = observeShared(box, `${NEAR}px 0px`, (entry) => {
+		const stop = observeShared(box, `${NEAR}px 0px`, (near) => {
 			// Safety net for a missed load event: the image may already be done.
 			if (img.complete && img.naturalWidth > 0) {
 				loaded = true;
 				stop();
 				return;
 			}
-			if (entry.isIntersecting) promote();
+			if (near) promote();
 		});
 		return stop;
 	});
@@ -203,8 +203,8 @@
 			start();
 			return;
 		}
-		const stop = observeShared(box, `${NEAR}px 0px`, (entry) => {
-			if (!entry.isIntersecting) return;
+		const stop = observeShared(box, `${NEAR}px 0px`, (near) => {
+			if (!near) return;
 			start();
 			stop();
 		});

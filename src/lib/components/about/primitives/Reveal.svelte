@@ -29,8 +29,8 @@
 			visible = true;
 			return;
 		}
-		const stop = observeShared(el, '0px 0px -10% 0px', (entry) => {
-			if (entry.isIntersecting) {
+		const stop = observeShared(el, '0px 0px -10% 0px', (near) => {
+			if (near) {
 				visible = true;
 				if (once) stop();
 			} else if (!once) {

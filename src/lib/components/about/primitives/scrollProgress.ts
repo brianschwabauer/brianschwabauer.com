@@ -24,6 +24,9 @@
  * read — on this bus or any other — into a fresh layout.
  */
 import { onScrollFrame, requestScrollFrame, type ScrollFrame } from '#lib/scrollFrame.ts';
+import { observeShared } from './sharedObserver';
+
+const ROOT_MARGIN = '25% 0px';
 
 /**
  * Why the callback is running: `scroll` is the shared per-frame loop, `enter`
@@ -49,7 +52,6 @@ interface Subscriber {
 const subscribers = new Map<Element, Subscriber>();
 /** this frame's rects, from the read phase, for the write phase */
 let measured: [Subscriber, DOMRect][] = [];
-let io: IntersectionObserver | null = null;
 let stopFrame: (() => void) | null = null;
 
 function read() {
@@ -79,25 +81,6 @@ function write(frame: ScrollFrame) {
 function setup() {
 	if (stopFrame) return;
 	stopFrame = onScrollFrame({ read, write });
-	if (typeof IntersectionObserver !== 'undefined') {
-		io = new IntersectionObserver(
-			(entries) => {
-				let entered = false;
-				for (const entry of entries) {
-					const sub = subscribers.get(entry.target);
-					if (!sub) continue;
-					sub.visible = entry.isIntersecting;
-					sub.entered = sub.visible;
-					if (sub.visible) entered = true;
-				}
-				// Run once on entry so state is right before the next scroll. The
-				// rect is read in the next frame's read phase, not here: a read
-				// in this callback would land between other modules' writes.
-				if (entered) requestScrollFrame();
-			},
-			{ rootMargin: '25% 0px' },
-		);
-	}
 }
 
 function teardown() {
@@ -105,8 +88,6 @@ function teardown() {
 	stopFrame();
 	stopFrame = null;
 	measured = [];
-	io?.disconnect();
-	io = null;
 }
 
 /**
@@ -129,13 +110,23 @@ export function onScrollProgress(el: Element, callback: ProgressCallback): () =>
 	if (typeof window === 'undefined') return () => {};
 	setup();
 	// Fail open: without IO the subscriber is simply always "visible".
-	const sub: Subscriber = { callback, visible: io === null, entered: false };
+	const gated = typeof IntersectionObserver !== 'undefined';
+	const sub: Subscriber = { callback, visible: !gated, entered: false };
 	subscribers.set(el, sub);
-	if (io) io.observe(el);
-	else requestScrollFrame();
+	let stop = () => {};
+	if (gated) {
+		stop = observeShared(el, ROOT_MARGIN, (near) => {
+			sub.visible = near;
+			sub.entered = near;
+			// Run once on entry so state is right before the next scroll. The
+			// rect is read in the next frame's read phase, not here: a read in
+			// this callback would land between other modules' writes.
+			if (near) requestScrollFrame();
+		});
+	} else requestScrollFrame();
 	return () => {
-		subscribers.delete(el);
-		io?.unobserve(el);
+		stop();
+		if (subscribers.get(el) === sub) subscribers.delete(el);
 		if (subscribers.size === 0) teardown();
 	};
 }

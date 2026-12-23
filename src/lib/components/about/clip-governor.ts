@@ -40,8 +40,8 @@
  *   winners are promoted to fetch/play, so a clip-dense gallery scrolling in
  *   opens a handful of media pipelines instead of one per clip.
  *
- * Nothing measures the whole page. One IntersectionObserver with a generous
- * margin (NEAR_MARGIN) keeps the set of governed clips near the viewport, and a
+ * Nothing measures the whole page. The shared observer, with a generous
+ * margin (NEAR_MARGIN), keeps the set of governed clips near the viewport, and a
  * pass — run on the shared scroll frame, so on scroll, resize, observer callbacks
  * and `scheduleGovernorPass()` — only measures that set. A clip leaving the set
  * (too far away, or clipped out of view by an overflow ancestor such as a film
@@ -62,6 +62,7 @@
  */
 import { onScrollFrame, requestScrollFrame, type ScrollFrame } from '#lib/scrollFrame.ts';
 import { ANIMATED_CLIPS } from './animated-clips';
+import { observeShared } from './primitives/sharedObserver';
 
 /**
  * Playing caps, per decode pipeline. `<img>` clips (animated AVIF — gallery
@@ -80,7 +81,7 @@ const NEAR = 0.25;
 /** fine pointers: clips farther than this many viewports from the viewport
  *  are held (paused or frozen) */
 const FAR = 0.5;
-/** the IntersectionObserver margin that defines the near set: comfortably
+/** the observer margin that defines the near set: comfortably
  *  wider than both FAR and NEAR, so every clip a pass could play is in it */
 const NEAR_MARGIN = '100% 50%';
 /** frozen-frame overlay resolution — these are background clips, and every
@@ -271,6 +272,8 @@ export function governClips(root: HTMLElement) {
 	const clips = new Map<HTMLImageElement, Clip>();
 	const videos = new Map<HTMLVideoElement, VideoState>();
 	const near = new Set<Element>();
+	/** ends the watch on each governed clip */
+	const unwatch = new Map<Element, () => void>();
 
 	/** pause now; on capped devices tear the pipeline down once it stays gone */
 	function videoGone(el: HTMLVideoElement, state: VideoState) {
@@ -298,20 +301,18 @@ export function governClips(root: HTMLElement) {
 		if (state) videoGone(el as HTMLVideoElement, state);
 	}
 
-	const io = new IntersectionObserver(
-		(entries) => {
-			for (const entry of entries) {
-				if (entry.isIntersecting) {
-					near.add(entry.target);
-				} else {
-					near.delete(entry.target);
-					far(entry.target);
-				}
+	function watch(el: Element) {
+		const stop = observeShared(el, NEAR_MARGIN, (is_near) => {
+			if (is_near) {
+				near.add(el);
+			} else {
+				near.delete(el);
+				far(el);
 			}
 			requestScrollFrame();
-		},
-		{ rootMargin: NEAR_MARGIN },
-	);
+		});
+		unwatch.set(el, stop);
+	}
 
 	const isClipVideo = (el: HTMLVideoElement) =>
 		el.hasAttribute('data-clip') || el.classList.contains('thumbnail-video');
@@ -328,7 +329,7 @@ export function governClips(root: HTMLElement) {
 		for (const img of imgs) {
 			if (clips.has(img) || !isGovernable(img) || offLimits(img)) continue;
 			clips.set(img, { img, frozen: null });
-			io.observe(img);
+			watch(img);
 			found = true;
 		}
 		const vids =
@@ -342,7 +343,7 @@ export function governClips(root: HTMLElement) {
 		for (const vid of vids) {
 			if (videos.has(vid) || offLimits(vid)) continue;
 			videos.set(vid, { gone: false, release_timer: 0 });
-			io.observe(vid);
+			watch(vid);
 			found = true;
 		}
 		return found;
@@ -361,7 +362,8 @@ export function governClips(root: HTMLElement) {
 			const state = el instanceof HTMLVideoElement ? videos.get(el) : undefined;
 			if (!clip && !state) continue;
 			found = true;
-			io.unobserve(el);
+			unwatch.get(el)?.();
+			unwatch.delete(el);
 			near.delete(el);
 			if (clip) {
 				thaw(clip);
@@ -475,7 +477,8 @@ export function governClips(root: HTMLElement) {
 	return {
 		destroy() {
 			schedule_pass = null;
-			io.disconnect();
+			for (const stop of unwatch.values()) stop();
+			unwatch.clear();
 			mo.disconnect();
 			unsubscribe();
 			for (const clip of clips.values()) thaw(clip);
