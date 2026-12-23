@@ -476,6 +476,8 @@ const SURFACE_PARS = /* glsl */ `
 export interface RobotLook {
 	/** Gives a part its finish, by the material name it has in the model. */
 	finish(name: string): MeshPhysicalMaterial;
+	/** Builds every shader the robot needs, without holding up the page for them. */
+	compile(): Promise<void>;
 	/** Draws the frame. `burn` is how far the room has filled with light, 0–1. */
 	render(burn: number): void;
 	resize(width: number, height: number, ratio: number): void;
@@ -795,6 +797,29 @@ export function createRobotLook(options: {
 	let mirrored = true;
 	return {
 		finish,
+		async compile() {
+			// A shader drawn into a texture is a different program from the same one
+			// drawn on screen, so the mirror's and the screen's are both asked for.
+			// Whatever is left out here compiles in the first frame instead, and the
+			// page stops until it has.
+			const steps = new Scene();
+			for (const material of [
+				geometry_material,
+				occlusion_material,
+				soften_material,
+				contact_material,
+				contact_blur,
+			])
+				steps.add(new Mesh(quad.geometry, material));
+			renderer.setRenderTarget(mirror);
+			const offscreen = [
+				renderer.compileAsync(steps, quad_camera),
+				renderer.compileAsync(scene, camera),
+			];
+			renderer.setRenderTarget(null);
+			await Promise.all(offscreen);
+			await renderer.compileAsync(scene, camera);
+		},
 		render(burn) {
 			const shadows = renderer.shadowMap.autoUpdate;
 			floor.visible = false;

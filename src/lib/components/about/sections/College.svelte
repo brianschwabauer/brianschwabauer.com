@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { whenScrollRests } from '../scroll-rest.ts';
 	import SectionShell from '../primitives/SectionShell.svelte';
 	import YearMark from '../primitives/YearMark.svelte';
 	import Reveal from '../primitives/Reveal.svelte';
@@ -468,10 +469,11 @@
 		};
 		el.addEventListener('pointerdown', down, { capture: true });
 		el.addEventListener('click', click);
+		let cancelWait = () => {};
 		const near = new IntersectionObserver(
 			(entries) => {
 				if (!entries.some((entry) => entry.isIntersecting)) return;
-				node_near = true;
+				cancelWait = whenScrollRests(() => (node_near = true));
 				near.disconnect();
 			},
 			{ rootMargin: '600px 0px' },
@@ -481,6 +483,7 @@
 			el.removeEventListener('pointerdown', down, { capture: true });
 			el.removeEventListener('click', click);
 			near.disconnect();
+			cancelWait();
 		};
 	}
 

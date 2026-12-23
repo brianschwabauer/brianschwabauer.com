@@ -41,6 +41,7 @@ import {
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createRobotIdle, type RobotIdle } from './robot-idle.ts';
 import { createRobotLook } from './robot-look.ts';
+import { breather } from './scroll-rest.ts';
 
 /** What the robot is up to. Only `standing` takes orders. */
 export type RobotMood = 'folded' | 'moving' | 'standing' | 'burnt';
@@ -114,7 +115,7 @@ const damp = (from: number, to: number, rate: number, dt: number) =>
 
 /** The download is kept across visits; each stage parses its own copy. */
 let model_bytes: Promise<ArrayBuffer> | undefined;
-function loadModel(): Promise<ArrayBuffer> {
+export function loadModel(): Promise<ArrayBuffer> {
 	model_bytes ??= fetch(MODEL_URL)
 		.then((res) => {
 			if (!res.ok || !res.body) throw { status: res.status, message: 'No robot model' };
@@ -158,6 +159,9 @@ export async function createRobotStage(options: RobotStageOptions): Promise<Robo
 	renderer.shadowMap.enabled = true;
 	renderer.shadowMap.type = PCFShadowMap;
 
+	// The page may be scrolling by now, so the work is done in steps with room for
+	// a frame between them.
+	await breather();
 	let gltf: GLTF;
 	try {
 		gltf = await new GLTFLoader().parseAsync((await loadModel()).slice(0), '');
@@ -165,6 +169,8 @@ export async function createRobotStage(options: RobotStageOptions): Promise<Robo
 		renderer.dispose();
 		throw err;
 	}
+
+	await breather();
 
 	const scene = new Scene();
 	const camera = new PerspectiveCamera(FOV, 1, 0.1, 10);
@@ -178,6 +184,7 @@ export async function createRobotStage(options: RobotStageOptions): Promise<Robo
 		extras: smoke_group,
 		touch,
 	});
+	await breather();
 
 	const key = new DirectionalLight(0xffffff, 3);
 	key.position.set(0.55, 1.5, 1.25);
@@ -706,9 +713,10 @@ export async function createRobotStage(options: RobotStageOptions): Promise<Robo
 	});
 	resizer.observe(canvas);
 	resize();
+	await breather();
 	step(0);
 	// Compile off the main thread's critical path, so the first frame is not a hitch.
-	await renderer.compileAsync(scene, camera);
+	await shading.compile();
 
 	return {
 		setProgress(next) {

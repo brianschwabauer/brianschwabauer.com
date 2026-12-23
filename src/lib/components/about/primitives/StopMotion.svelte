@@ -5,6 +5,7 @@
 	 * with explosions put in behind the figures, the way the film was finished.
 	 */
 	import { ripple } from '@delightstack/utilities';
+	import { whenScrollRests } from '../scroll-rest.ts';
 	import type { Shot, StopMotionStage } from '../stop-motion-stage.ts';
 
 	const FRAMES = 12;
@@ -47,8 +48,13 @@
 		const target = canvas;
 		let left = false;
 		let created: StopMotionStage | undefined;
+		let cancelWait = () => {};
+		const rest = new Promise<void>((resolve) => {
+			cancelWait = whenScrollRests(resolve);
+		});
 		import('../stop-motion-stage.ts')
-			.then(({ createStopMotionStage }) => {
+			.then(async ({ createStopMotionStage }) => {
+				await rest;
 				if (left) return;
 				return createStopMotionStage({
 					canvas: target,
@@ -70,6 +76,7 @@
 			});
 		return () => {
 			left = true;
+			cancelWait();
 			created?.destroy();
 			stage = undefined;
 			grabbing = false;

@@ -11,6 +11,7 @@
 	import { ripple } from '@delightstack/utilities';
 	import ScrubVideo from './ScrubVideo.svelte';
 	import type { RobotMood, RobotStage } from '../robot-stage.ts';
+	import { whenScrollRests } from '../scroll-rest.ts';
 
 	let {
 		progress,
@@ -54,8 +55,14 @@
 		const target = canvas;
 		let left = false;
 		let created: RobotStage | undefined;
+		let cancelWait = () => {};
+		// Downloaded right away, built when the page is next at rest.
+		const rest = new Promise<void>((resolve) => {
+			cancelWait = whenScrollRests(resolve);
+		});
 		import('../robot-stage.ts')
-			.then(({ createRobotStage }) => {
+			.then(async ({ createRobotStage, loadModel }) => {
+				await Promise.all([loadModel(), rest]);
 				if (left) return;
 				return createRobotStage({
 					canvas: target,
@@ -79,6 +86,7 @@
 			});
 		return () => {
 			left = true;
+			cancelWait();
 			created?.destroy();
 			stage = undefined;
 			untrack(() => (holding = false));
