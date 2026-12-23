@@ -20,7 +20,11 @@ export type Chapter = {
 	hydrate: () => void;
 };
 
-type Entry = Chapter & { state: 'waiting' | 'loading' | 'done' };
+type Entry = Chapter & {
+	state: 'waiting' | 'loading' | 'done';
+	/** what the observer watches, until the chapter has hydrated */
+	box?: Element;
+};
 
 /** how many chunks are fetched ahead of the chapter being hydrated */
 const LOOKAHEAD = 3;
@@ -51,6 +55,7 @@ export function createChapterQueue(urgent: boolean) {
 		await entry.load().catch(() => {});
 		if (stopped) return;
 		entry.state = 'done';
+		if (entry.box) io?.unobserve(entry.box);
 		try {
 			entry.hydrate();
 		} catch (err) {
@@ -95,6 +100,7 @@ export function createChapterQueue(urgent: boolean) {
 					const box =
 						entry.el.querySelector('[data-section]') ?? entry.el.firstElementChild;
 					if (!box) continue;
+					entry.box = box;
 					watched.set(box, entry);
 					io.observe(box);
 				}
