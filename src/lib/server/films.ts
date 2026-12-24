@@ -72,6 +72,7 @@ export const CHAPTER_ACCENTS: Record<string, string> = {
 	'The Spunksters': '#ffd934',
 	'Senior Thesis': '#00f2c3',
 	Freelancer: '#ffb84d',
+	Now: '#00f2c3',
 };
 
 export const FILMS: Film[] = [
@@ -768,6 +769,46 @@ export const FILMS: Film[] = [
 		height: 818,
 		duration: 93,
 		chapter: { href: '/#freelancer', label: 'Freelancer' },
+	},
+	{
+		slug: 'the-ancient-movie-of-time',
+		has_page: true,
+		title: 'The Ancient Movie of TIME',
+		year: 2026,
+		description:
+			"A soccer ball goes over the back fence and lands in a dragon's cave. A brother and sister pack their bags and go get it back.",
+		story: [
+			'Once a week I teach my kids something, and this time it was filmmaking. My son and I made the movie together. He plays the hero and tells the story, his sister brings the stapler, and their brother is the most fearsome dragon of all time.',
+			"I've been building my own video editor, delightvideo, and this was its first real film. Claude did most of the editing and wrote the orchestral score. I gave notes until it was right.",
+		],
+		media_key: '2026-12-23_the_ancient_movie_of_time',
+		width: 1912,
+		height: 1080,
+		duration: 337,
+		chapter: { href: '/#the-ancient-movie-of-time', label: 'Now' },
+		stills: [
+			{
+				src: media('2026-12-23_the_ancient_movie_of_time-before_the_big_kick.avif'),
+				width: 1360,
+				height: 768,
+				alt: 'A soccer ball up close in the grass, with a boy standing far behind it, ready to kick',
+				caption: 'Before the big kick',
+			},
+			{
+				src: media('2026-12-23_the_ancient_movie_of_time-note_on_the_back_door.avif'),
+				width: 1360,
+				height: 768,
+				alt: 'Two kids with backpacks walk away from a note on the back door that says "Gone on a dragon hunt. Be home by nap time."',
+				caption: 'The note for Mom',
+			},
+			{
+				src: media('2026-12-23_the_ancient_movie_of_time-the_dragon.avif'),
+				width: 1360,
+				height: 768,
+				alt: 'A green dragon in front of a dark tunnel, with embers in the air',
+				caption: 'The most fearsome dragon of all time',
+			},
+		],
 	},
 ];
 

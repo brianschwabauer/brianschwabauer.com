@@ -5,11 +5,12 @@
 	import LazyMedia from '../primitives/LazyMedia.svelte';
 	import FlipText from '../primitives/FlipText.svelte';
 	import PlayFilm from '../primitives/PlayFilm.svelte';
+	import FilmPageLink from '../primitives/FilmPageLink.svelte';
 	import AppDesktop, {
 		type DesktopApp,
 		type DesktopShot,
 	} from '../primitives/AppDesktop.svelte';
-	import { type GalleryItem } from '@delightstack/components/media';
+	import { Video, type GalleryItem } from '@delightstack/components/media';
 	import LightboxGallery from '../primitives/LightboxGallery.svelte';
 	import { markOffscreen } from '../primitives/offscreen';
 	import { isExtendedCut } from '../extendedCut.ts';
@@ -623,9 +624,9 @@
 				<p>
 					Once a week we have Daddy School. I pick something I think they should know and
 					we spend the afternoon on it: how to introduce yourself, how to use power tools,
-					how to change a tire, who the Wright brothers were. Right now the subject is
-					filmmaking. We're making a short film and the kids are doing most of the work.
-					They're getting an earlier start than I did, and a much better camera.
+					how to change a tire, who the Wright brothers were. Most recently it was
+					filmmaking. We made a short film, and the kids did most of the work. They got an
+					earlier start than I did, and a much better camera.
 				</p>
 				<p>
 					The rest of the time I'm building them a treehouse, camping, running, or halfway
@@ -644,6 +645,35 @@
 					</div>
 				</Reveal>
 			{/if}
+		</div>
+
+		<!-- What came out of Daddy School. The page opens on two kids with a
+		     camcorder, so the last thing in its last chapter is the next ones'
+		     first film, played right here. -->
+		<div class="premiere" id="the-ancient-movie-of-time">
+			<Reveal variant="up">
+				<div class="billing">
+					<h3>The Ancient Movie of TIME</h3>
+					<div>
+						<p>
+							A soccer ball goes over the back fence and lands in a dragon's cave. A
+							brother and sister pack a sword, a rope, some Cheez-Its, a stapler, a
+							paintbrush and a ukulele, leave a note for Mom, and go get it back.
+						</p>
+						<FilmPageLink
+							media_key="2026-12-23_the_ancient_movie_of_time"
+							title="The Ancient Movie of TIME" />
+					</div>
+				</div>
+			</Reveal>
+			<Reveal variant="up" delay={120}>
+				<Video
+					src="https://cdn.brianschwabauer.com/media/2026-12-23_the_ancient_movie_of_time/master.m3u8"
+					poster="https://cdn.brianschwabauer.com/media/2026-12-23_the_ancient_movie_of_time/poster.jpg"
+					title="The Ancient Movie of TIME (2026)"
+					aspect_ratio="1912 / 1080"
+					preload="none" />
+			</Reveal>
 		</div>
 	</div>
 
@@ -1049,5 +1079,35 @@
 		border-radius: 10px;
 		overflow: hidden;
 		border: 1px solid rgba(255, 255, 255, 0.14);
+	}
+
+	/* ── The kids' film ─────────────────────────────────────────────────── */
+	.premiere {
+		margin-top: clamp(4rem, 9vw, 7rem);
+	}
+	.billing {
+		display: grid;
+		gap: 1rem clamp(1.5rem, 4vw, 3rem);
+		align-items: end;
+		margin-bottom: clamp(1.5rem, 3vw, 2.25rem);
+		@media (min-width: 900px) {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		}
+		/* Set like the film's own title card. */
+		h3 {
+			margin: 0;
+			font-family: var(--font-serif);
+			font-size: clamp(2.2rem, 5vw, 3.6rem);
+			font-weight: 900;
+			line-height: 1.1;
+			text-wrap: balance;
+		}
+		p {
+			margin: 0 0 0.9rem;
+			font-size: clamp(1.02rem, 1.4vw, 1.15rem);
+			line-height: 1.65;
+			color: rgba(255, 255, 255, 0.8);
+			text-wrap: pretty;
+		}
 	}
 </style>
