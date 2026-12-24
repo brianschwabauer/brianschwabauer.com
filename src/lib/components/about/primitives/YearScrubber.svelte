@@ -59,6 +59,10 @@
 	/** Hash value for a stop id — null (cleared) for the first/top section. */
 	const hashFor = (id: string) => (id === stops[0]?.id ? null : id);
 
+	/** The id of the chapter `el` is, or is inside of. */
+	const stopAround = (el: HTMLElement) =>
+		stops.find((s) => document.getElementById(s.id)?.contains(el))?.id ?? activeId;
+
 	/** Only the newest programmatic scroll may clear `jumping`: it ends any other. */
 	let scroll_run = 0;
 
@@ -314,14 +318,13 @@
 		// the HTML parsed; take over from it here with the module version of the
 		// same pin, which keeps holding the spot (plus the saved within-section
 		// offset on reloads) until layout stops moving or the reader scrolls.
+		// The target can also be something inside a chapter (`/#split-life`), which
+		// needs the pin just as much; the rail then marks the chapter around it.
 		const hashId = page.url.hash.replace(/^#/, '');
-		const restore_el =
-			hashId && stops.some((s) => s.id === hashId)
-				? document.getElementById(hashId)
-				: null;
+		const restore_el = hashId ? document.getElementById(hashId) : null;
 		(window as { __hashPinStop?: () => void }).__hashPinStop?.();
 		if (restore_el) {
-			void scrollTo(restore_el, hashId, {
+			void scrollTo(restore_el, stopAround(restore_el), {
 				within: savedScrollWithin(hashId),
 				pin: true,
 			});
