@@ -24,8 +24,8 @@ importers:
         specifier: ^0.3.7
         version: 0.3.7
       '@delightstack/components':
-        specifier: ^2.9.0
-        version: 2.9.0(@delightstack/styles@1.6.0)(hls.js@1.7.4)(svelte@5.57.3)(three@0.187.0)
+        specifier: ^2.10.1
+        version: 2.10.1(@delightstack/styles@1.6.0)(hls.js@1.7.4)(svelte@5.57.3)(three@0.187.0)
       '@delightstack/images':
         specifier: ^1.2.8
         version: 1.2.8(svelte@5.57.3)
@@ -33,8 +33,8 @@ importers:
         specifier: ^1.6.0
         version: 1.6.0
       '@delightstack/utilities':
-        specifier: ^1.6.0
-        version: 1.6.0(svelte@5.57.3)
+        specifier: ^1.7.0
+        version: 1.7.0(svelte@5.57.3)
       '@orama/orama':
         specifier: ^3.1.18
         version: 3.1.18
@@ -216,8 +216,8 @@ packages:
     resolution: {integrity: sha512-IchNf6dN4tHoMFIn/7OE8LWZ19Y6q/67Bmf6vnGREv8RSbBVb9LPJxEcnwrcwX6ixSvaiGoomAUvu4YSxXrVgw==}
     engines: {node: '>=12'}
 
-  '@delightstack/components@2.9.0':
-    resolution: {integrity: sha512-TXh24aVSPXSuxYC3vm1+JkLqXn6VzYW+VxXRpUOCffYMkhEbvsF7eLT3R5t1p097mZuf1wegbT6/VBJGkNyJuA==}
+  '@delightstack/components@2.10.1':
+    resolution: {integrity: sha512-begxtaZr4VorspYAxcITHjNlCHfShDC/qtPFMvmW++e2blSmy+hm2q2uS6gU9+bllQHJ6yaC/uHkx64OWSFheQ==}
     hasBin: true
     peerDependencies:
       '@delightstack/styles': ^1.6.0
@@ -250,8 +250,8 @@ packages:
   '@delightstack/styles@1.6.0':
     resolution: {integrity: sha512-+e3jr7ICPUyUEHyVZj8eikrHdcYMYI5AkOQAix9pOiAsyXZrbYKyLyMtYH7f2s7Z0Ql5Q1CUIULGouHiQxNDIQ==}
 
-  '@delightstack/utilities@1.6.0':
-    resolution: {integrity: sha512-5uB9oXu6gOgHNN0B9WieBCPQe21jID6KCqqpzQ0PAYJkAKduV8ICDycQ/ShxlWxxz27uBGC4mvXBvANBE80UIw==}
+  '@delightstack/utilities@1.7.0':
+    resolution: {integrity: sha512-zvsGLiyTAcAmR0nMLfGpYDz0Ambf0xh4L4idt7wSQB542D1L/Dv0Do/Q3QSKcAMNXWRYIgC2LYm4yEA8AoFthQ==}
     peerDependencies:
       svelte: ^5.36.0
 
@@ -2018,11 +2018,11 @@ snapshots:
     dependencies:
       '@jridgewell/trace-mapping': 0.3.9
 
-  '@delightstack/components@2.9.0(@delightstack/styles@1.6.0)(hls.js@1.7.4)(svelte@5.57.3)(three@0.187.0)':
+  '@delightstack/components@2.10.1(@delightstack/styles@1.6.0)(hls.js@1.7.4)(svelte@5.57.3)(three@0.187.0)':
     dependencies:
       '@delightstack/diff': 1.1.2
       '@delightstack/styles': 1.6.0
-      '@delightstack/utilities': 1.6.0(svelte@5.57.3)
+      '@delightstack/utilities': 1.7.0(svelte@5.57.3)
       svelte: 5.57.3
       thumbhash: 0.1.1
     optionalDependencies:
@@ -2031,7 +2031,7 @@ snapshots:
 
   '@delightstack/database@3.2.5(svelte@5.57.3)':
     dependencies:
-      '@delightstack/utilities': 1.6.0(svelte@5.57.3)
+      '@delightstack/utilities': 1.7.0(svelte@5.57.3)
       comlink: 4.4.2
       fast-equals: 6.2.2
     optionalDependencies:
@@ -2043,14 +2043,14 @@ snapshots:
     dependencies:
       '@cloudflare/containers': 0.1.1
       '@delightstack/database': 3.2.5(svelte@5.57.3)
-      '@delightstack/utilities': 1.6.0(svelte@5.57.3)
+      '@delightstack/utilities': 1.7.0(svelte@5.57.3)
       thumbhash: 0.1.1
     transitivePeerDependencies:
       - svelte
 
   '@delightstack/styles@1.6.0': {}
 
-  '@delightstack/utilities@1.6.0(svelte@5.57.3)':
+  '@delightstack/utilities@1.7.0(svelte@5.57.3)':
     dependencies:
       focus-trap: 7.8.0
       svelte: 5.57.3
