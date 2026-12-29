@@ -8,9 +8,22 @@
 	}
 
 	let { tags, activeTag, onChange }: Props = $props();
+
+	// The row scrolls on a phone: bring the chosen chip into view, on load and
+	// after each change. Only the row moves, never the page.
+	let row = $state<HTMLElement>();
+	$effect(() => {
+		void activeTag;
+		const chip = row?.querySelector<HTMLElement>('.active');
+		if (!row || !chip) return;
+		row.scrollTo({
+			left: chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2,
+			behavior: 'smooth',
+		});
+	});
 </script>
 
-<div class="filters">
+<div class="filters" bind:this={row}>
 	<button
 		class="filter-btn"
 		class:active={activeTag === null}
@@ -31,10 +44,85 @@
 
 <style>
 	.filters {
+		position: relative;
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-2);
 		justify-content: center;
+		/* One swipeable line on a phone, running off both screen edges. */
+		@media (max-width: 767px) {
+			--bleed: var(--space-3);
+			align-self: stretch;
+			flex-wrap: nowrap;
+			justify-content: safe center;
+			margin-inline: calc(var(--bleed) * -1);
+			padding: 4px var(--bleed);
+			overflow-x: auto;
+			overflow-y: clip;
+			scroll-padding-inline: var(--bleed);
+			scrollbar-width: none;
+			/* Fade whichever edge has more chips past it. */
+			@supports (animation-timeline: scroll()) {
+				mask-image: linear-gradient(
+					to right,
+					rgb(0 0 0 / 0) calc(var(--fade-start) * 0),
+					rgb(0 0 0 / 0.02) calc(var(--fade-start) * 0.083),
+					rgb(0 0 0 / 0.074) calc(var(--fade-start) * 0.167),
+					rgb(0 0 0 / 0.156) calc(var(--fade-start) * 0.25),
+					rgb(0 0 0 / 0.259) calc(var(--fade-start) * 0.333),
+					rgb(0 0 0 / 0.376) calc(var(--fade-start) * 0.417),
+					rgb(0 0 0 / 0.5) calc(var(--fade-start) * 0.5),
+					rgb(0 0 0 / 0.624) calc(var(--fade-start) * 0.583),
+					rgb(0 0 0 / 0.741) calc(var(--fade-start) * 0.667),
+					rgb(0 0 0 / 0.844) calc(var(--fade-start) * 0.75),
+					rgb(0 0 0 / 0.926) calc(var(--fade-start) * 0.833),
+					rgb(0 0 0 / 0.98) calc(var(--fade-start) * 0.917),
+					rgb(0 0 0 / 1) calc(var(--fade-start) * 1),
+					rgb(0 0 0 / 1) calc(100% - var(--fade-end) * 1),
+					rgb(0 0 0 / 0.98) calc(100% - var(--fade-end) * 0.917),
+					rgb(0 0 0 / 0.926) calc(100% - var(--fade-end) * 0.833),
+					rgb(0 0 0 / 0.844) calc(100% - var(--fade-end) * 0.75),
+					rgb(0 0 0 / 0.741) calc(100% - var(--fade-end) * 0.667),
+					rgb(0 0 0 / 0.624) calc(100% - var(--fade-end) * 0.583),
+					rgb(0 0 0 / 0.5) calc(100% - var(--fade-end) * 0.5),
+					rgb(0 0 0 / 0.376) calc(100% - var(--fade-end) * 0.417),
+					rgb(0 0 0 / 0.259) calc(100% - var(--fade-end) * 0.333),
+					rgb(0 0 0 / 0.156) calc(100% - var(--fade-end) * 0.25),
+					rgb(0 0 0 / 0.074) calc(100% - var(--fade-end) * 0.167),
+					rgb(0 0 0 / 0.02) calc(100% - var(--fade-end) * 0.083),
+					rgb(0 0 0 / 0) calc(100% - var(--fade-end) * 0)
+				);
+				animation: edge-fade linear both;
+				animation-timeline: scroll(self inline);
+			}
+		}
+	}
+
+	/* Registered so the fade widths interpolate. */
+	@property --fade-start {
+		syntax: '<length>';
+		inherits: false;
+		initial-value: 0px;
+	}
+	@property --fade-end {
+		syntax: '<length>';
+		inherits: false;
+		initial-value: 0px;
+	}
+	@keyframes edge-fade {
+		0% {
+			--fade-start: 0px;
+			--fade-end: 56px;
+		}
+		25%,
+		75% {
+			--fade-start: 56px;
+			--fade-end: 56px;
+		}
+		100% {
+			--fade-start: 56px;
+			--fade-end: 0px;
+		}
 	}
 
 	/* Registered so the press depth interpolates on its own transition
@@ -51,6 +139,7 @@
 		   and clipped to the pill shape. */
 		position: relative;
 		overflow: hidden;
+		flex: none;
 		padding: var(--space-2) var(--space-3);
 		background: transparent;
 		border: 1px solid var(--color-border);

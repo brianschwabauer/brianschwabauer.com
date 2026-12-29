@@ -8,7 +8,10 @@
 	import FeaturedPostCard from '#lib/components/blog/FeaturedPostCard.svelte';
 	import PostFilters from '#lib/components/blog/PostFilters.svelte';
 	import { Select } from '@delightstack/components/form';
-	import { postYear } from '#lib/utils/date.ts';
+	import { ripple } from '@delightstack/utilities';
+	import type { BlogPostMeta } from '#lib/server/blog.ts';
+	import { bgStyle, thumbnailURL } from '#lib/client/images.ts';
+	import { formatPostDate, isoPostDate, postYear } from '#lib/utils/date.ts';
 	import Seo from '#lib/components/Seo.svelte';
 	import { SITE_URL, AUTHOR_NAME } from '#lib/seo.ts';
 
@@ -294,29 +297,54 @@
 			.sort((a, b) => (b.publishedAt ?? b.createdAt) - (a.publishedAt ?? a.createdAt)),
 	);
 
-	const regularPosts = $derived(filteredPosts.filter((p) => !p.pinned));
+	/**
+	 * The 2015-16 freelance-era posts leave the card grid for the archive below
+	 * it. The split goes by date, after the tag and year filters, so both groups
+	 * narrow together. A pinned post stays in the featured section only.
+	 */
+	const ARCHIVE_BEFORE_YEAR = 2020;
+	function isArchived(post: BlogPostMeta) {
+		return Number(postYear(post.publishedAt ?? post.createdAt)) < ARCHIVE_BEFORE_YEAR;
+	}
+
+	const regularPosts = $derived(filteredPosts.filter((p) => !p.pinned && !isArchived(p)));
+
+	const archivePosts = $derived(
+		filteredPosts
+			.filter((p) => !p.pinned && isArchived(p))
+			.sort((a, b) => (b.publishedAt ?? b.createdAt) - (a.publishedAt ?? a.createdAt)),
+	);
+
+	/** The archive posts under their year, newest year first. */
+	const archiveGroups = $derived.by(() => {
+		const groups = new Map<string, BlogPostMeta[]>();
+		for (const post of archivePosts) {
+			const year = postYear(post.publishedAt ?? post.createdAt);
+			groups.set(year, [...(groups.get(year) ?? []), post]);
+		}
+		return [...groups].map(([year, posts]) => ({ year, posts }));
+	});
+
+	/** Just the month: the year is the heading above it. */
+	function postMonth(post: BlogPostMeta) {
+		return new Date(post.publishedAt ?? post.createdAt).toLocaleDateString('en-US', {
+			month: 'long',
+		});
+	}
 
 	/**
 	 * Surface the top filter chips by usage: tags must be used on at least
-	 * 2 posts to clear the noise floor (kills WordPress-import long-tail),
-	 * then we keep the top 5 by count. Ties break alphabetically so the
-	 * order is stable as you write new posts. Tags themselves still live
-	 * on each post — this only trims the filter row.
-	 *
-	 * `FILTER_HIDDEN_TAGS` are tags that should never appear in the filter
-	 * row regardless of popularity (e.g. "Archive" — it's a bookkeeping
-	 * label, not a topic worth slicing the list by). The tag still renders
-	 * on individual post cards; it just isn't an option here.
+	 * 2 posts to clear the noise floor, then we keep the top 5 by count. Ties
+	 * break alphabetically so the order is stable as you write new posts. Tags
+	 * themselves still live on each post — this only trims the filter row.
 	 */
 	const POPULAR_TAG_LIMIT = 5;
 	const POPULAR_TAG_MIN_POSTS = 2;
-	const FILTER_HIDDEN_TAGS = new Set(['archive']);
 	const popularTags = $derived.by(() => {
 		const counts = new Map<string, { display: string; count: number }>();
 		for (const p of data.posts) {
 			for (const t of p.tags ?? []) {
 				const key = t.toLowerCase();
-				if (FILTER_HIDDEN_TAGS.has(key)) continue;
 				const entry = counts.get(key);
 				if (entry) entry.count += 1;
 				else counts.set(key, { display: t, count: 1 });
@@ -365,9 +393,6 @@
 		<h1 class="blog-title">
 			<span class="blog-title-line">Blog.</span>
 		</h1>
-		<p class="blog-subtitle">
-			Thoughts on software engineering, creativity, and the journey of building things.
-		</p>
 	</div>
 
 	{#if displayTags.length > 0 || yearFilterShown}
@@ -443,7 +468,60 @@
 				</div>
 			{/each}
 		</div>
-	{:else if pinnedPosts.length === 0}
+	{/if}
+
+	{#if archivePosts.length > 0}
+		<section class="archive" aria-label="Archive">
+			{#each archiveGroups as group (group.year)}
+				<div class="year">
+					<h2>{group.year}</h2>
+					<ul>
+						{#each group.posts as post, i (post.slug)}
+							<li
+								animate:flip={{ duration: 250, easing: quintOut }}
+								in:flyIn|global={{
+									enabled: mounted,
+									crossPage: isCrossPageNav,
+									index: i,
+								}}
+								out:popOut|global={{
+									enabled: mounted,
+									crossPage: isCrossPageNav,
+									pin: true,
+								}}>
+								<!-- Same slug-scoped view-transition names as PostCard, so the
+								     cover and title morph into the post page from here too. -->
+								<a href="/blog/{post.slug}" {@attach ripple({ zIndex: 1 })}>
+									{#if post.featuredImage}
+										<div
+											class="cover"
+											style={bgStyle(post.featuredImage)}
+											style:view-transition-name="post-image-{post.slug}"
+											style:view-transition-class="blog-cover">
+											<img
+												src={thumbnailURL(post.featuredImage)}
+												alt={post.featuredImage.alt_text ?? ''}
+												loading="lazy"
+												style:object-position="{post.coverFocalX ?? 50}% {post.coverFocalY ??
+													50}%" />
+										</div>
+									{/if}
+									<h3 style:view-transition-name="post-title-{post.slug}">
+										{post.title}
+									</h3>
+									<time datetime={isoPostDate(post.publishedAt)}>
+										{postMonth(post)}
+									</time>
+								</a>
+							</li>
+						{/each}
+					</ul>
+				</div>
+			{/each}
+		</section>
+	{/if}
+
+	{#if pinnedPosts.length === 0 && regularPosts.length === 0 && archivePosts.length === 0}
 		<div class="empty-state">
 			<p>No posts yet. Check back soon!</p>
 		</div>
@@ -512,15 +590,6 @@
 		.blog-title-line {
 			animation: none;
 		}
-	}
-
-	.blog-subtitle {
-		font-size: var(--text-lg);
-		color: var(--color-text-muted);
-		max-width: 32rem;
-		margin: 0 auto;
-		line-height: var(--leading-relaxed);
-		text-wrap: pretty;
 	}
 
 	.blog-filters {
@@ -608,5 +677,117 @@
 	.card-anim > :global(.post-card),
 	.card-anim > :global(.featured-card) {
 		flex: 1;
+	}
+
+	.posts-grid + .archive {
+		margin-top: var(--space-10);
+	}
+
+	.archive {
+		.year + .year {
+			margin-top: var(--space-8);
+		}
+		h2 {
+			margin: 0 0 var(--space-5);
+			font-size: clamp(2.5rem, 5vw, 3.5rem);
+			font-weight: 900;
+			letter-spacing: -0.02em;
+			line-height: 1;
+			font-variant-numeric: tabular-nums;
+		}
+		ul {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: var(--space-5) var(--space-3);
+			margin: 0;
+			padding: 0;
+			list-style: none;
+			/* See .featured-grid — anchors absolutely-positioned exiting posts. */
+			position: relative;
+			@media (min-width: 768px) {
+				grid-template-columns: repeat(4, minmax(0, 1fr));
+				gap: var(--space-6) var(--space-4);
+			}
+			@media (min-width: 1024px) {
+				grid-template-columns: repeat(6, minmax(0, 1fr));
+			}
+		}
+		a {
+			position: relative;
+			display: block;
+			color: inherit;
+			text-decoration: none;
+			transition: scale 200ms ease;
+			&:hover {
+				/* Colors and shadow left out, so they snap in and fade out. */
+				.cover {
+					transition: translate 200ms ease;
+					translate: 0 -3px;
+					box-shadow: var(--shadow-lg);
+				}
+				h3 {
+					transition: none;
+					color: var(--color-action);
+				}
+			}
+			&:active {
+				scale: 0.97;
+			}
+			&:focus-visible {
+				outline: 2px solid var(--focus-ring-color);
+				outline-offset: 4px;
+			}
+			@media (prefers-reduced-motion: reduce) {
+				&:active {
+					scale: none;
+				}
+				&:hover .cover {
+					translate: none;
+				}
+			}
+		}
+		.cover {
+			--radius: var(--radius-lg);
+			position: relative;
+			overflow: hidden;
+			aspect-ratio: 16 / 10;
+			margin-bottom: var(--space-3);
+			border-radius: var(--radius);
+			transition:
+				box-shadow var(--duration-slow),
+				translate 200ms ease;
+			@supports (corner-shape: squircle) {
+				corner-shape: squircle;
+				border-radius: calc(var(--radius) * 2);
+			}
+			img {
+				display: block;
+				width: 100%;
+				height: 100%;
+				object-fit: cover;
+			}
+			/* A few covers are the page's own color: an edge keeps them a picture. */
+			&::after {
+				content: '';
+				position: absolute;
+				inset: 0;
+				border: 1px solid oklch(from var(--color-text) l c h / 0.12);
+				border-radius: inherit;
+				corner-shape: inherit;
+			}
+		}
+		h3 {
+			margin: 0 0 2px;
+			font-size: 0.9375rem;
+			font-weight: 600;
+			line-height: 1.35;
+			color: var(--color-text);
+			text-wrap: pretty;
+			transition: color var(--duration-slow);
+		}
+		time {
+			font-size: var(--text-sm);
+			color: var(--color-text-muted);
+		}
 	}
 </style>
