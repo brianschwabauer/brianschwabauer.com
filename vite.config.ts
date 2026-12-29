@@ -38,6 +38,10 @@ export default defineConfig({
 			// of requests (only the big shared sheets stay external and cacheable)
 			// at the cost of ~100KB raw (~15KB gzipped) added to the HTML.
 			inlineStyleThreshold: 6144,
+			// Workers Builds sets the commit SHA, so /_app/version.json names the
+			// commit a deploy came from; the route-check workflow waits for it.
+			// Without it (local builds) SvelteKit falls back to a build timestamp.
+			version: { name: process.env.WORKERS_CI_COMMIT_SHA || undefined },
 			adapter: adapter({
 				routes: {
 					include: ['/*'],
