@@ -15,7 +15,11 @@ export const AUTHOR_NAME = 'Brian Schwabauer';
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-default.png`;
 
 /** Profile URLs for schema.org `sameAs` — how search engines link identities. */
-export const SAME_AS = ['https://github.com/brianschwabauer'];
+export const SAME_AS = [
+	'https://github.com/brianschwabauer',
+	'https://linkedin.com/in/brianschwabauer',
+	'https://twitter.com/brianschwabauer',
+];
 
 /** Resolve a site-relative path (or an already-absolute URL) to an absolute URL. */
 export function absoluteUrl(path: string): string {
