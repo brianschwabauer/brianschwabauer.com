@@ -15,6 +15,7 @@ export const GET: RequestHandler = async ({ url }) => {
 		`\t<url>\n\t\t<loc>${siteUrl}/extended-cut</loc>\n\t\t<priority>0.6</priority>\n\t</url>`,
 		`\t<url>\n\t\t<loc>${siteUrl}/blog</loc>\n\t\t<priority>0.8</priority>\n\t</url>`,
 		`\t<url>\n\t\t<loc>${siteUrl}/contact</loc>\n\t\t<priority>0.7</priority>\n\t</url>`,
+		`\t<url>\n\t\t<loc>${siteUrl}/games</loc>\n\t\t<priority>0.7</priority>\n\t</url>`,
 		...[BOXY, ...GAMES].map(
 			(game) =>
 				`\t<url>\n\t\t<loc>${siteUrl}/games/${game.slug}</loc>\n\t\t<priority>0.5</priority>\n\t</url>`,
@@ -23,6 +24,7 @@ export const GET: RequestHandler = async ({ url }) => {
 			(path) =>
 				`\t<url>\n\t\t<loc>${siteUrl}/${path}</loc>\n\t\t<priority>0.5</priority>\n\t</url>`,
 		),
+		`\t<url>\n\t\t<loc>${siteUrl}/films</loc>\n\t\t<priority>0.7</priority>\n\t</url>`,
 		...PAGE_FILMS.map(
 			(film) =>
 				`\t<url>\n\t\t<loc>${siteUrl}/films/${film.slug}</loc>\n\t\t<priority>0.6</priority>\n\t</url>`,

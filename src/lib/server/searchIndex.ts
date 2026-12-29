@@ -54,6 +54,9 @@ const plainImage = (url: string): SearchImage => ({ url, color: null });
  */
 const NOW = 0;
 
+/** PAGE_FILMS runs oldest to newest. */
+const NEWEST_FILM = PAGE_FILMS[PAGE_FILMS.length - 1];
+
 const HOME_SECTIONS: SearchEntry[] = [
 	{
 		type: 'page',
@@ -248,6 +251,17 @@ const HOME_SECTIONS: SearchEntry[] = [
 		url: '/extended-cut',
 		image: plainImage('/profile_picture2.webp'),
 	},
+	// Every game and rebuilt piece, listed at /games.
+	{
+		type: 'page',
+		title: 'Games',
+		summary: 'Every game and rebuilt piece in one list.',
+		body: '',
+		tags: ['Games'],
+		date: new Date('2026-12-21').getTime(),
+		url: '/games',
+		image: plainImage('/games/boxy-mcsquares/og.jpg'),
+	},
 	// The Flash games, rebuilt to play at /games/<slug>.
 	...GAMES.map((game): SearchEntry => ({
 		type: 'page',
@@ -304,6 +318,17 @@ const HOME_SECTIONS: SearchEntry[] = [
 		date: new Date('2014-05-12').getTime(),
 		url: '/pickvid',
 		image: plainImage('/pickvid/og.jpg'),
+	},
+	// Every film with a page, listed at /films.
+	{
+		type: 'page',
+		title: 'Films',
+		summary: 'Every film with a page, newest first.',
+		body: '',
+		tags: ['Films'],
+		date: new Date(`${NEWEST_FILM.year}-01-01`).getTime(),
+		url: '/films',
+		image: plainImage(filmPoster(NEWEST_FILM)),
 	},
 	// The films with their own page. Title and one line only, so the index
 	// stays small; a search for the title is what has to land here.

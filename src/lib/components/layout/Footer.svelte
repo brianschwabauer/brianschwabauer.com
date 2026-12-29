@@ -39,7 +39,11 @@
 			</div>
 
 			<nav class="footer-nav">
+				<a href="/films">Films</a>
+				<a href="/games">Games</a>
 				<a href="/blog">Blog</a>
+				<a href="/extended-cut">Extended Cut</a>
+				<a href="/contact">Contact</a>
 				<a href="/blog/rss.xml">RSS</a>
 			</nav>
 
@@ -121,6 +125,14 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-2);
+		/* Two columns, read down then across, so six links stay short. */
+		@media (min-width: 640px) {
+			display: grid;
+			grid-template-rows: repeat(3, auto);
+			grid-auto-flow: column;
+			justify-content: start;
+			gap: var(--space-2) var(--space-6);
+		}
 	}
 
 	.footer-nav a {

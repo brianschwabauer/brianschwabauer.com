@@ -45,6 +45,7 @@ hundred KB of markup. All links below point at the Markdown.
 
 ## Films
 
+- [All films](${SITE_URL}/films.md): Every film with a page, newest first.
 ${PAGE_FILMS.map((f) => {
 	const title = f.title.includes(String(f.year)) ? f.title : `${f.title} (${f.year})`;
 	return line(title, `/films/${f.slug}`, f.description);
@@ -52,6 +53,7 @@ ${PAGE_FILMS.map((f) => {
 
 ## Games and interactive pieces
 
+- [All games](${SITE_URL}/games.md): Every game and rebuilt piece in one list.
 ${[BOXY, ...GAMES].map((g) => line(`${g.title} (${g.year})`, `/games/${g.slug}`, g.description)).join('\n')}
 ${line('Hall View (2010)', '/hall-view', 'A Street View–style walk through his high school: a 360° panorama at every hallway junction, rebuilt to run in the browser.')}
 ${line('KSMS Central Command (2010)', '/ksms', 'The Flash website he built for his high school’s broadcasting class, rebuilt with its elevator intro and its wall of student videos.')}

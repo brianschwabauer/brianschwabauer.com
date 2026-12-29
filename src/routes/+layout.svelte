@@ -32,11 +32,13 @@
 	const isStoryPage = $derived(
 		page.url.pathname === '/' || page.url.pathname === '/extended-cut',
 	);
-	// The rebuilt games (/games/*), the film pages (/films/*) and the
-	// other rebuilt apps play in the home page's dark world.
+	// The games and films (their indexes and pages) and the other
+	// rebuilt apps play in the home page's dark world.
 	const isDarkPage = $derived(
 		isStoryPage ||
+			page.url.pathname === '/games' ||
 			page.url.pathname.startsWith('/games/') ||
+			page.url.pathname === '/films' ||
 			page.url.pathname.startsWith('/films/') ||
 			page.url.pathname === '/hall-view' ||
 			page.url.pathname === '/ksms' ||
@@ -69,7 +71,9 @@
 		} else if (
 			path === '/' ||
 			path === '/extended-cut' ||
+			path === '/games' ||
 			path.startsWith('/games/') ||
+			path === '/films' ||
 			path.startsWith('/films/') ||
 			path === '/hall-view' ||
 			path === '/ksms' ||

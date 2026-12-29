@@ -174,9 +174,20 @@
 			{/if}
 		</nav>
 	{/if}
+
+	<div class="back">
+		<PlayFilm href="/films" label="All films" icon="arrow" color={film.accent} />
+	</div>
 </article>
 
 <style>
+	.back {
+		--play-film-offset: 0;
+		display: flex;
+		justify-content: center;
+		margin-top: var(--space-7);
+	}
+
 	article {
 		--tone: oklch(from var(--accent) max(l, 0.82) calc(c * 0.9) h);
 		--gutter: clamp(1rem, 4vw, 3rem);
