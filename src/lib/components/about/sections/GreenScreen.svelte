@@ -371,7 +371,7 @@
 			<Reveal variant="up" delay={150}>
 				<div class="pac-flow">
 					<div class="pac-step">
-						<span class="num">1</span>
+						<span class="num" data-md="skip">1</span>
 						<LazyMedia
 							src="https://cdn.brianschwabauer.com/media/2008-01-06_pac-attack-pacman_on_green_background_using_powerpoint_for_visual_effect.avif"
 							alt="Pac-Man on green screen — PowerPoint export"
@@ -381,7 +381,7 @@
 					</div>
 					<div class="arrow" aria-hidden="true">→</div>
 					<div class="pac-step">
-						<span class="num">2</span>
+						<span class="num" data-md="skip">2</span>
 						<LazyMedia
 							src="https://cdn.brianschwabauer.com/media/2008-01-06_pac-attack-pacman_coming_out_of_tv.avif"
 							alt="Pac-Man keyed onto real footage"
@@ -391,7 +391,7 @@
 					</div>
 					<div class="arrow" aria-hidden="true">→</div>
 					<div class="pac-step">
-						<span class="num">3</span>
+						<span class="num" data-md="skip">3</span>
 						<LazyMedia
 							src="https://cdn.brianschwabauer.com/media/2008-01-06_pac-attack-flash_game_screen_recording-pacman_eats_brians_floating_faces.avif"
 							alt="The companion Flash game"

@@ -534,7 +534,7 @@
 									shadow={false}
 									onclick={(e) => galleries[product.key]?.open(0, e.currentTarget)} />
 								{#if product.images.length > 1}
-									<span class="count">{product.images.length} shots</span>
+									<span class="count" data-md="skip">{product.images.length} shots</span>
 								{/if}
 							</div>
 							<div class="card-body">

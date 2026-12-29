@@ -774,7 +774,7 @@
 									<span class="flash" aria-hidden="true"></span>
 								</div>
 								<div class="bus">
-									<span class="bus-label">Source</span>
+									<span class="bus-label" data-md="skip">Source</span>
 									<div class="keys">
 										{#each SOURCES as s, i (s.label)}
 											<button

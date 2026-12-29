@@ -7,12 +7,14 @@
  *
  * Reads <main> only. Headings, paragraphs, lists, captions, links and images
  * with alt text come through (a figure's caption stands in for missing alt
- * text); scripts, SVG, form controls, `aria-hidden` subtrees and anything
- * marked `data-md="skip"` are dropped. A video player or audio clip becomes
- * one line, a form becomes the list of its fields, and a card whose link
- * wraps a heading becomes a linked heading. Blog posts get their dates and
- * tags in the front matter, from the `article:*` meta tags. (Not the modified
- * date: the 2015 posts all read "modified 2026" from their import.)
+ * text); scripts, SVG, form controls, `aria-hidden` subtrees, switched-off
+ * live regions (`inert` with `aria-live`) and anything marked
+ * `data-md="skip"` are dropped. A video player or audio clip
+ * becomes one line, a form becomes the list of its fields, a card whose link
+ * wraps a heading becomes a linked heading, and a card that opens a dialog
+ * keeps its text. Blog posts get their dates and tags in the front matter,
+ * from the `article:*` meta tags. (Not the modified date: the 2015 posts all
+ * read "modified 2026" from their import.)
  *
  * A small tokenizer instead of a DOM: Workers have no DOMParser, and
  * HTMLRewriter doesn't exist in the Node dev server. Svelte's SSR output is
@@ -208,6 +210,11 @@ function skipped(el: Element) {
 	return (
 		SKIP.has(el.tag) ||
 		a['aria-hidden'] === 'true' ||
+		// A live region that is switched off (a carousel's status line): it
+		// announces state and nobody hears it. Other inert subtrees stay,
+		// they hold content that is only waiting for a click (a folded
+		// player, the slides beside the current one).
+		('inert' in a && 'aria-live' in a) ||
 		// Drawn visuals (a cassette, a flying year): their label describes a
 		// picture, not content.
 		a.role === 'img' ||
@@ -215,6 +222,12 @@ function skipped(el: Element) {
 		a['data-md'] === 'skip'
 	);
 }
+
+/**
+ * A card that opens a dialog (a product, a shelf tile): its text previews what
+ * the dialog holds, so it's content rather than a control label.
+ */
+const opensDialog = (el: Element) => el.attrs['aria-haspopup'] === 'dialog';
 
 /** The delightstack video player: a group wrapping a <video>. */
 function isVideoPlayer(el: Element) {
@@ -269,6 +282,11 @@ class Converter {
 	seenImages = new Set<string>();
 	/** The heading inside a card-style link, which carries the link itself. */
 	cardHeading: { el: Element; href: string; used: boolean } | null = null;
+	/**
+	 * Inside a card that opens a dialog, whose spans are stacked lines (a tag,
+	 * a name, a description): the space between them separates them too.
+	 */
+	inCard = false;
 
 	base: string;
 
@@ -293,9 +311,16 @@ class Converter {
 				return ' ';
 			case 'audio':
 				return '';
-			case 'button':
-				// Control labels ("Play", "Next") aren't content.
-				return '';
+			case 'button': {
+				// Control labels ("Play", "Next") aren't content, but a card's
+				// preview of the dialog it opens is.
+				if (!opensDialog(node)) return '';
+				const outer = this.inCard;
+				this.inCard = true;
+				const text = inner();
+				this.inCard = outer;
+				return text;
+			}
 			case 'strong':
 			case 'b':
 				return wrap(inner(), '**');
@@ -319,16 +344,22 @@ class Converter {
 	/** Inline children, separated where siblings would run together. */
 	join(nodes: Node[]) {
 		let out = '';
+		let gap = '';
 		let prev: Node | null = null;
 		for (const c of nodes) {
 			if (typeof c !== 'string' && skipped(c)) continue;
 			const text = this.inline(c);
 			if (!text) continue;
-			if (separates(prev, c, out, text)) out += SEPARATOR;
+			if (this.inCard && !text.trim()) {
+				gap += text;
+				continue;
+			}
+			out += separates(prev, c, out, text) ? SEPARATOR : gap;
+			gap = '';
 			out += text;
 			prev = c;
 		}
-		return out;
+		return out + gap;
 	}
 
 	/** A converter for a nested part of the page, sharing the seen images. */
@@ -360,11 +391,13 @@ class Converter {
 	 */
 	children(el: Element) {
 		let run = '';
+		let gap = '';
 		let hasProse = false;
 		let prev: Node | null = null;
 		const end = () => {
 			if (hasProse) this.paragraph(run);
 			run = '';
+			gap = '';
 			hasProse = false;
 			prev = null;
 		};
@@ -373,7 +406,12 @@ class Converter {
 			if (typeof c === 'string' || (INLINE.has(c.tag) && !hasBlock(c))) {
 				const text = this.inline(c);
 				if (!text) continue;
-				if (separates(prev, c, run, text)) run += SEPARATOR;
+				if (this.inCard && !text.trim()) {
+					gap += text;
+					continue;
+				}
+				run += separates(prev, c, run, text) ? SEPARATOR : gap;
+				gap = '';
 				run += text;
 				prev = c;
 				if (prose(c).trim()) hasProse = true;
@@ -530,10 +568,18 @@ class Converter {
 			case 'hr':
 				this.blocks.push('---');
 				return;
-			case 'button':
+			case 'button': {
+				if (opensDialog(el)) {
+					const outer = this.inCard;
+					this.inCard = true;
+					this.children(el);
+					this.inCard = outer;
+					return;
+				}
 				// A control's label isn't content, but a picture inside it is.
 				for (const img of findAll(el, 'img')) this.image(img);
 				return;
+			}
 			case 'a': {
 				// A card-style link wrapping blocks. Its heading carries the link;
 				// without one, the link follows the card's content.

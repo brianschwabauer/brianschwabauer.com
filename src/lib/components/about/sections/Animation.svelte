@@ -431,7 +431,7 @@
 									<path d="M9 5l7 7-7 7" />
 								</svg>
 							</button>
-							<span class="reel-count" aria-live="polite">
+							<span class="reel-count" aria-live="polite" data-md="skip">
 								{reel_index + 1} / {REEL.length}
 							</span>
 							<button

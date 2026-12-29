@@ -174,10 +174,10 @@
 		{@const typed = p >= TYPED_BY}
 		<div class="editor-stage">
 			<div class="editor">
-				<div class="tabs">
+				<div class="tabs" aria-hidden="true">
 					<span class="tab">act_3.md</span>
 				</div>
-				<div class="chrome">
+				<div class="chrome" aria-hidden="true">
 					<div class="lights">
 						<span class="r"></span>
 						<span class="y"></span>

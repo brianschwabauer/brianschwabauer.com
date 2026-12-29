@@ -314,7 +314,7 @@
 								<span class="tag">{product.tag}</span>
 								<span class="name">{product.name}</span>
 								<span class="line">{product.line}</span>
-								<span class="more">
+								<span class="more" data-md="skip">
 									More <span class="arrow" aria-hidden="true">→</span>
 								</span>
 							</span>
