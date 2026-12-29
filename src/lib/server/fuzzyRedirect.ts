@@ -16,12 +16,18 @@ import { readPersistedIndex } from './searchIndex';
  * 404 page (which itself shows these same hits as suggestions).
  *
  * Threshold rule of thumb:
+ *   - Never redirect on a one-word query (`/films`, `/feed`, `/work`): a
+ *     single token matches too loosely to be a confident guess. The 404 page
+ *     still shows suggestions for it.
  *   - Need at least one hit.
  *   - If there's a runner-up, the top must beat it by `RELATIVE_GAP`× —
  *     otherwise the redirect would feel arbitrary ("why this post and not
  *     that one?").
  *   - An absolute floor on the top score guards against weak-signal matches
  *     on very short queries.
+ *   - Never redirect to a list page (`/films`, `/games`): a guess
+ *     at one film that lands on the list of all of them is no answer. Lists
+ *     still show up as suggestions.
  *
  * The redirect issued is always 302 (temporary): the public slug we're
  * matching might one day legitimately exist as a real route.
@@ -75,6 +81,7 @@ export interface FuzzyResult {
 
 const ABSOLUTE_MIN_SCORE = 1.5;
 const RELATIVE_GAP = 1.5;
+const LIST_PAGES = new Set(['/films', '/games']);
 
 export async function fuzzyMatch(
 	kv: KVNamespace,
@@ -107,7 +114,11 @@ export async function fuzzyMatch(
 	// Never redirect onto the same path the user requested — that's a loop.
 	const sameAsRequest = normalizePathLoose(top.doc.url) === normalizePathLoose(pathname);
 
-	const isConfident = beatsRunnerUp && clearsFloor && !sameAsRequest;
+	const multiToken = term.includes(' ');
+	const isList = LIST_PAGES.has(normalizePathLoose(top.doc.url));
+
+	const isConfident =
+		multiToken && beatsRunnerUp && clearsFloor && !sameAsRequest && !isList;
 
 	return {
 		url: isConfident ? top.doc.url : null,
