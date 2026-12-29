@@ -447,7 +447,7 @@
 				<p class="lede">
 					Show&amp;Tour is my full-time work, today and for the foreseeable future.
 					Thousands of photographers deliver their projects through it, and the roadmap is
-					longer than it has ever been. Six years in, it still gets the best hours of my
+					longer than it has ever been. Seven years in, it still gets the best hours of my
 					day.
 				</p>
 				<p class="lede" id="delight">
