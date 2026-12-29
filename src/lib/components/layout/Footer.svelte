@@ -137,6 +137,7 @@
 
 	.footer-nav a {
 		color: var(--color-text-muted);
+		text-decoration: none;
 		transition: color var(--duration-fast);
 	}
 
