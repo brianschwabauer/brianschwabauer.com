@@ -24,17 +24,17 @@ importers:
         specifier: ^0.3.7
         version: 0.3.7
       '@delightstack/components':
-        specifier: ^2.10.1
-        version: 2.10.1(@delightstack/styles@1.6.0)(hls.js@1.7.4)(svelte@5.57.3)(three@0.187.0)
+        specifier: ^3.0.0
+        version: 3.0.0(@delightstack/styles@1.6.1)(hls.js@1.7.4)(svelte@5.57.3)(three@0.187.0)
       '@delightstack/images':
-        specifier: ^1.2.8
-        version: 1.2.8(svelte@5.57.3)
+        specifier: ^2.0.0
+        version: 2.0.0(svelte@5.57.3)
       '@delightstack/styles':
-        specifier: ^1.6.0
-        version: 1.6.0
+        specifier: ^1.6.1
+        version: 1.6.1
       '@delightstack/utilities':
-        specifier: ^1.7.0
-        version: 1.7.0(svelte@5.57.3)
+        specifier: ^2.0.0
+        version: 2.0.0(svelte@5.57.3)
       '@orama/orama':
         specifier: ^3.1.18
         version: 3.1.18
@@ -216,11 +216,11 @@ packages:
     resolution: {integrity: sha512-IchNf6dN4tHoMFIn/7OE8LWZ19Y6q/67Bmf6vnGREv8RSbBVb9LPJxEcnwrcwX6ixSvaiGoomAUvu4YSxXrVgw==}
     engines: {node: '>=12'}
 
-  '@delightstack/components@2.10.1':
-    resolution: {integrity: sha512-begxtaZr4VorspYAxcITHjNlCHfShDC/qtPFMvmW++e2blSmy+hm2q2uS6gU9+bllQHJ6yaC/uHkx64OWSFheQ==}
+  '@delightstack/components@3.0.0':
+    resolution: {integrity: sha512-ijgh01kqH+Briye1XiXebIoAVXR7IYGDgid1rOxNfVGwRf46Hdevsb8fw2NuNdHbYWwMp10lZDxud2AWuPO8fg==}
     hasBin: true
     peerDependencies:
-      '@delightstack/styles': ^1.6.0
+      '@delightstack/styles': ^1.6.1
       hls.js: '>=1.4.0'
       pdfjs-dist: '>=6.2.108'
       svelte: ^5.36.0
@@ -233,25 +233,25 @@ packages:
       three:
         optional: true
 
-  '@delightstack/database@3.2.5':
-    resolution: {integrity: sha512-HRg5M4kBoRlhgmz3XJLleltyZMfRCyheZ+4VajocS0YupeaUA8vqn/62XOvcwv9v60weM9r7+32Z7NaM2HocIg==}
+  '@delightstack/database@4.0.0':
+    resolution: {integrity: sha512-kXxaNCBMPc2bXRhNi2504CCUpe/t29WDQGuMMPOnKNtIYk8YTV07ZW8k1mhC+P7zPNf+PL39WdibF8FSR1f0Lg==}
     peerDependencies:
       svelte: ^5.36.0
     peerDependenciesMeta:
       svelte:
         optional: true
 
-  '@delightstack/diff@1.1.2':
-    resolution: {integrity: sha512-p1ct17VEA2LdEYrMt9y7TRm4TZdMFGfDB8IjJ+HBIGn8RX1mD8T0BjBH8r6qKtloa9gGgE5N1XUwDy5V87Odmg==}
+  '@delightstack/diff@1.1.3':
+    resolution: {integrity: sha512-+6eRYwftPw8cF5Q+FfNwjqGqubs9vk6AYZ8tnv35RPJSD4II5oRRyF6AY48bPHb0cWlTF1szGrtL0DgfGIQRbw==}
 
-  '@delightstack/images@1.2.8':
-    resolution: {integrity: sha512-YvDf4nIEkywFZuab81Ao+Pq9n3HaGc0XOFFF4b7G5hpe3g6Jb7lE2Y1UST4S4jNzBfZwcG32QAV+4rm72ZBpzA==}
+  '@delightstack/images@2.0.0':
+    resolution: {integrity: sha512-fP1RwzE/AoS5EwP5WsjG1T+MMAnUEjeIPmtYfuoKoEueGCwrodX4DrU5PUL/+9uBvCy2UI3e4xw20k6mm2tcMw==}
 
-  '@delightstack/styles@1.6.0':
-    resolution: {integrity: sha512-+e3jr7ICPUyUEHyVZj8eikrHdcYMYI5AkOQAix9pOiAsyXZrbYKyLyMtYH7f2s7Z0Ql5Q1CUIULGouHiQxNDIQ==}
+  '@delightstack/styles@1.6.1':
+    resolution: {integrity: sha512-Kpq5ejgN0pTrG0aFgfD4xbRK/a/COO8nMT8rZUs/RCVSKQE/+MxmjsAvpJQ+wLLBt5nXg0dL0zl0MheFg6ScCA==}
 
-  '@delightstack/utilities@1.7.0':
-    resolution: {integrity: sha512-zvsGLiyTAcAmR0nMLfGpYDz0Ambf0xh4L4idt7wSQB542D1L/Dv0Do/Q3QSKcAMNXWRYIgC2LYm4yEA8AoFthQ==}
+  '@delightstack/utilities@2.0.0':
+    resolution: {integrity: sha512-0t57N4jLCvp0KeUJlq+N73nbNZ8kBck6KcgWC/EM97eHI6Q05tD6CufCbzZrndTJclKnL6R6E74ARuS2t2owGg==}
     peerDependencies:
       svelte: ^5.36.0
 
@@ -1345,9 +1345,6 @@ packages:
   color-name@1.1.4:
     resolution: {integrity: sha512-dOy+3AuW3a2wNbZHIuMZpTcgjGuLU/uBL/ubcZF9OXbDo8ff4O8yVp5Bf0efS8uEoYo5q4Fx7dY9OgQGXgAsQA==}
 
-  comlink@4.4.2:
-    resolution: {integrity: sha512-OxGdvBmJuNKSCMO4NTl1L47VRp6xn2wG4F/2hYzB6tiCb709otOxtEYCSvK80PtjODfXXZu8ds+Nw5kVCjqd2g==}
-
   concurrently@10.0.7:
     resolution: {integrity: sha512-zMCeLhawVIj3SLbpg0/BWCdJl1wcBSpcHKbNrhaM01P3xAlEWcH30Lea2q+F4uGZ7YM0scDK0dgpWyn1uCJj6w==}
     engines: {node: '>=22'}
@@ -1422,10 +1419,6 @@ packages:
       '@typescript-eslint/types':
         optional: true
 
-  fast-equals@6.2.2:
-    resolution: {integrity: sha512-n+XqoarWCgcar0O3om3DeNYx6xTuLWGTUF1bRZ9iuO00tsPepzP1L4V7rqtxxZ4PEya34UCESReimFvxmEVwIA==}
-    engines: {node: '>=6.0.0'}
-
   fast-sha256@1.3.0:
     resolution: {integrity: sha512-n11RGP/lrWEFI/bWdygLxhI+pVeo1ZYIVwvvPkW7azl/rOy+F3HYRZ2K5zeE9mmkhQppyv9sQFx0JM9UabnpPQ==}
 
@@ -1443,9 +1436,6 @@ packages:
 
   fflate@0.8.4:
     resolution: {integrity: sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==}
-
-  focus-trap@7.8.0:
-    resolution: {integrity: sha512-/yNdlIkpWbM0ptxno3ONTuf+2g318kh2ez3KSeZN5dZ8YC6AAmgeWz+GasYYiBJPFaYcSAPeu4GfhUaChzIJXA==}
 
   fsevents@2.3.3:
     resolution: {integrity: sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==}
@@ -1792,9 +1782,6 @@ packages:
     resolution: {integrity: sha512-5mAftM3SoDV9X0zdF386F9p2pv8iKOwi/KfBS1XnBAkVCKFzVOLHUoa8iGWAt4buoicLmyWVRpuuD5wplXOQsg==}
     engines: {node: '>=18'}
 
-  tabbable@6.5.1:
-    resolution: {integrity: sha512-dMCuwDUY6Noz3zVKLefBC4wq+aJV20yc7vWmM7uTNGwtQSFF5kX7OUIUsxuVajz/bdt5Xqdah3/0NLjth+cM5A==}
-
   three@0.187.0:
     resolution: {integrity: sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA==}
 
@@ -2018,41 +2005,36 @@ snapshots:
     dependencies:
       '@jridgewell/trace-mapping': 0.3.9
 
-  '@delightstack/components@2.10.1(@delightstack/styles@1.6.0)(hls.js@1.7.4)(svelte@5.57.3)(three@0.187.0)':
+  '@delightstack/components@3.0.0(@delightstack/styles@1.6.1)(hls.js@1.7.4)(svelte@5.57.3)(three@0.187.0)':
     dependencies:
-      '@delightstack/diff': 1.1.2
-      '@delightstack/styles': 1.6.0
-      '@delightstack/utilities': 1.7.0(svelte@5.57.3)
+      '@delightstack/diff': 1.1.3
+      '@delightstack/styles': 1.6.1
+      '@delightstack/utilities': 2.0.0(svelte@5.57.3)
       svelte: 5.57.3
-      thumbhash: 0.1.1
     optionalDependencies:
       hls.js: 1.7.4
       three: 0.187.0
 
-  '@delightstack/database@3.2.5(svelte@5.57.3)':
+  '@delightstack/database@4.0.0(svelte@5.57.3)':
     dependencies:
-      '@delightstack/utilities': 1.7.0(svelte@5.57.3)
-      comlink: 4.4.2
-      fast-equals: 6.2.2
+      '@delightstack/utilities': 2.0.0(svelte@5.57.3)
     optionalDependencies:
       svelte: 5.57.3
 
-  '@delightstack/diff@1.1.2': {}
+  '@delightstack/diff@1.1.3': {}
 
-  '@delightstack/images@1.2.8(svelte@5.57.3)':
+  '@delightstack/images@2.0.0(svelte@5.57.3)':
     dependencies:
       '@cloudflare/containers': 0.1.1
-      '@delightstack/database': 3.2.5(svelte@5.57.3)
-      '@delightstack/utilities': 1.7.0(svelte@5.57.3)
-      thumbhash: 0.1.1
+      '@delightstack/database': 4.0.0(svelte@5.57.3)
+      '@delightstack/utilities': 2.0.0(svelte@5.57.3)
     transitivePeerDependencies:
       - svelte
 
-  '@delightstack/styles@1.6.0': {}
+  '@delightstack/styles@1.6.1': {}
 
-  '@delightstack/utilities@1.7.0(svelte@5.57.3)':
+  '@delightstack/utilities@2.0.0(svelte@5.57.3)':
     dependencies:
-      focus-trap: 7.8.0
       svelte: 5.57.3
 
   '@dimforge/rapier3d-compat@0.12.0': {}
@@ -2764,8 +2746,6 @@ snapshots:
 
   color-name@1.1.4: {}
 
-  comlink@4.4.2: {}
-
   concurrently@10.0.7:
     dependencies:
       chalk: 5.6.2
@@ -2844,8 +2824,6 @@ snapshots:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  fast-equals@6.2.2: {}
-
   fast-sha256@1.3.0: {}
 
   fdir@6.5.0(picomatch@4.0.7):
@@ -2855,10 +2833,6 @@ snapshots:
   fflate@0.7.3: {}
 
   fflate@0.8.4: {}
-
-  focus-trap@7.8.0:
-    dependencies:
-      tabbable: 6.5.1
 
   fsevents@2.3.3:
     optional: true
@@ -3276,8 +3250,6 @@ snapshots:
       zimmerframe: 1.1.5
     transitivePeerDependencies:
       - '@typescript-eslint/types'
-
-  tabbable@6.5.1: {}
 
   three@0.187.0: {}
 
