@@ -28,6 +28,8 @@
 	import { createChapterQueue } from './chapter-queue.ts';
 	import type { SeededField } from '#lib/components/about/starfield-build.ts';
 	import { setExtendedCut } from '#lib/components/about/extendedCut.ts';
+	import { storyChapters } from '#lib/storyChapters.ts';
+	import { startReach } from './reach.ts';
 
 	// ---- lazy: every section below the first fold ---------------------------
 	// Each chapter is a `ChapterIsland`: the server AWAITS its loader and renders
@@ -158,26 +160,21 @@
 		return () => queue.stop();
 	});
 
+	// Count how far readers get (cookieless, see reach.ts).
+	onMount(startReach);
+
 	// svelte-ignore state_referenced_locally
-	const stops = [
-		{ id: 'hero', year: 'Start', label: 'Delivering Delight' },
-		{ id: 'humble-beginnings', year: '2006', label: 'Humble Beginnings' },
-		{ id: 'green-screen', year: '2007', label: 'Green Screen' },
-		{ id: 'feature-length', year: '2008', label: 'Feature Length' },
-		{ id: 'first-websites', year: '2009', label: 'First Websites' },
-		...(extended ? [{ id: 'music-videos', year: '2009', label: 'Music Videos' }] : []),
-		{ id: 'animation', year: '2010', label: 'Animation & VFX' },
-		{ id: 'festivals-ksms', year: '2011', label: 'Festivals & KSMS' },
-		{ id: 'college', year: '2012', label: 'College' },
-		{ id: 'spunksters', year: '2013', label: 'The Spunksters' },
-		{ id: 'senior-thesis', year: '2015', label: 'Senior Thesis' },
-		{ id: 'freelancer', year: '2016', label: 'Freelancer' },
-		{ id: 'entrepreneurship', year: '2017', label: 'Entrepreneurship' },
-		{ id: 'showandtour', year: '2019', label: 'Show&Tour' },
-		{ id: 'now', year: new Date().getFullYear().toString(), label: 'Now' },
-		{ id: 'creed', year: 'Always', label: 'The Creed' },
-		{ id: 'credits', year: 'Fin', label: 'Credits' },
-	];
+	const stops = storyChapters(extended).flatMap(({ id, label, year }) =>
+		year === null
+			? []
+			: [
+					{
+						id,
+						label,
+						year: year === 'current' ? String(new Date().getFullYear()) : year,
+					},
+				],
+	);
 </script>
 
 <RootNavDropdown />

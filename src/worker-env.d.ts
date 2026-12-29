@@ -9,6 +9,7 @@
 declare module 'cloudflare:workers' {
 	import type {
 		KVNamespace,
+		D1Database,
 		Ai,
 		SendEmail,
 		R2Bucket,
@@ -19,6 +20,8 @@ declare module 'cloudflare:workers' {
 		/** The deployed static files. */
 		ASSETS: Fetcher;
 		KV: KVNamespace;
+		/** Chapter-reach counts (migrations/). */
+		DB: D1Database;
 		R2: R2Bucket;
 		AI: Ai;
 		SEND_EMAIL: SendEmail;

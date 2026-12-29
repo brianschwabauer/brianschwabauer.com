@@ -21,6 +21,16 @@
 		},
 	],
 
+	// Cookieless chapter-reach counts for the story pages (/api/reach).
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "brianschwabauer",
+			"database_id": "eeadf5db-5848-4d6b-a27a-af8febae2a78",
+			"migrations_dir": "migrations",
+		},
+	],
+
 	"ai": {
 		"binding": "AI",
 	},
