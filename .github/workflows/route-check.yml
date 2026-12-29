@@ -20,20 +20,28 @@ jobs:
           node-version: 22
 
       # Cloudflare Workers Builds deploys the push on its own; the build names
-      # itself after the commit in /_app/version.json (see vite.config.ts).
+      # itself after the commit in /_app/version.json (see vite.config.ts). Old
+      # and new answer side by side while it rolls out, so wait for ten in a row.
       - name: Wait for this commit's deploy
         if: github.event_name == 'push'
         env:
           EXPECTED_VERSION: ${{ github.sha }}
         run: |
-          for attempt in $(seq 1 60); do
+          matches=0
+          for attempt in $(seq 1 80); do
             live=$(curl -fsS -A 'route-check/1.0' "https://brianschwabauer.com/_app/version.json?t=$(date +%s)" | jq -r .version || true)
             if [ "$live" = "$EXPECTED_VERSION" ]; then
-              echo "Deploy of $EXPECTED_VERSION is live."
-              exit 0
+              matches=$((matches + 1))
+              if [ "$matches" -ge 10 ]; then
+                echo "Deploy of $EXPECTED_VERSION is live."
+                exit 0
+              fi
+              sleep 3
+              continue
             fi
-            echo "Live version is '$live', waiting for $EXPECTED_VERSION ($attempt/60)"
-            sleep 20
+            matches=0
+            echo "Live version is '$live', waiting for $EXPECTED_VERSION ($attempt/80)"
+            sleep 15
           done
           echo "::error::The deploy of $EXPECTED_VERSION did not go live within 20 minutes (last seen: '$live')."
           exit 1
