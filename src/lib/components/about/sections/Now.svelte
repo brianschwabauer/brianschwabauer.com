@@ -75,9 +75,9 @@
 		{
 			what: 'A planner you design yourself, for e-ink tablets',
 			pitch:
-				'Pick your pages and it builds a PDF where every link works, for devices like the reMarkable. Open source, with 200+ stars on GitHub.',
+				'Pick your pages and it builds a PDF where every link works, for devices like the reMarkable. Grew out of Remarkably Organized, my open source planner with 200+ stars on GitHub.',
 			name: 'markable.page',
-			body: 'Generates deeply customizable planner PDFs with working internal links, built for devices like the reMarkable. Started life as “Remarkably Organized”; now open source, with 200+ stars on GitHub.',
+			body: 'Generates deeply customizable planner PDFs with working internal links, built for devices like the reMarkable. Started life as “Remarkably Organized”, which is still open source, with 200+ stars on GitHub.',
 			href: 'https://markable.page',
 			cta: 'Visit markable.page',
 			key: 'now-markable',
